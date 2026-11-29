@@ -5,7 +5,7 @@
 //
 // export.php?type=engagements : un engagement par ligne (tableur)
 // export.php?type=journal     : toutes les opérations (tableur)
-// export.php?type=backup      : sauvegarde complète du concours (JSON)
+// export.php?type=backup      : renvoie vers l'export du concours (.zip, page Paramètres)
 // ============================================================================
 
 require_once(dirname(__FILE__) . '/lib/registrarc_page.inc.php');
@@ -98,11 +98,9 @@ if ($type === 'journal') {
     ], $lines);
 }
 
+// La sauvegarde fait partie du fichier du concours (.zip), créé par les paramètres
 if ($type === 'backup') {
-    header('Content-Type: application/json; charset=utf-8');
-    header('Content-Disposition: attachment; filename="' . $prefix . '_sauvegarde_' . date('Ymd-His') . '.json"');
-    header('Cache-Control: no-store');
-    echo json_encode(registrarc_build_backup($TourId), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    header('Location: config_tarifs.php?action=export');
     exit();
 }
 

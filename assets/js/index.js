@@ -232,87 +232,6 @@ function openChequeDeposit() {
     return false;
 }
 
-function toggleImportRegistrations() {
-    const form = document.getElementById('importRegistrationsForm');
-
-    if (!form) {
-        return false;
-    }
-
-    form.style.display = (form.style.display === 'none' || form.style.display === '') ? 'block' : 'none';
-    return false;
-}
-
-// Import des paiements d'un autre poste : le fichier REMPLACE les paiements de ce
-// poste. Le fichier est lu avant l'envoi pour dire exactement ce qui va changer.
-function confirmImportRegistrations(button) {
-    const input = document.getElementById('registrations_file');
-    const form = button ? button.form : null;
-
-    if (form && form.dataset.confirmed === '1') {
-        form.dataset.confirmed = '';
-        return true;
-    }
-
-    if (!input || !input.files || input.files.length === 0) {
-        alert('Choisissez le fichier d\'inscriptions exporté par l\'autre poste.');
-        return false;
-    }
-
-    const footer =
-        '\n\nChaque changement est noté dans la caisse, et l\'ancienne liste des paiements est gardée en copie de secours.\n' +
-        'Aucune inscription I@nseo n\'est créée ni supprimée.\n\nImporter ?';
-
-    if (!window.FileReader || !form) {
-        return confirm('Les paiements de ce poste vont être remplacés par ceux du fichier.' + footer);
-    }
-
-    const reader = new FileReader();
-
-    reader.onload = function () {
-        let data = null;
-
-        try {
-            data = JSON.parse(String(reader.result || ''));
-        } catch (e) {
-            data = null;
-        }
-
-        if (!data || !Array.isArray(data.registrations)) {
-            alert('Ce fichier n\'est pas un export d\'inscriptions RegistrArc.');
-            return;
-        }
-
-        const filters = data.filters && typeof data.filters === 'object' ? data.filters : null;
-        const partial = !filters
-            || ['club', 'category', 'payment', 'session'].some(key => filters[key] && filters[key] !== 'all')
-            || (filters.search && String(filters.search).trim() !== '');
-        const count = data.registrations.length;
-        const at = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(String(data.exported_at || ''));
-        const when = at ? ' (exporté le ' + at[3] + '/' + at[2] + '/' + at[1] + ' à ' + at[4] + ':' + at[5] + ')' : '';
-
-        const text = partial
-            ? 'Ce fichier' + when + ' contient ' + count + ' engagement(s) d\'un export filtré.\n\n' +
-              'Leurs paiements vont REMPLACER ceux de ce poste : payé, remboursé ou non payé, comme dans le fichier. ' +
-              'Les autres engagements ne changent pas.'
-            : 'Ce fichier' + when + ' contient tous les engagements (' + count + ').\n\n' +
-              'Les paiements de ce poste vont être ENTIÈREMENT REMPLACÉS par ceux du fichier : ' +
-              'un engagement payé ici mais non payé, ou absent, dans le fichier redeviendra non payé.';
-
-        if (confirm(text + footer)) {
-            form.dataset.confirmed = '1';
-            button.click();
-        }
-    };
-
-    reader.onerror = function () {
-        alert('Impossible de lire ce fichier.');
-    };
-
-    reader.readAsText(input.files[0]);
-    return false;
-}
-
 function printGreffeList() {
     const table = document.querySelector('.table-wrapper table');
 
@@ -816,13 +735,6 @@ function initLiveFilters() {
                     cb.checked = checked.has(cb.value);
                 });
                 updateFdmSelection();
-
-                const exportLink = doc.getElementById('exportLink');
-                const currentExport = document.getElementById('exportLink');
-
-                if (exportLink && currentExport) {
-                    currentExport.href = exportLink.getAttribute('href');
-                }
 
                 history.replaceState(null, '', url);
                 updateBulkInvoiceButton();

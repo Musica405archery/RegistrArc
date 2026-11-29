@@ -53,52 +53,6 @@ $sortColumn = isset($_GET['sort']) ? $_GET['sort'] : 'nom';
 $sortDirection = (isset($_GET['dir']) && strtolower($_GET['dir']) === 'desc') ? 'desc' : 'asc';
 
 // ---------------------------------------------------------------------------
-// Code tournoi
-// ---------------------------------------------------------------------------
-function registrarc_extract_tournament_code_from_export($data) {
-    if (!is_array($data)) {
-        return '';
-    }
-
-    if (!empty($data['tournament_code'])) {
-        return trim((string)$data['tournament_code']);
-    }
-
-    if (!empty($data['tournament']) && is_array($data['tournament']) && !empty($data['tournament']['code'])) {
-        return trim((string)$data['tournament']['code']);
-    }
-
-    return '';
-}
-
-// ---------------------------------------------------------------------------
-// Dates export/import
-// ---------------------------------------------------------------------------
-function registrarc_export_timestamp(array $data, $fallbackFile = '') {
-    $savedAt = isset($data['saved_at']) ? registrarc_timestamp_from_value($data['saved_at']) : 0;
-
-    if ($savedAt > 0) {
-        return $savedAt;
-    }
-
-    $exportedAt = isset($data['exported_at']) ? registrarc_timestamp_from_value($data['exported_at']) : 0;
-
-    if ($exportedAt > 0) {
-        return $exportedAt;
-    }
-
-    if ($fallbackFile !== '' && is_file($fallbackFile)) {
-        $mtime = filemtime($fallbackFile);
-
-        if ($mtime) {
-            return $mtime;
-        }
-    }
-
-    return 0;
-}
-
-// ---------------------------------------------------------------------------
 // Redirection filtres
 // ---------------------------------------------------------------------------
 function registrarc_redirect_params($filters, $sortColumn, $sortDirection) {
@@ -138,7 +92,6 @@ $tournament = registrarc_get_tournament_info($TourId);
 $organizerClubCode = $tournament['organizer_code'];
 $organizerClubName = $tournament['organizer_name'];
 $tournamentName = $tournament['name'];
-$tournamentCode = registrarc_current_tournament_code();
 
 $tarifs = registrarc_load_tarifs($TourId, $organizerClubCode, $organizerClubName);
 $ageClasses = registrarc_load_age_classes($TourId);
@@ -149,7 +102,8 @@ $canWrite = registrarc_can_write($TourId);
 $isClosed = registrarc_is_closed($TourId);
 
 // ---------------------------------------------------------------------------
-// POST : paiements + import inscriptions
+// POST : paiements (l'import des paiements d'un autre poste est dans Paramètres,
+// « Export / Import du concours »)
 // ---------------------------------------------------------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     checkACL(AclParticipants, AclReadWrite);
@@ -168,116 +122,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$dataDirStatus['ok']) {
         $_SESSION['RegistrArc_payment_message'] = "Action impossible : le dossier JSON n'est pas accessible en écriture.";
         $_SESSION['RegistrArc_message_type'] = 'error';
-        header('Location: ' . $_SERVER['PHP_SELF'] . ($redirectQuery ? '?' . $redirectQuery : ''));
-        exit();
-    }
-
-    if (isset($_POST['import_registrations'])) {
-        if (empty($_FILES['registrations_file']['tmp_name']) || !is_uploaded_file($_FILES['registrations_file']['tmp_name'])) {
-            $_SESSION['RegistrArc_payment_message'] = "Aucun fichier JSON sélectionné pour l'import inscriptions.";
-            $_SESSION['RegistrArc_message_type'] = 'error';
-            header('Location: ' . $_SERVER['PHP_SELF'] . ($redirectQuery ? '?' . $redirectQuery : ''));
-            exit();
-        }
-
-        $json = file_get_contents($_FILES['registrations_file']['tmp_name']);
-        $data = json_decode($json, true);
-
-        if (!is_array($data) || empty($data['registrations']) || !is_array($data['registrations'])) {
-            $_SESSION['RegistrArc_payment_message'] = "Le fichier importé n'est pas un JSON inscriptions valide.";
-            $_SESSION['RegistrArc_message_type'] = 'error';
-            header('Location: ' . $_SERVER['PHP_SELF'] . ($redirectQuery ? '?' . $redirectQuery : ''));
-            exit();
-        }
-
-        $importCode = registrarc_extract_tournament_code_from_export($data);
-        $currentCode = $tournamentCode;
-
-        $currentPaymentsFile = registrarc_payments_file_path($TourId);
-        $currentPaymentsTs = is_file($currentPaymentsFile) ? filemtime($currentPaymentsFile) : 0;
-        $importTs = registrarc_export_timestamp($data, $_FILES['registrations_file']['tmp_name']);
-
-        $localMap = [];
-        $localQuery = "
-            SELECT
-                e.EnId AS engagement_id,
-                UPPER(TRIM(e.EnCode)) AS licence,
-                CONCAT(e.EnDivision, e.EnClass) AS categorie,
-                q.QuSession AS session_no,
-                q.QuTarget AS target,
-                q.QuLetter AS letter
-            FROM Entries e
-            LEFT JOIN Qualifications q
-                ON e.EnId = q.QuId
-            WHERE e.EnTournament = $TourId
-              AND e.EnAthlete = 1
-              AND TRIM(e.EnCode) <> ''
-        ";
-        $localRs = safe_r_sql($localQuery);
-
-        if ($localRs) {
-            while ($r = safe_fetch($localRs)) {
-                $key = registrarc_registration_key(
-                    $r->licence,
-                    $r->categorie,
-                    $r->session_no,
-                    $r->target,
-                    $r->letter
-                );
-                $localMap[$key] = intval($r->engagement_id);
-            }
-        }
-
-        // Le fichier importé remplace les paiements de ce poste (export complet : tous les
-        // engagements ; export filtré : seulement ceux du fichier). Voir registrarc_import_registrations_plan().
-        $plan = registrarc_import_registrations_plan($data, $localMap, registrarc_load_engagements($TourId), $paymentModes);
-        $changes = $plan['changes'];
-        $partialExport = $plan['partial'];
-        $matched = $plan['matched'];
-        $unmatched = $plan['unmatched'];
-        $paidImported = $plan['paid'];
-        $refundedImported = $plan['refunded'];
-        $unpaidImported = $plan['unpaid'];
-        $resetCount = $plan['reset'];
-
-        $importResult = registrarc_apply_payment_changes($TourId, $changes, 'import');
-        $saved = $importResult['ok'];
-
-        if ($saved) {
-            $warnings = [];
-
-            if ($importCode !== '' && $currentCode !== '' && strtoupper($importCode) !== strtoupper($currentCode)) {
-                $warnings[] = "code tournoi différent : importé $importCode / courant $currentCode";
-            }
-
-            if ($importTs > 0 && $currentPaymentsTs > 0 && $importTs < $currentPaymentsTs) {
-                $warnings[] = "fichier importé plus ancien que les paiements locaux";
-            }
-
-            $msg = ($partialExport
-                    ? "Import terminé : les paiements des $matched engagement(s) du fichier (export filtré) ont remplacé ceux de ce poste, les autres n'ont pas changé"
-                    : "Import terminé : les paiements de ce poste ont été remplacés par ceux du fichier")
-                . " ($paidImported payé(s), $refundedImported remboursé(s), $unpaidImported non payé(s)"
-                . ($resetCount > 0 ? ", $resetCount engagement(s) absent(s) du fichier remis à non payé" : '')
-                . ($unmatched > 0 ? ", $unmatched ligne(s) du fichier sans engagement correspondant dans I@nseo" : '') . ")."
-                . ($currentPaymentsTs > 0 ? " L'ancienne liste des paiements est gardée dans data/" . basename($currentPaymentsFile) . ".bak." : '');
-
-            // Engagements laissés tels quels (par exemple un chèque déjà déposé à la banque)
-            $msg .= registrarc_skipped_message($TourId, $importResult['skipped']);
-
-            if (!empty($warnings) || !empty($importResult['skipped'])) {
-                $msg .= !empty($warnings) ? " Attention : " . implode(' ; ', $warnings) . "." : '';
-                $_SESSION['RegistrArc_message_type'] = 'warning';
-            } else {
-                $_SESSION['RegistrArc_message_type'] = 'success';
-            }
-
-            $_SESSION['RegistrArc_payment_message'] = $msg;
-        } else {
-            $_SESSION['RegistrArc_payment_message'] = "Import impossible : erreur lors de l'écriture du JSON paiements." . registrarc_storage_error_suffix();
-            $_SESSION['RegistrArc_message_type'] = 'error';
-        }
-
         header('Location: ' . $_SERVER['PHP_SELF'] . ($redirectQuery ? '?' . $redirectQuery : ''));
         exit();
     }
@@ -660,63 +504,6 @@ if ($filters['view'] === 'archer') {
 }
 
 // ---------------------------------------------------------------------------
-// Export inscriptions affichées
-// ---------------------------------------------------------------------------
-if (isset($_GET['action']) && $_GET['action'] === 'export_registrations') {
-    $exportRows = [];
-
-    foreach ($displayEngagements as $e) {
-        $exportRows[] = [
-            'key' => $e['key'],
-            'licence' => $e['licence'],
-            'nom' => $e['nom'],
-            'prenom' => $e['prenom'],
-            'categorie' => $e['categorie'],
-            'club' => $e['club'],
-            'country_code' => $e['country_code'],
-            'session' => $e['session'],
-            'target' => $e['target'],
-            'letter' => $e['letter'],
-            'entries_flags' => [
-                'EnIndClEvent' => $e['EnIndClEvent'],
-                'EnTeamClEvent' => $e['EnTeamClEvent'],
-                'EnIndFEvent' => $e['EnIndFEvent'],
-                'EnTeamFEvent' => $e['EnTeamFEvent'],
-                'EnTeamMixEvent' => $e['EnTeamMixEvent'],
-            ],
-            // Payé, remboursé (avec son mode et son motif) ou non payé
-            'payment' => [
-                'status' => $e['state'] === 'paid' ? 'PAYE' : ($e['state'] === 'refunded' ? 'REMBOURSE' : 'NON_PAYE'),
-                'method' => in_array($e['state'], ['paid', 'refunded'], true) ? $e['payment_method'] : '',
-                'receipt_required' => !empty($e['receipt_required']),
-                'refund_method' => $e['state'] === 'refunded' ? $e['refund_method'] : '',
-                'refund_reason' => $e['state'] === 'refunded' ? $e['refund_reason'] : '',
-            ],
-        ];
-    }
-
-    $payload = [
-        'module' => 'RegistrArc',
-        'type' => 'registrations_export',
-        'version' => 2,                 // 2 : paiements remboursés exportés (REMBOURSE, mode et motif)
-        'tour_id' => $TourId,
-        'tournament_code' => $tournamentCode,
-        'exported_at' => date('Y-m-d H:i:s'),
-        'filters' => $filters,
-        'registrations_count' => count($exportRows),
-        'registrations' => $exportRows,
-    ];
-
-    $codePart = registrarc_safe_filename_part($tournamentCode);
-    $filename = 'RegistrArc_inscriptions_' . ($codePart !== '' ? $codePart . '_' : '') . intval($TourId) . '_' . date('Ymd_His') . '.json';
-
-    header('Content-Type: application/json; charset=utf-8');
-    header('Content-Disposition: attachment; filename="' . $filename . '"');
-    echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
-    exit();
-}
-
-// ---------------------------------------------------------------------------
 // Affichage
 // ---------------------------------------------------------------------------
 $PAGE_TITLE = "RegistrArc - Paiements des engagements";
@@ -895,12 +682,6 @@ $categoryHtml = function (array $e) {
                 </div>
 
                 <div class="filter-actions bulk-tools">
-                    <a href="?<?php echo htmlspecialchars(http_build_query(array_merge($_GET, ['action' => 'export_registrations']))); ?>" id="exportLink" class="btn-export" title="Exporter les inscriptions affichées et leurs paiements">Exporter</a>
-
-                    <?php if ($canWrite): ?>
-                        <button type="button" class="btn-import" title="Importer les paiements d'un autre poste RegistrArc" onclick="toggleImportRegistrations();">Importer</button>
-                    <?php endif; ?>
-
                     <button type="button" class="btn-cheque" onclick="return openChequeDeposit();">Remise de chèque</button>
                     <button type="button" class="btn-print-list" onclick="return printGreffeList();">Liste Greffe</button>
                 </div>
@@ -930,21 +711,6 @@ $categoryHtml = function (array $e) {
         <!-- Pointage au greffe (vue par archer) : les boutons ✕ / ✓ de la liste envoient ce formulaire -->
         <form method="POST" id="checkinForm" hidden>
             <?php echo registrarc_form_fields($TourId); ?>
-        </form>
-
-        <form method="POST" enctype="multipart/form-data" id="importRegistrationsForm" style="display:none;margin-top:12px;">
-            <?php echo registrarc_form_fields($TourId); ?>
-            <div class="filters-row">
-                <div class="filter-group">
-                    <label for="registrations_file">Fichier d'inscriptions exporté par RegistrArc</label>
-                    <input type="file" name="registrations_file" id="registrations_file" accept="application/json,.json" class="import-input">
-                </div>
-
-                <div class="filter-actions">
-                    <button type="submit" name="import_registrations" value="1" class="btn-primary" onclick="return confirmImportRegistrations(this);">Confirmer l'import</button>
-                    <button type="button" class="btn-ghost" onclick="toggleImportRegistrations();">Annuler</button>
-                </div>
-            </div>
         </form>
         <?php endif; ?>
     </div>

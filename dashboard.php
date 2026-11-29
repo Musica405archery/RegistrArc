@@ -2,7 +2,7 @@
 // ============================================================================
 // RegistrArc - dashboard.php
 // Tableau de bord du concours : chiffres, répartition par mode / départ / club,
-// caisse (page Trésorier), factures émises, exports, sauvegarde, clôture du concours.
+// caisse (page Trésorier), factures émises, exports pour le tableur, clôture du concours (la sauvegarde se fait dans les paramètres).
 //
 // dashboard.php?page=tresorier : ouvre directement la page Trésorier
 // ============================================================================
@@ -32,18 +32,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($reopening) {
         registrarc_set_closed($TourId, false);
         registrarc_flash('dashboard', 'Concours rouvert.', 'success');
-    } elseif (isset($_POST['restore_backup'])) {
-        if (empty($_FILES['backup_file']['tmp_name']) || !is_uploaded_file($_FILES['backup_file']['tmp_name'])) {
-            registrarc_flash('dashboard', 'Aucun fichier de sauvegarde sélectionné.', 'error');
-        } else {
-            $bundle = json_decode((string)file_get_contents($_FILES['backup_file']['tmp_name']), true);
-            $result = registrarc_restore_backup($TourId, $bundle);
-            registrarc_flash(
-                'dashboard',
-                $result['message'] . ($result['warning'] !== '' ? ' Attention : ' . $result['warning'] : ''),
-                $result['ok'] ? ($result['warning'] !== '' ? 'warning' : 'success') : 'error'
-            );
-        }
     }
 
     header('Location: dashboard.php');
@@ -212,27 +200,9 @@ function registrarc_dash_section_close() {
             </div>
         <?php registrarc_dash_section_close(); ?>
 
-        <?php registrarc_dash_section_open('t-fin', 5, 'Sauvegarde et fin du concours', 'Un fichier avec toutes les données du concours, puis la clôture'); ?>
+        <?php registrarc_dash_section_open('t-fin', 5, 'Fin du concours', 'Une fois les comptes faits, la clôture'); ?>
+            <!-- La sauvegarde se fait dans les paramètres (Export / Import du concours) -->
             <div class="rg-grid">
-                <div class="rg-card">
-                    <h2>Sauvegarde</h2>
-                    <p class="rg-help">Un seul fichier avec tous les paiements, réglages, notes, remises, clôtures et factures de ce concours.</p>
-                    <div class="rg-form">
-                        <a class="rg-btn rg-btn-primary" href="export.php?type=backup">Télécharger une sauvegarde</a>
-                    </div>
-
-                    <?php if ($hasWriteRight && !$isClosed): ?>
-                        <form method="POST" enctype="multipart/form-data" class="rg-form" style="margin-top:14px;" onsubmit="return confirm('Restaurer cette sauvegarde ? Les données actuelles du concours seront remplacées (une copie de secours est conservée).');">
-                            <?php echo registrarc_form_fields($TourId); ?>
-                            <div class="rg-field">
-                                <label for="backup_file">Restaurer une sauvegarde</label>
-                                <input type="file" name="backup_file" id="backup_file" accept="application/json,.json">
-                            </div>
-                            <button type="submit" name="restore_backup" value="1" class="rg-btn">Restaurer</button>
-                        </form>
-                    <?php endif; ?>
-                </div>
-
                 <div class="rg-card">
                     <h2>Fin du concours</h2>
                     <?php if ($isClosed): ?>

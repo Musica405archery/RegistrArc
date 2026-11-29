@@ -1,8 +1,9 @@
 <?php
 // ============================================================================
 // RegistrArc - lib/registrarc_backup.inc.php
-// Sauvegarde et restauration de toutes les données d'un concours en un seul
-// fichier, depuis le tableau de bord.
+// Sauvegarde et restauration de toutes les données d'un concours. La sauvegarde
+// part dans le fichier d'export du concours (sauvegarde.json du .zip, voir
+// lib/registrarc_exchange.inc.php) ; elle ne se restaure que sur le même concours.
 // ============================================================================
 
 // Fichiers JSON propres au concours, par nom dans la sauvegarde
@@ -39,8 +40,9 @@ function registrarc_build_backup($TourId) {
     ];
 }
 
+// $skip : fichiers à ne pas restaurer (par exemple ['settings'], repris à part)
 // Retourne ['ok' => bool, 'message' => string, 'warning' => string]
-function registrarc_restore_backup($TourId, $bundle) {
+function registrarc_restore_backup($TourId, $bundle, array $skip = []) {
     if (!is_array($bundle) || (isset($bundle['module']) ? $bundle['module'] : '') !== 'RegistrArc' || empty($bundle['files']) || !is_array($bundle['files'])) {
         return ['ok' => false, 'message' => "Ce fichier n'est pas une sauvegarde RegistrArc.", 'warning' => ''];
     }
@@ -55,7 +57,7 @@ function registrarc_restore_backup($TourId, $bundle) {
     $restored = 0;
 
     foreach (registrarc_backup_files($TourId) as $key => $path) {
-        if (!isset($bundle['files'][$key]) || !is_array($bundle['files'][$key])) {
+        if (in_array($key, $skip, true) || !isset($bundle['files'][$key]) || !is_array($bundle['files'][$key])) {
             continue;
         }
 
