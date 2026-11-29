@@ -297,7 +297,7 @@ foreach ($rows as $r) {
                 </div>
 
                 <span class="topbar-links">
-                    <a href="aide.php#encaisser-sur-un-téléphone">Aide</a>
+                    <a href="aide.php#encaisser-sur-un-téléphone-mode-kiosk">Aide</a>
                     <a href="index.php?desktop=1">Version complète</a>
                 </span>
             </div>

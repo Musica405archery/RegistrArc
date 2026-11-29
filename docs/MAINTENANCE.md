@@ -22,13 +22,13 @@ Pour la personne qui installe, maintient ou fait évoluer le module. Le mode d'e
 
 | Fichier | Rôle |
 |---|---|
-| `index.php` | liste des engagements : encaissement, annulation, remboursement, note, import / export des inscriptions ; vue par archer avec le passage au greffe (`?view=archer`) |
+| `index.php` | liste des engagements : encaissement, annulation, remboursement, note, signalement absent ; vue par archer avec le passage au greffe (`?view=archer`) |
 | `kiosk.php` | mode Kiosk (`kiosk.php?q=licence` ouvre directement un archer) |
-| `config_tarifs.php` | paramètres du tournoi, en 4 parties (catégories, tarifs, paiements, export / import) ; numéro du concours rappelé pour retrouver ses fichiers JSON ; logos des modes de paiement (`registrarc_payment_icon()`, SVG dessinés dans `lib/registrarc.inc.php`) |
+| `config_tarifs.php` | paramètres du tournoi, en 4 parties (catégories, tarifs, paiements, export / import du concours) ; `?action=export` télécharge le .zip du concours ; import fait tout de suite (`exchange_upload` → `registrarc_config_import_concours()` : tout est remplacé, paramètres puis restauration complète sur le même concours du même ordinateur, sinon paiements par clé) ; fichier d'un autre concours gardé en attente jusqu'à `exchange_apply` (« Importer quand même ») ou `exchange_cancel` ; numéro du concours rappelé pour retrouver ses fichiers JSON ; logos des modes de paiement (`registrarc_payment_icon()`, SVG dessinés dans `lib/registrarc.inc.php`) |
 | `invoice.php` | factures : aperçu, émission numérotée (`?num=2026-0001`) |
 | `bankchequedeposite.php` | bordereau de remise de chèques, remises déposées (`?remise=R1`) |
 | `caisse.php` | reçoit les formulaires de la caisse (fond, clôture) et affiche les rapports imprimables : clôture (`?cloture=C1`), caisse en cours (`?imprimer=1`). Sans paramètre, renvoie vers le tableau de bord |
-| `dashboard.php` | tableau de bord en deux vues (Greffe, Trésorier ; `?page=tresorier` ouvre la vue Trésorier), chacune en parties repliables `registrarc_dash_section_open()` ; emplacements `data-viz-tiles` et `data-viz-cards` (identifiants des cartes de `assets/js/dashboard.js`) ; caisse, sauvegarde / restauration, clôture du concours |
+| `dashboard.php` | tableau de bord en deux vues (Greffe, Trésorier ; `?page=tresorier` ouvre la vue Trésorier), chacune en parties repliables `registrarc_dash_section_open()` ; emplacements `data-viz-tiles` et `data-viz-cards` (identifiants des cartes de `assets/js/dashboard.js`) ; caisse, clôture du concours (la sauvegarde se fait dans les paramètres) |
 | `fdm.php` | feuilles de marque (vue FdM de la liste) : `?ids=12,15`, avec les options de `Qualification/PrintScore.php` (complète + totaux progressifs, toutes distances, flèches saisies, drapeau du club, en-tête de page). Un archer : `CreateSessionScorecard()` d'I@nseo (feuille personnelle remplie). Plusieurs : une page par archer dans un seul PDF, avec `QualificationScorecards()` et `ScorePDF::DrawScoreNew()` d'I@nseo, placées comme le fait `CreateSessionScorecard()` (tir sur cible, 1 à 4 distances ; parcours et 3D : une feuille à la fois). Lecture seule |
 | `export.php` | téléchargements : `?type=engagements`, `journal` (CSV), `backup` (JSON) |
 | `helloasso.php` | import des paiements HelloAsso |
@@ -47,7 +47,8 @@ Pour la personne qui installe, maintient ou fait évoluer le module. Le mode d'e
 | `lib/registrarc_clubs.inc.php` | ville des clubs : détection dans le nom du club parmi les communes de son département, corrections (`data/club_cities.json`), repli au centre du département |
 | `lib/data/communes.json` | communes de métropole et de Corse avec leur centre (geo.api.gouv.fr, Licence Ouverte, généré), pour placer les clubs sans service en ligne |
 | `lib/registrarc_departements.inc.php` | nom et centre de chaque département (fichier généré à partir des contours IGN Admin Express, Licence Ouverte, via france-geojson) pour la carte des clubs |
-| `lib/registrarc_backup.inc.php` | sauvegarde et restauration |
+| `lib/registrarc_backup.inc.php` | sauvegarde complète d'un concours (`sauvegarde.json` du .zip) et restauration, sur le même concours seulement (`$skip` pour laisser de côté les paramètres) |
+| `lib/registrarc_exchange.inc.php` | export / import du concours en un seul fichier : `.zip` (ZipArchive, comme les exports ODS d'I@nseo) avec `concours.json` (fiche d'identité, empreintes SHA-256 vérifiées à l'import), `parametres.json`, `paiements.json` (par clé licence, catégorie, départ, cible : `registrarc_registrations_export()`, `registrarc_exchange_apply_payments()`), `sauvegarde.json` et `LISEZMOI.txt` ; sans ZipArchive, un seul `.json` ; lit aussi les anciens `.json` ; fichier en attente `data/import_<n°>.tmp` |
 | `lib/registrarc_helloasso.inc.php` | lecture et rapprochement des exports HelloAsso |
 | `lib/registrarc_ui.inc.php` | habillage commun des pages d'administration |
 | `lib/registrarc_storage.inc.php` | stockage JSON : écriture atomique, verrous, copies `.bak` |
@@ -115,7 +116,7 @@ Sur la branche `main` :
    php tests/run.php
    php tools/version_hashes.php
    ```
-   Avec le PHP fourni par I@nseo sous Windows : `C:\ianseo\php\php.exe -n -d extension_dir=C:\ianseo\php\ext -d extension=mbstring tests\run.php` (même chose pour l'outil). `version_hashes.php` signale aussi un fichier suivi par git mais oublié dans `files`.
+   Avec le PHP fourni par I@nseo sous Windows : `C:\ianseo\php\php.exe -n -d extension_dir=C:\ianseo\php\ext -d extension=mbstring -d extension=zip tests\run.php` (sans `extension=zip`, les tests du .zip ne testent que le .json de secours) (même chose pour l'outil). `version_hashes.php` signale aussi un fichier suivi par git mais oublié dans `files`.
 5. Faire le commit de tous les fichiers, `version.json` compris, et le pousser. Un fichier modifié après le calcul des empreintes ferait refuser la mise à jour : il suffit alors de relancer l'outil et de pousser à nouveau.
 
 Les installations proposent la nouvelle version au contrôle suivant. Le `README.md` et les captures de `docs/images/` sont listés dans `files` : ils sont copiés sur les installations et affichés par `aide.php`. Une nouvelle capture doit donc être ajoutée à `files` (l'outil d'empreintes le signale). `docs/MAINTENANCE.md` n'est pas distribué : dans l'aide, son lien ouvre GitHub.
