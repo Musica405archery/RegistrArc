@@ -170,12 +170,23 @@ function registrarc_get_tournament_classes($TourId) {
 
 $tournamentClasses = registrarc_get_tournament_classes($TourId);
 
+// Valeur d'une case de tarif : 8 pour un montant rond, 8.50 avec des centimes
+function registrarc_tarif_input_value($amount) {
+    $amount = round((float)$amount, 2);
+
+    return floor($amount) == $amount ? (string)(int)$amount : number_format($amount, 2, '.', '');
+}
+
 function registrarc_render_age_card($classId, $classLabel, $group) {
     $otherGroup = ($group === 'jeunes') ? 'adultes' : 'jeunes';
     $arrow = ($group === 'jeunes') ? '→' : '←';
     $otherLabelText = ($otherGroup === 'jeunes') ? 'Jeunes' : 'Adultes';
 
-    $html = '<div class="age-card" draggable="true" data-class-id="' . htmlspecialchars($classId) . '" data-group="' . htmlspecialchars($group) . '"';
+    // Code finissant par F ou W : rose pastel ; par H ou M : bleu pastel ; autres : arc-en-ciel
+    $classCode = trim((string)$classId);
+    $genderClass = preg_match('/[FW]$/i', $classCode) ? 'is-women' : (preg_match('/[HM]$/i', $classCode) ? 'is-men' : 'is-other');
+
+    $html = '<div class="age-card ' . $genderClass . '" draggable="true" data-class-id="' . htmlspecialchars($classId) . '" data-group="' . htmlspecialchars($group) . '"';
     $html .= ' ondragstart="handleAgeCardDragStart(event);" ondragend="handleAgeCardDragEnd(event);">';
     $html .= '<span class="age-card-label" title="' . htmlspecialchars($classLabel) . '">' . htmlspecialchars($classLabel) . '</span>';
     $html .= '<button type="button" class="age-card-move" data-target="' . htmlspecialchars($otherGroup) . '"';
@@ -541,8 +552,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             // Tarifs saisis : prix du 1er départ puis supplément de chaque départ suivant,
             // enregistrés en totaux cumulés (1 départ, 2 départs…)
-            $tiersLimit = min(registrarc_tarif_max_tiers(), max(2, $tournament['sessions'], registrarc_tarif_tiers_count(registrarc_load_settings($TourId)['tarifs'])));
-            $tiers = isset($_POST['tarif_tiers']) ? max(2, min($tiersLimit, (int)$_POST['tarif_tiers'])) : 2;
+            $tiersLimit = min(registrarc_tarif_max_tiers(), max(1, $tournament['sessions'], registrarc_tarif_tiers_count(registrarc_load_settings($TourId)['tarifs'])));
+            $tiers = isset($_POST['tarif_tiers']) ? max(1, min($tiersLimit, (int)$_POST['tarif_tiers'])) : 1;
             $posted = isset($_POST['tarif']) && is_array($_POST['tarif']) ? $_POST['tarif'] : [];
             $tarifs = [];
 
@@ -551,8 +562,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $total = 0;
 
                     for ($i = 1; $i <= $tiers; $i++) {
-                        $total += isset($posted[$group][$age][$i]) ? max(0, (int)$posted[$group][$age][$i]) : 0;
-                        $tarifs[$group][$age][$i] = $total;
+                        // Montants au centime près ; la virgule est acceptée (8,50)
+                        $amount = isset($posted[$group][$age][$i]) ? registrarc_parse_cash_amount($posted[$group][$age][$i]) : null;
+                        $total = round($total + ($amount === null ? 0 : $amount), 2);
+                        $tarifs[$group][$age][$i] = registrarc_tarif_amount($total);
                     }
                 }
             }
@@ -605,7 +618,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $scope = isset($scopes[$idx]) ? trim((string)$scopes[$idx]) : '';
                     $matchStr = isset($matches[$idx]) ? trim((string)$matches[$idx]) : '';
                     $matchArr = array_values(array_filter(array_map('trim', explode(',', $matchStr))));
-                    $value = isset($values[$idx]) ? (float)$values[$idx] : 0;
+                    $value = isset($values[$idx]) ? round((float)str_replace(',', '.', (string)$values[$idx]), 2) : 0;
 
                     if ($scope === '') {
                         continue;
@@ -686,7 +699,7 @@ $ageClassesAdultesText = implode(', ', $currentAgeClasses['adultes']);
 $currentTarifs = registrarc_normalize_tarifs($currentTarifs);
 $tarifTiers = registrarc_tarif_tiers_count($currentTarifs);
 // Le bouton + ajoute des départs jusqu'au nombre de départs déclarés dans I@nseo
-$tarifMaxTiers = min(registrarc_tarif_max_tiers(), max(2, $tournament['sessions'], $tarifTiers));
+$tarifMaxTiers = min(registrarc_tarif_max_tiers(), max(1, $tournament['sessions'], $tarifTiers));
 $tarifGroups = ['clubs_autres' => 'Clubs extérieurs', 'organizer' => 'Club organisateur'];
 
 // ---------------------------------------------------------------------------
@@ -844,10 +857,9 @@ include('Common/Templates/head.php');
         <div class="card">
             <div class="card-title">Tarif simple <span class="card-title-tag">pour tous les archers</span></div>
             <div class="card-help">
-                Montants en euros. Chaque départ suivant est calculé comme :
-                <span class="chip">départs précédents + supplément</span>.
-                Le bouton <strong>+</strong> ajoute un départ avec son propre supplément, jusqu'au nombre de départs du concours dans I@nseo
-                (<?php echo intval($tarifMaxTiers); ?> ici) ; le bouton <strong>−</strong> retire le dernier.
+                Montants en euros, centimes possibles (8,50). Avec un seul prix, <strong>chaque départ coûte ce prix</strong>.
+                Pour un tarif dégressif, le bouton <strong>+</strong> ajoute le 2e départ avec son propre supplément, puis le 3e…,
+                jusqu'au nombre de départs du concours dans I@nseo (<?php echo intval($tarifMaxTiers); ?> ici) ; le bouton <strong>−</strong> retire le dernier.
                 Au-delà du dernier départ du tableau, chaque départ coûte le dernier supplément.
             </div>
 
@@ -863,14 +875,18 @@ include('Common/Templates/head.php');
                                     <th>Classe d'âge</th>
                                     <?php for ($i = 1; $i <= $tarifMaxTiers; $i++): ?>
                                         <th data-tier="<?php echo $i; ?>" <?php echo $i > $tarifTiers ? 'hidden' : ''; ?>>
-                                            <?php echo $i === 1 ? '1er départ' : ($i === 2 && $tarifMaxTiers === 2 ? 'Supplément' : 'Suppl. ' . $i . 'e départ'); ?>
+                                            <?php if ($i === 1): ?>
+                                                <span data-tier-one-label>Chaque départ</span><span data-tier-many-label hidden>1er départ</span>
+                                            <?php else: ?>
+                                                <?php echo 'Suppl. ' . $i . 'e départ'; ?>
+                                            <?php endif; ?>
                                         </th>
                                     <?php endfor; ?>
                                     <th class="tarif-tier-buttons">
                                         <button type="button" class="tarif-tier-btn" data-tier-add title="Ajouter un départ" aria-label="Ajouter un départ">+</button>
                                         <button type="button" class="tarif-tier-btn" data-tier-remove title="Retirer le dernier départ" aria-label="Retirer le dernier départ">−</button>
                                     </th>
-                                    <th>Total <span data-tier-count><?php echo intval($tarifTiers); ?></span> départs</th>
+                                    <th data-tier-total>Total <span data-tier-count><?php echo intval($tarifTiers); ?></span> départs</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -882,10 +898,10 @@ include('Common/Templates/head.php');
                                     $total = 0;
 
                                     for ($i = 1; $i <= $tarifMaxTiers; $i++) {
-                                        $steps[$i] = (int)registrarc_tarif_step($currentTarifs[$group][$age], $i);
+                                        $steps[$i] = round(registrarc_tarif_step($currentTarifs[$group][$age], $i), 2);
 
                                         if ($i <= $tarifTiers) {
-                                            $total += $steps[$i];
+                                            $total = round($total + $steps[$i], 2);
                                         }
                                     }
                                     ?>
@@ -893,11 +909,11 @@ include('Common/Templates/head.php');
                                         <td><?php echo $ageLabel; ?></td>
                                         <?php for ($i = 1; $i <= $tarifMaxTiers; $i++): ?>
                                             <td data-tier="<?php echo $i; ?>" <?php echo $i > $tarifTiers ? 'hidden' : ''; ?>>
-                                                <input type="number" name="tarif[<?php echo $group; ?>][<?php echo $age; ?>][<?php echo $i; ?>]" value="<?php echo $steps[$i]; ?>" min="0" step="1" class="tarif-input" aria-label="<?php echo htmlspecialchars($groupLabel . ', ' . mb_strtolower($ageLabel) . ', ' . ($i === 1 ? '1er départ' : 'supplément du ' . $i . 'e départ')); ?>">
+                                                <input type="number" name="tarif[<?php echo $group; ?>][<?php echo $age; ?>][<?php echo $i; ?>]" value="<?php echo registrarc_tarif_input_value($steps[$i]); ?>" min="0" step="0.01" inputmode="decimal" class="tarif-input" aria-label="<?php echo htmlspecialchars($groupLabel . ', ' . mb_strtolower($ageLabel) . ', ' . ($i === 1 ? '1er départ' : 'supplément du ' . $i . 'e départ')); ?>">
                                             </td>
                                         <?php endfor; ?>
                                         <td></td>
-                                        <td class="tarif-row-total"><span data-tarif-total><?php echo $total; ?></span> €</td>
+                                        <td class="tarif-row-total" data-tier-total><span data-tarif-total><?php echo registrarc_format_montant($total); ?></span> €</td>
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>
@@ -917,7 +933,7 @@ include('Common/Templates/head.php');
                 <tbody>
                     <tr>
                         <td style="width:34%;"><strong>Plafond par archer</strong></td>
-                        <td style="width:16%;"><input type="number" name="cap_per_archer" value="<?php echo htmlspecialchars((string)$currentOptions['cap_per_archer']); ?>" min="0" step="0.5" class="tarif-input"> €</td>
+                        <td style="width:16%;"><input type="number" name="cap_per_archer" value="<?php echo htmlspecialchars((string)$currentOptions['cap_per_archer']); ?>" min="0" step="0.01" inputmode="decimal" class="tarif-input"> €</td>
                         <td>Montant maximal payé par un archer pour l'ensemble de ses départs.</td>
                     </tr>
                 </tbody>

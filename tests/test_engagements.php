@@ -25,6 +25,8 @@ test('montants par départ : organisateur et autre club', function () {
 });
 
 test('numéro de départ dans l\'ordre des départs, pas des inscriptions', function () {
+    // Tarif dégressif : 10 € le 1er départ, 8 € le 2e
+    test_settings(['tarifs' => ['clubs_autres' => ['jeunes' => [1 => 8, 2 => 14], 'adultes' => [1 => 10, 2 => 18]], 'organizer' => ['jeunes' => [1 => 0], 'adultes' => [1 => 0]]]]);
     $second = test_add_entry('A1', 'CLS1H', '1099000', 2);
     $first = test_add_entry('A1', 'CLS1H', '1099000', 1);
 
@@ -62,7 +64,8 @@ test('règle à 0 € : engagement gratuit', function () {
 });
 
 test('plafond par archer : excédent retiré en partant du dernier départ', function () {
-    test_settings(['options' => ['cap_per_archer' => 12]]);
+    // Tarif dégressif : 10 € le 1er départ, 8 € les suivants
+    test_settings(['options' => ['cap_per_archer' => 12]] + ['tarifs' => ['clubs_autres' => ['jeunes' => [1 => 8, 2 => 14], 'adultes' => [1 => 10, 2 => 18]], 'organizer' => ['jeunes' => [1 => 0], 'adultes' => [1 => 0]]]]);
     $d1 = test_add_entry('A1', 'CLS1H', '1099000', 1);  // 10
     $d2 = test_add_entry('A1', 'CLS1H', '1099000', 2);  // 8 -> 2
     $d3 = test_add_entry('A1', 'CLS1H', '1099000', 3);  // 8 -> 0

@@ -717,7 +717,13 @@ function registrarc_parse_cash_amount($value) {
 //  'detail' => [...], 'amount' => montant simplifié, 'total' => x, 'updated_at' => ..., 'operator' => ...]
 function registrarc_load_cash_float($TourId) {
     $data = registrarc_load_json_file(registrarc_cash_float_file_path($TourId));
-    $mode = isset($data['mode']) && $data['mode'] === 'simple' ? 'simple' : 'detail';
+    // Simplifié par défaut ; un ancien fond saisi en pièces et billets, sans mode, reste détaillé
+    if (isset($data['mode']) && ($data['mode'] === 'simple' || $data['mode'] === 'detail')) {
+        $mode = $data['mode'];
+    } else {
+        $mode = registrarc_normalize_cash_detail(isset($data['detail']) ? $data['detail'] : []) ? 'detail' : 'simple';
+    }
+
     $detail = $mode === 'detail' ? registrarc_normalize_cash_detail(isset($data['detail']) ? $data['detail'] : []) : [];
     $amount = $mode === 'simple' && isset($data['amount']) ? (float)registrarc_parse_cash_amount($data['amount']) : 0;
 

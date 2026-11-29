@@ -476,6 +476,21 @@ body {
     transition: border-color 0.15s ease;
 }
 
+.age-card.is-women {
+    background: #fff6fa;
+    border-color: #f8dbe7;
+}
+
+.age-card.is-men {
+    background: #eaf2fd;
+    border-color: #c3d9f5;
+}
+
+.age-card.is-other {
+    background: linear-gradient(90deg, #fde8e8, #fdf0dc, #fbf8d9, #e5f6e4, #e3effd, #eee6fb);
+    border-color: #ddd6ee;
+}
+
 .age-card:hover {
     border-color: var(--accent);
 }

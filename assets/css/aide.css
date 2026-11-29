@@ -69,12 +69,52 @@
 }
 
 .rg-toc-h2 { font-weight: 600; margin-top: 2px; }
-.rg-toc-group > ul { margin: 2px 0 6px 10px; }
+.rg-toc-group > ul { margin: 2px 0 6px 22px; }
 .rg-toc-h3 > a { color: var(--rg-text); }
 
-/* Sections repliables : listées seulement sous la partie en cours de lecture */
+/* Partie repliable : chevron devant son titre */
+.rg-toc-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 2px;
+}
+
+.rg-toc-row > a { flex: 1; min-width: 0; }
+
+.rg-toc-fold {
+    flex: none;
+    width: 20px;
+    height: 26px;
+    margin-top: 2px;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.rg-toc-fold::before {
+    content: "";
+    display: block;
+    width: 6px;
+    height: 6px;
+    margin: 0 auto;
+    border-right: 2px solid var(--rg-muted);
+    border-bottom: 2px solid var(--rg-muted);
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform .15s ease;
+}
+
+.rg-toc-fold:hover { background: var(--rg-accent-soft); }
+.rg-toc-fold:focus-visible { outline: 2px solid var(--rg-accent); }
+.rg-toc-group.is-collapsed .rg-toc-fold::before { transform: rotate(-45deg); }
+.rg-toc-group.is-collapsed > ul { display: none; }
+.rg-toc-group.is-leaf .rg-toc-fold { visibility: hidden; }
+
+/* Sections repliables : listées sous la partie en cours de lecture, ou sous une
+   partie dépliée à la main (chevron, « Tout déplier ») */
 .rg-toc-section > a { color: var(--rg-muted); font-size: 12px; }
-.rg-toc-group:not(.is-current) .rg-toc-section { display: none; }
+.rg-toc-group:not(.is-current):not([data-manual="open"]) .rg-toc-section { display: none; }
 
 .rg-toc-top {
     margin-top: 10px;

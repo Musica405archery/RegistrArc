@@ -70,7 +70,7 @@
     </td>
     <td valign="top">
       <strong>La caisse et la banque</strong><br>
-      Chaque opération notée (qui, quand, sur quel appareil), fond de caisse et clôture, bordereau de remise de chèques, factures numérotées.
+      Chaque opération notée (qui, quand, sur quel appareil), fond de caisse et clôture, bordereau de remise de chèques, factures numérotées, bilan financier imprimable.
     </td>
   </tr>
   <tr>
@@ -98,7 +98,7 @@ RegistrArc ne modifie jamais les inscriptions dans I@nseo : il les lit et garde 
 | | [Pointer les archers au greffe](#pointer-le-passage-au-greffe), [suivre les absents](#les-archers-absents) | liste, vue **Par archer** |
 | | [Imprimer les feuilles de marque](#imprimer-les-feuilles-de-marque) | liste, vue **FdM** |
 | **Pendant et après** | [Clôturer la caisse](#la-caisse), [déposer les chèques](#la-remise-de-chèques), [faire les factures](#les-factures) | **Tableau de bord**, liste |
-| **À la fin** | [Sauvegarder](#sauvegarder-recopier-sur-un-autre-ordinateur), puis [clôturer le concours](#clôturer-le-concours) | **⚙ Paramètres**, **Tableau de bord** |
+| **À la fin** | [Imprimer le bilan financier](#le-bilan-financier), [sauvegarder](#sauvegarder-recopier-sur-un-autre-ordinateur), puis [clôturer le concours](#clôturer-le-concours) | **Tableau de bord**, **⚙ Paramètres** |
 
 > [!TIP]
 > Les parties qui se replient s'ouvrent d'un clic sur leur titre. Dans l'aide du module, **Tout déplier** les ouvre toutes.
@@ -156,18 +156,15 @@ Au départ, les catégories en dessous de U21 (U11, U13, U15, U18) sont dans les
 
 <img src="docs/images/parametres-tarifs-regles.png" alt="Tarifs d'inscription" width="100%">
 
-Pour les archers du club organisateur et pour ceux des autres clubs, jeunes et adultes, indiquez :
+Pour les archers du club organisateur et pour ceux des autres clubs, jeunes et adultes, indiquez **le prix d'un départ** : au départ, **chaque départ coûte ce prix** (8 € pour un jeune et 10 € pour un adulte d'un autre club, gratuit pour le club organisateur). Les montants acceptent les **centimes** (par exemple 8,50 €), comme le plafond et les tarifs spéciaux.
 
-1. le prix du **1er départ** ;
-2. le **supplément** du **2e départ**, et si besoin du 3e, du 4e… (tarif dégressif).
-
-Le bouton bleu **+** ajoute une colonne pour le départ suivant, jusqu'au nombre de départs du concours dans I@nseo (rappelé au-dessus du tableau) ; le bouton **−** retire la dernière. Au-delà du dernier départ du tableau, chaque départ coûte le dernier supplément. La colonne **Total** se met à jour pendant la saisie.
+Pour un **tarif dégressif**, le bouton bleu **+** ajoute le **2e départ** avec son propre supplément, puis le 3e, le 4e…, jusqu'au nombre de départs du concours dans I@nseo (rappelé au-dessus du tableau) ; le bouton **−** retire le dernier. Au-delà du dernier départ du tableau, chaque départ coûte le dernier supplément. La colonne **Total** se met à jour pendant la saisie.
 
 | Exemple | 1 départ | 2 départs | 3 départs | 4 départs |
 |---|:-:|:-:|:-:|:-:|
-| Jeune d'un autre club : 8 € puis + 6 € | 8 € | 14 € | 20 € | 26 € |
-| Adulte d'un autre club : 10 €, + 7 €, puis + 4 € | 10 € | 17 € | 21 € | 25 € |
-| Archer du club organisateur (gratuit par défaut) | 0 € | 0 € | 0 € | 0 € |
+| Un seul prix (au départ) : 10 € chaque départ | 10 € | 20 € | 30 € | 40 € |
+| Dégressif (avec **+**) : 10 €, + 7 € le 2e, + 4 € les suivants | 10 € | 17 € | 21 € | 25 € |
+| Club organisateur (gratuit au départ) | 0 € | 0 € | 0 € | 0 € |
 
 Le club organisateur est celui indiqué dans les informations du concours, dans I@nseo. Les départs d'un même archer sont reconnus grâce à son numéro de licence.
 
@@ -411,7 +408,7 @@ La carte place une bulle par club, sur sa ville. I@nseo ne connaissant pas la vi
 
 La caisse est dans le **Tableau de bord**, vue **Trésorier**, partie **2. Caisse**. Elle montre tout ce qui a été encaissé, annulé ou remboursé depuis la dernière clôture : total par mode de paiement et opérations, avec l'heure, l'opérateur et l'appareil. **Imprimer** ouvre la caisse en cours sur une page à imprimer.
 
-**Le fond de caisse** est la monnaie mise dans la caisse avant d'ouvrir : **détaillé** (nombre de pièces et de billets de chaque valeur) ou **simplifié** (un seul montant), puis **Enregistrer le fond de caisse**. Les espèces attendues comprennent ce fond ; il reste le même d'une clôture à l'autre.
+**Le fond de caisse** est la monnaie mise dans la caisse avant d'ouvrir : **simplifié** (un seul montant, choisi par défaut) ou **détaillé** (nombre de pièces et de billets de chaque valeur), puis **Enregistrer le fond de caisse**. Les espèces attendues comprennent ce fond ; il reste le même d'une clôture à l'autre.
 
 **Clôturer la caisse** (fin de matinée, de journée…) :
 
@@ -425,7 +422,7 @@ RegistrArc affiche l'écart avec les espèces attendues et la somme **à retirer
 
 <img src="docs/images/remise-cheques.png" alt="Remise de chèques" width="100%">
 
-Le bouton **Remise de chèque** de la liste prépare le bordereau à déposer avec les chèques : tous les chèques du concours, ou seulement ceux des lignes cochées. Il indique le nombre de chèques, d'inscriptions et le total ; il reste à écrire le numéro et la banque de chaque chèque.
+Le bouton **Remise de chèque** de la liste prépare le bordereau à déposer avec les chèques : tous les chèques du concours, ou seulement ceux des lignes cochées. Un **chèque groupé** reste toujours un seul chèque, avec tous ses engagements, même si une seule de ses lignes est cochée. Il indique le nombre de chèques, d'inscriptions et le total ; il reste à écrire le numéro et la banque de chaque chèque.
 
 Une fois déposés, **Enregistrer comme déposée** : la remise reçoit un numéro (R1, R2…), ses chèques sont marqués « Déposé » et ne reviennent plus sur les bordereaux suivants. Les remises restent réimprimables ; une remise enregistrée par erreur peut être annulée. Les chèques groupés se tiennent à jour tout seuls.
 
@@ -438,12 +435,29 @@ Une fois déposés, **Enregistrer comme déposée** : la remise reçoit un numé
 
 La facture s'ouvre en **aperçu** dans un nouvel onglet : concours, archers regroupés par club, détail de chaque départ et total. **Émettre la facture** lui donne un numéro définitif qui se suit sur l'année (2026-0001, 2026-0002…) ; elle se réimprime ensuite à l'identique depuis le tableau de bord. **Imprimer / Enregistrer en PDF** pour l'imprimer ou l'envoyer par e-mail.
 
+### Le bilan financier
+
+<img src="docs/images/bilan.png" alt="Bilan financier du concours" width="100%">
+
+Tout l'argent du concours sur une seule page, pour les comptes du club : **Tableau de bord**, vue **Trésorier**, partie **5. Fin du concours**, **Ouvrir le bilan**.
+
+- **En haut** : le total attendu, l'encaissé, le reste dû et les remboursements, avec le nombre d'engagements payés, gratuits, remboursés et à payer.
+- **Encaissé par mode de paiement** et **Remboursements**.
+- **Mouvements de caisse** : chaque encaissement, annulation et remboursement du journal, par mode de paiement.
+- **Remises de chèques** (avec les chèques qui restent à déposer) et **Clôtures de caisse** (avec l'écart des espèces).
+- **Factures émises** et **Reste dû par club**.
+
+**Imprimer / Enregistrer en PDF** le met sur une page A4, avec en bas « Établi par », la date et la signature.
+
+> [!NOTE]
+> Tant que le concours n'est pas clôturé, le bilan le signale : les chiffres peuvent encore changer.
+
 ### Clôturer le concours
 
 Une fois les comptes faits : **Tableau de bord**, vue **Trésorier**, partie **5. Fin du concours**, **Clôturer le concours**. Plus personne ne peut encaisser ni modifier ; **Rouvrir le concours**, au même endroit, le permet de nouveau.
 
 > [!TIP]
-> Avant de clôturer, faites une dernière sauvegarde : **⚙ Paramètres**, partie 4, **Exporter**.
+> Avant de clôturer, imprimez le [bilan financier](#le-bilan-financier) et faites une dernière sauvegarde : **⚙ Paramètres**, partie 4, **Exporter**.
 
 ---
 
@@ -549,6 +563,7 @@ Ce mode d'emploi est disponible dans RegistrArc, même sans internet : bouton **
 <img src="docs/images/aide.png" alt="L'aide dans le module, avec son sommaire" width="100%">
 
 - Le **sommaire**, à droite, suit votre lecture ; sur téléphone, il s'ouvre avec le bouton **Sommaire**.
+- Ses parties se replient : la partie en cours de lecture s'ouvre toute seule, et le **chevron** devant chaque partie l'ouvre ou la ferme.
 - **Tout déplier**, **Tout replier** et **Imprimer** sont en haut de la page.
 - Depuis les paramètres ou le mode Kiosk, l'aide s'ouvre directement sur la partie qui les concerne.
 
@@ -595,7 +610,32 @@ La version est indiquée en petit en bas de la page **⚙ Paramètres** (par exe
 
 Ce qui change pour vous à chaque nouvelle version. La version installée est écrite en petit, en bas de la page **⚙ Paramètres**.
 
-### Version 1.2.8
+### Version 1.2.9
+
+**Fin du concours**
+
+- **Bilan financier** : une nouvelle page rassemble tout l'argent du concours, à imprimer ou enregistrer en PDF sur une page A4 : attendu, encaissé, reste dû, remboursements, mouvements de caisse, remises de chèques, clôtures, factures et reste dû par club. **Tableau de bord**, vue **Trésorier**, partie **5. Fin du concours**, **Ouvrir le bilan**. Voir [le bilan financier](#le-bilan-financier).
+
+**Caisse**
+
+- **Fond de caisse simplifié par défaut** : un seul montant à saisir ; le détail par pièces et billets reste au choix. Un fond déjà saisi pièce par pièce ne change pas.
+- **Fond de caisse et clôture côte à côte**, à la même hauteur (l'un sous l'autre sur téléphone).
+- **Remise de chèques** : un chèque qui paie plusieurs engagements reste bien regroupé dans le bordereau quand on coche ses engagements avec d'autres.
+
+**Paramètres**
+
+- **Un seul prix par défaut** : le prix du départ vaut pour chaque départ ; le bouton **+** ajoute le 2e départ pour un tarif dégressif. Voir [le prix des inscriptions](#le-prix-des-inscriptions).
+- **Les centimes sont acceptés** dans les tarifs (8,50 €), le plafond par archer et les tarifs spéciaux.
+- **Catégories en couleur** : rose pour celles qui finissent par F ou W, bleu pour H ou M, arc-en-ciel pour les autres.
+
+**Dans l'aide**
+
+- **Sommaire repliable** : à droite, chaque partie se replie ou se déplie d'un clic sur son chevron ; la partie en cours de lecture s'ouvre toute seule.
+
+<details>
+<summary><strong>Version 1.2.8</strong></summary>
+
+<br>
 
 **Sauvegarder et changer d'ordinateur**
 
@@ -606,6 +646,8 @@ Ce qui change pour vous à chaque nouvelle version. La version installée est é
 **Dans l'aide**
 
 - **Un mode d'emploi réorganisé** : un tableau « Par où commencer », puis quatre étapes (installer, préparer le concours, le jour du concours, suivre et terminer), une partie par tâche, et de nouvelles captures d'écran (absents, remboursement, export / import, QR codes).
+
+</details>
 
 <details>
 <summary><strong>Version 1.2.7</strong></summary>
