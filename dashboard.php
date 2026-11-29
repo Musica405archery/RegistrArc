@@ -200,9 +200,15 @@ function registrarc_dash_section_close() {
             </div>
         <?php registrarc_dash_section_close(); ?>
 
-        <?php registrarc_dash_section_open('t-fin', 5, 'Fin du concours', 'Une fois les comptes faits, la clôture'); ?>
+        <?php registrarc_dash_section_open('t-fin', 5, 'Fin du concours', 'Le bilan financier, puis la clôture du concours'); ?>
             <!-- La sauvegarde se fait dans les paramètres (Export / Import du concours) -->
             <div class="rg-grid">
+                <div class="rg-card">
+                    <h2>Bilan financier</h2>
+                    <p class="rg-help">Tout l'argent du concours sur une page : encaissé par mode de paiement, remboursements, mouvements de caisse, remises de chèques, clôtures, factures et reste dû par club. À imprimer ou enregistrer en PDF pour les comptes du club.</p>
+                    <a class="rg-btn rg-btn-primary" href="bilan.php" target="_blank">Ouvrir le bilan</a>
+                </div>
+
                 <div class="rg-card">
                     <h2>Fin du concours</h2>
                     <?php if ($isClosed): ?>

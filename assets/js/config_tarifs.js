@@ -357,10 +357,23 @@ function initTarifTiers() {
         return;
     }
 
-    const max = parseInt(field.dataset.max, 10) || 2;
+    const max = parseInt(field.dataset.max, 10) || 1;
 
     function update() {
-        const tiers = parseInt(field.value, 10) || 2;
+        const tiers = parseInt(field.value, 10) || 1;
+
+        // Un seul prix : « Chaque départ », sans colonne Total ; sinon « 1er départ »
+        tables.querySelectorAll('[data-tier-one-label]').forEach(function(span) {
+            span.hidden = tiers > 1;
+        });
+
+        tables.querySelectorAll('[data-tier-many-label]').forEach(function(span) {
+            span.hidden = tiers === 1;
+        });
+
+        tables.querySelectorAll('[data-tier-total]').forEach(function(cell) {
+            cell.hidden = tiers === 1;
+        });
 
         tables.querySelectorAll('[data-tier]').forEach(function(cell) {
             cell.hidden = parseInt(cell.dataset.tier, 10) > tiers;
@@ -373,32 +386,36 @@ function initTarifTiers() {
         tables.querySelectorAll('[data-tier-add]').forEach(function(btn) {
             btn.disabled = tiers >= max;
             btn.title = tiers >= max
-                ? 'Le concours compte ' + max + ' départs dans I@nseo : pas de départ de plus à tarifer'
-                : 'Ajouter un départ';
+                ? 'Le concours compte ' + max + ' départ(s) dans I@nseo : pas de départ de plus à tarifer'
+                : (tiers === 1 ? 'Ajouter le 2e départ (tarif dégressif)' : 'Ajouter un départ');
         });
 
         tables.querySelectorAll('[data-tier-remove]').forEach(function(btn) {
-            btn.disabled = tiers <= 2;
+            btn.disabled = tiers <= 1;
         });
 
         tables.querySelectorAll('[data-tarif-row]').forEach(function(row) {
-            let sum = 0;
+            // Calcul en centimes pour éviter les arrondis (0,10 + 0,20)
+            let cents = 0;
 
             row.querySelectorAll('td[data-tier]:not([hidden]) input').forEach(function(input) {
-                sum += Math.max(0, parseInt(input.value, 10) || 0);
+                const value = parseFloat(String(input.value).replace(',', '.'));
+                cents += Number.isFinite(value) && value > 0 ? Math.round(value * 100) : 0;
             });
 
-            row.querySelector('[data-tarif-total]').textContent = sum;
+            row.querySelector('[data-tarif-total]').textContent = cents % 100 === 0
+                ? String(cents / 100)
+                : (cents / 100).toFixed(2).replace('.', ',');
         });
     }
 
     tables.addEventListener('click', function(e) {
-        const tiers = parseInt(field.value, 10) || 2;
+        const tiers = parseInt(field.value, 10) || 1;
 
         if (e.target.closest('[data-tier-add]') && tiers < max) {
             field.value = tiers + 1;
             update();
-        } else if (e.target.closest('[data-tier-remove]') && tiers > 2) {
+        } else if (e.target.closest('[data-tier-remove]') && tiers > 1) {
             field.value = tiers - 1;
             update();
         }

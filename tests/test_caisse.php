@@ -208,7 +208,14 @@ test('clôture simplifiée (un seul montant) avec un fond de caisse détaillé',
 });
 
 test('fond de caisse simplifié : un seul montant, sans détail', function () {
-    assert_same('detail', registrarc_load_cash_float(1)['mode'], 'détaillé par défaut');
+    assert_same('simple', registrarc_load_cash_float(1)['mode'], 'simplifié par défaut');
+
+    // Ancien fichier sans mode, saisi en pièces et billets : reste détaillé
+    file_put_contents(registrarc_cash_float_file_path(1), json_encode(['detail' => ['1000' => 2]]));
+    assert_same('detail', registrarc_load_cash_float(1)['mode'], 'ancien fond détaillé conservé');
+    assert_amount(20, registrarc_load_cash_float(1)['total']);
+    file_put_contents(registrarc_cash_float_file_path(1), json_encode(['detail' => []]));
+    assert_same('simple', registrarc_load_cash_float(1)['mode'], 'ancien fichier vide : simplifié');
 
     assert_true(registrarc_save_cash_float(1, [1000 => 3], 'simple', '75,50 €'));
 

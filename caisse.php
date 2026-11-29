@@ -31,7 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_float'])) {
     } elseif (registrarc_save_cash_float(
         $TourId,
         isset($_POST['float']) ? $_POST['float'] : [],
-        isset($_POST['float_mode']) ? (string)$_POST['float_mode'] : 'detail',
+        isset($_POST['float_mode']) ? (string)$_POST['float_mode'] : 'simple',
         isset($_POST['float_amount']) ? $_POST['float_amount'] : ''
     )) {
         registrarc_flash('caisse', 'Fond de caisse enregistré.', 'success');

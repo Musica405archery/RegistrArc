@@ -279,7 +279,38 @@ if ($isDepositMode) {
         ];
     }
 } elseif ($isSelectionMode) {
-    $singleRows = registrarc_cheque_rows($TourId, $selectedIds, $paymentModes);
+    // Lignes cochées dans la liste : un chèque groupé reste UN chèque, avec tous ses
+    // engagements, même si une partie seulement de ses engagements est cochée
+    $membership = registrarc_cheque_group_membership($chequeGroups);
+    $selectedGroups = [];
+
+    foreach ($selectedIds as $id) {
+        if (isset($membership[$id])) {
+            $selectedGroups[$membership[$id]] = true;
+        }
+    }
+
+    foreach (array_keys($selectedGroups) as $id) {
+        $group = $chequeGroups[$id];
+        $ids = isset($group['engagement_ids']) && is_array($group['engagement_ids'])
+            ? array_values(array_unique(array_filter(array_map('intval', $group['engagement_ids']))))
+            : [];
+        $rows = registrarc_cheque_rows($TourId, $ids, $paymentModes);
+
+        if (!empty($rows)) {
+            $groupBlocks[] = [
+                'id' => $id,
+                'data' => $group,
+                'rows' => $rows,
+                'total' => registrarc_sum_rows($rows),
+            ];
+        }
+    }
+
+    $singleRows = registrarc_filter_rows_not_in_map(
+        registrarc_cheque_rows($TourId, $selectedIds, $paymentModes),
+        registrarc_get_group_ids_map($chequeGroups)
+    );
 } else {
     foreach ($chequeGroups as $id => $group) {
         if (!is_array($group)) {

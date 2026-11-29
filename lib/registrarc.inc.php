@@ -13,6 +13,7 @@ require_once(dirname(__FILE__) . '/registrarc_engagements.inc.php');
 require_once(dirname(__FILE__) . '/registrarc_caisse.inc.php');
 require_once(dirname(__FILE__) . '/registrarc_ui.inc.php');
 require_once(dirname(__FILE__) . '/registrarc_invoices.inc.php');
+require_once(dirname(__FILE__) . '/registrarc_report.inc.php');
 require_once(dirname(__FILE__) . '/registrarc_backup.inc.php');
 require_once(dirname(__FILE__) . '/registrarc_exchange.inc.php');
 require_once(dirname(__FILE__) . '/registrarc_dashboard.inc.php');
@@ -545,16 +546,18 @@ function registrarc_sync_cheque_groups($TourId) {
 // ---------------------------------------------------------------------------
 // Paramètres : valeurs par défaut et normalisation
 // ---------------------------------------------------------------------------
+// Par défaut, un seul prix, valable pour chaque départ ; un tarif dégressif
+// (supplément du 2e départ, du 3e…) s'ajoute dans les paramètres
 function registrarc_default_tarifs() {
     return [
         'clubs_autres' => [
-            'jeunes' => [1 => 8, 2 => 14],
-            'adultes' => [1 => 10, 2 => 18],
+            'jeunes' => [1 => 8],
+            'adultes' => [1 => 10],
         ],
         // Club organisateur : gratuit par défaut
         'organizer' => [
-            'jeunes' => [1 => 0, 2 => 0],
-            'adultes' => [1 => 0, 2 => 0],
+            'jeunes' => [1 => 0],
+            'adultes' => [1 => 0],
         ],
     ];
 }
@@ -919,17 +922,18 @@ function registrarc_age_category($categorie, $ageClasses = null) {
     return 'adultes';
 }
 
-// Tarif dégressif : pour chaque groupe et classe d'âge, le total cumulé payé
+// Tarif par départ : pour chaque groupe et classe d'âge, le total cumulé payé
 // pour 1, 2, 3… départs ([1 => 10, 2 => 17, 3 => 21]). Au-delà du dernier
-// palier, chaque départ coûte le dernier supplément.
+// palier, chaque départ coûte le dernier supplément ; avec un seul palier
+// ([1 => 10]), chaque départ coûte ce prix.
 // Limite technique ; dans les paramètres, le nombre de départs du concours (I@nseo) s'applique
 function registrarc_tarif_max_tiers() {
     return 20;
 }
 
-// Nombre de paliers utilisés (au moins 2, comme l'ancien format 1er / 2e départ)
+// Nombre de paliers utilisés (au moins 1 : un seul prix pour chaque départ)
 function registrarc_tarif_tiers_count($tarifs) {
-    $count = 2;
+    $count = 1;
 
     foreach (['clubs_autres', 'organizer'] as $group) {
         foreach (['jeunes', 'adultes'] as $age) {
@@ -945,8 +949,15 @@ function registrarc_tarif_tiers_count($tarifs) {
     return $count;
 }
 
+// Montant de tarif au centime près : entier s'il est rond (10), décimal sinon (8.5)
+function registrarc_tarif_amount($value) {
+    $value = round((float)$value, 2);
+
+    return floor($value) == $value ? (int)$value : $value;
+}
+
 // Tous les tableaux ont le même nombre de paliers, sans trou : un palier
-// manquant reprend le supplément précédent
+// manquant reprend le supplément précédent (le prix du 1er départ s'il n'y en a pas)
 function registrarc_normalize_tarifs($tarifs) {
     $default = registrarc_default_tarifs();
 
@@ -963,15 +974,14 @@ function registrarc_normalize_tarifs($tarifs) {
             $step = 0;
 
             for ($i = 1; $i <= $count; $i++) {
+                // Montants au centime près (8,50 €…)
                 if (isset($source[$i]) && is_numeric($source[$i])) {
-                    $total = (int)$source[$i];
+                    $total = registrarc_tarif_amount(max(0, (float)$source[$i]));
                 } else {
-                    $total = $i === 1 ? (isset($default[$group][$age][1]) ? $default[$group][$age][1] : 0) : $out[$group][$age][$i - 1] + $step;
+                    $total = $i === 1 ? (isset($default[$group][$age][1]) ? $default[$group][$age][1] : 0) : registrarc_tarif_amount($out[$group][$age][$i - 1] + $step);
                 }
 
-                if ($i > 1) {
-                    $step = $total - $out[$group][$age][$i - 1];
-                }
+                $step = $i > 1 ? registrarc_tarif_amount($total - $out[$group][$age][$i - 1]) : $total;
 
                 $out[$group][$age][$i] = $total;
             }
@@ -1003,13 +1013,14 @@ function registrarc_tarif_step(array $totals, $numeroEngagement) {
         $last++;
     }
 
+    // Un seul prix : chaque départ coûte ce prix
     if ($last === 1) {
-        return 0.0;
+        return $p1;
     }
 
     $tier = min(intval($numeroEngagement), $last);
 
-    return floatval($totals[$tier]) - floatval($totals[$tier - 1]);
+    return round(floatval($totals[$tier]) - floatval($totals[$tier - 1]), 2);
 }
 
 function registrarc_rule_entry_value($scope, array $entry) {
