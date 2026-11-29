@@ -4,24 +4,23 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/module-I%40nseo-14336b" alt="Module I@nseo">
-  <img src="https://img.shields.io/badge/version-1.2.6-14336b" alt="Version 1.2.6">
+  <img src="https://img.shields.io/badge/version-1.2.8-14336b" alt="Version 1.2.8">
   <img src="https://img.shields.io/badge/langue-fran%C3%A7ais-14336b" alt="En français">
   <img src="https://img.shields.io/badge/tir%20%C3%A0%20l'arc-greffe-e3242b" alt="Tir à l'arc, greffe">
 </p>
 
 <p align="center">
-  <strong>Qui a payé ? Combien reste-t-il à encaisser ? Où en est la remise de chèques ?</strong><br>
+  <strong>Qui a payé ? Qui est passé au greffe ? Combien reste-t-il à encaisser ?</strong><br>
   RegistrArc répond à ces questions pendant toute la compétition, à l'ordinateur comme sur téléphone.
 </p>
 
 <p align="center">
-  <a href="#installer-le-module">Installer</a> ·
-  <a href="#régler-les-tarifs-et-les-paiements">Régler les tarifs</a> ·
-  <a href="#pendant-le-concours">Encaisser</a> ·
-  <a href="#la-caisse">Caisse</a> ·
-  <a href="#le-tableau-de-bord">Tableau de bord</a> ·
-  <a href="#faire-une-facture">Factures</a> ·
-  <a href="#questions-fréquentes">Questions</a>
+  <a href="#par-où-commencer">Par où commencer</a> ·
+  <a href="#2-préparer-le-concours">Préparer</a> ·
+  <a href="#3-le-jour-du-concours">Le jour J</a> ·
+  <a href="#4-suivre-et-terminer">Suivre et terminer</a> ·
+  <a href="#questions-fréquentes">Questions</a> ·
+  <a href="#notes-de-version">Nouveautés</a>
 </p>
 
 <br>
@@ -29,204 +28,154 @@
 ## Aperçu
 
 <p align="center">
-  <img src="docs/images/liste-engagements.png" alt="Liste des engagements" width="100%">
+  <img src="docs/images/liste-engagements.png" alt="La liste des engagements" width="100%"><br>
+  <strong>La liste des engagements : encaisser, rembourser, facturer, pointer</strong>
 </p>
 
 <table>
   <tr>
-    <td align="center" valign="top" width="36%">
-      <img src="docs/images/kiosk-encaissement.png" alt="Encaissement sur téléphone" width="100%"><br>
+    <td align="center" valign="top" width="28%">
+      <img src="docs/images/kiosk-encaissement.png" alt="Encaisser sur téléphone" width="100%"><br>
       <strong>Encaisser sur téléphone</strong>
     </td>
-    <td align="center" valign="top" width="64%">
-      <img src="docs/images/facture.png" alt="Facture" width="100%"><br>
-      <strong>Imprimer une facture</strong>
-      <br><br>
-      <img src="docs/images/remise-cheques.png" alt="Remise de chèques" width="100%"><br>
-      <strong>Déposer les chèques</strong>
-    </td>
-  </tr>
-</table>
-
-<table>
-  <tr>
-    <td align="center" valign="top" width="50%">
+    <td align="center" valign="top" width="36%">
       <img src="docs/images/tableau-de-bord.png" alt="Tableau de bord" width="100%"><br>
       <strong>Suivre le concours</strong>
     </td>
-    <td align="center" valign="top" width="50%">
+    <td align="center" valign="top" width="36%">
       <img src="docs/images/caisse.png" alt="Caisse" width="100%"><br>
-      <strong>Clôturer la caisse</strong>
+      <strong>Tenir la caisse</strong>
+      <br><br>
+      <img src="docs/images/facture.png" alt="Facture" width="100%"><br>
+      <strong>Faire les factures</strong>
     </td>
   </tr>
 </table>
-
-## Ce que fait RegistrArc
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <strong>La liste des inscrits</strong><br>
-      Tous les archers du concours, avec ce que chacun doit payer pour chacun de ses départs, leur passage au greffe pointé départ par départ, et l'impression de leurs feuilles de marque.
+      <strong>Les inscrits et leurs paiements</strong><br>
+      Tous les archers du concours avec ce que chacun doit pour chacun de ses départs : tarifs jeunes ou adultes, club organisateur, tarif dégressif, tarifs spéciaux, plafond.
     </td>
     <td width="50%" valign="top">
       <strong>L'encaissement</strong><br>
-      À l'ordinateur ou sur téléphone, en espèces, chèque, virement… et le remboursement d'un archer qui se désiste.
+      À l'ordinateur ou sur téléphone (mode Kiosk), en espèces, chèque, virement, carte… Remboursement avec son motif, chèque pour plusieurs archers.
     </td>
   </tr>
   <tr>
     <td valign="top">
-      <strong>Le mode Kiosk</strong><br>
-      Un écran pour encaisser debout sur téléphone, avec le blason de chaque archer et les cas à vérifier signalés en rouge.
+      <strong>Le passage au greffe</strong><br>
+      Chaque archer pointé départ par départ, avec sa cible et son blason ; les absents signalés depuis le téléphone ; les feuilles de marque imprimées avec les scores.
     </td>
     <td valign="top">
-      <strong>La caisse</strong><br>
-      Chaque opération est notée (qui, quand, sur quel appareil). Fond de caisse et clôture de caisse, détaillés pièce par pièce ou d'un seul montant.
+      <strong>La caisse et la banque</strong><br>
+      Chaque opération notée (qui, quand, sur quel appareil), fond de caisse et clôture, bordereau de remise de chèques, factures numérotées, bilan financier imprimable.
     </td>
   </tr>
   <tr>
-    <td valign="top">
-      <strong>Les chèques</strong><br>
-      Un seul chèque pour plusieurs archers, bordereau de remise, suivi des remises déjà déposées.
-    </td>
-    <td valign="top">
-      <strong>Les tarifs du club</strong><br>
-      Jeunes ou adultes, club organisateur ou non, tarif dégressif par départ, tarifs spéciaux, plafond.
-    </td>
-  </tr>
-  <tr>
-    <td valign="top">
-      <strong>Les factures</strong><br>
-      Numérotées (2026-0001, 2026-0002…), prêtes à imprimer ou à envoyer en PDF, réimprimables à l'identique.
-    </td>
     <td valign="top">
       <strong>Le tableau de bord</strong><br>
-      Deux vues claires, Greffe et Trésorier, en parties numérotées : chiffres clés, passage au greffe, caisse, recettes, banque, sauvegarde.
-    </td>
-  </tr>
-  <tr>
-    <td valign="top">
-      <strong>Les paiements en ligne</strong><br>
-      Import des paiements HelloAsso, et QR codes pour retrouver un archer au kiosque.
+      Une vue Greffe et une vue Trésorier : chiffres clés, points à vérifier, graphiques, carte des clubs.
     </td>
     <td valign="top">
-      <strong>L'aide intégrée</strong><br>
-      Ce mode d'emploi, consultable dans le module même sans internet : bouton <strong>? Aide</strong>.
+      <strong>Un seul fichier pour tout</strong><br>
+      Paramètres, paiements et sauvegarde du concours dans un fichier .zip, à garder ou à recopier sur un autre ordinateur.
     </td>
   </tr>
 </table>
 
-RegistrArc ne modifie jamais les inscriptions dans I@nseo : il les lit et garde ses propres informations à part.
+RegistrArc ne modifie jamais les inscriptions dans I@nseo : il les lit et garde ses propres informations à part. Ce mode d'emploi est aussi dans le module, même sans internet : bouton **? Aide**.
 
-## Le greffe en 4 étapes
+## Par où commencer
 
-| | Quand | Quoi faire |
-|:-:|---|---|
-| **1** | Une fois pour toutes | [Installer le module](#installer-le-module) |
-| **2** | Avant le concours | [Régler les tarifs et les modes de paiement](#régler-les-tarifs-et-les-paiements) |
-| **3** | Pendant le concours | [Pointer les archers au greffe](#le-passage-au-greffe), encaisser [à l'ordinateur](#encaisser-à-lordinateur) ou [sur un téléphone](#encaisser-sur-un-téléphone) |
-| **4** | Après le concours | [Clôturer la caisse](#la-caisse), [faire les factures](#faire-une-facture), [déposer les chèques](#préparer-la-remise-de-chèques), puis [clôturer le concours](#le-tableau-de-bord) |
+| Quand | Quoi faire | Où |
+|---|---|---|
+| **Une fois pour toutes** | [Installer le module](#1-installer-le-module) | dossier `Modules/Custom` d'I@nseo |
+| **Avant le concours** | [Ranger les catégories](#jeunes-et-adultes), [régler les prix](#le-prix-des-inscriptions) et [les moyens de paiement](#les-moyens-de-paiement) | **⚙ Paramètres** |
+| | Reprendre les réglages d'un autre concours ou les paiements d'un autre ordinateur | [**⚙ Paramètres**, partie 4](#sauvegarder-recopier-sur-un-autre-ordinateur) |
+| **Le jour du concours** | [Encaisser à l'ordinateur](#encaisser-à-lordinateur) ou [sur un téléphone](#encaisser-sur-un-téléphone-mode-kiosk) | liste des engagements, **Mode Kiosk** |
+| | [Pointer les archers au greffe](#pointer-le-passage-au-greffe), [suivre les absents](#les-archers-absents) | liste, vue **Par archer** |
+| | [Imprimer les feuilles de marque](#imprimer-les-feuilles-de-marque) | liste, vue **FdM** |
+| **Pendant et après** | [Clôturer la caisse](#la-caisse), [déposer les chèques](#la-remise-de-chèques), [faire les factures](#les-factures) | **Tableau de bord**, liste |
+| **À la fin** | [Imprimer le bilan financier](#le-bilan-financier), [sauvegarder](#sauvegarder-recopier-sur-un-autre-ordinateur), puis [clôturer le concours](#clôturer-le-concours) | **Tableau de bord**, **⚙ Paramètres** |
 
 > [!TIP]
-> Dans la suite, cliquez sur un titre pour ouvrir la partie correspondante.
+> Les parties qui se replient s'ouvrent d'un clic sur leur titre. Dans l'aide du module, **Tout déplier** les ouvre toutes.
 
 ---
 
-## Installer le module
-
-<details>
-<summary><strong>Installer RegistrArc et donner les bons accès</strong></summary>
-
-<br>
+## 1. Installer le module
 
 1. Copiez le dossier **RegistrArc** dans le dossier **Modules/Custom** de votre I@nseo.
 2. Ouvrez un concours dans I@nseo : RegistrArc apparaît dans le menu **Participants → Greffe**.
 3. Si un message indique que le module ne peut pas enregistrer ses informations, voir les [questions fréquentes](#questions-fréquentes).
 
-**Qui peut faire quoi ?**
+Les mises à jour s'installent ensuite d'un clic : voir [mettre à jour le module](#mettre-à-jour-le-module).
+
+<details>
+<summary><strong>Qui peut faire quoi ?</strong></summary>
+
+<br>
 
 | Action | Qui peut la faire |
 |---|---|
 | Voir le menu Greffe et consulter les pages | les personnes qui ont accès aux participants dans I@nseo |
-| Encaisser, modifier les tarifs | les personnes qui peuvent modifier les participants |
+| Encaisser, pointer, modifier les tarifs, importer | les personnes qui peuvent modifier les participants |
 | Installer une mise à jour du module | l'administrateur d'I@nseo |
 
 Une personne qui a seulement le droit de consulter voit toutes les pages, mais les boutons pour encaisser ou modifier n'apparaissent pas.
 
 </details>
 
-## Régler les tarifs et les paiements
+## 2. Préparer le concours
 
-À faire avant chaque concours : dans la liste des engagements, cliquez sur **⚙ Paramètres**. Les réglages sont propres à chaque concours ; son numéro est rappelé sous le titre de la page.
+Tout se règle dans **⚙ Paramètres**, une fois par concours. Le numéro du concours est rappelé sous le titre de la page. La page a quatre parties numérotées :
 
-La page suit quatre étapes, chacune sous un bandeau numéroté :
+| Partie | Ce qu'on y règle |
+|:-:|---|
+| **1** | **Catégories** : celles qui paient le tarif jeunes, celles qui paient le tarif adultes |
+| **2** | **Tarifs d'inscription** : le tarif simple par départ, le plafond par archer, les tarifs spéciaux |
+| **3** | **Paiements** : les moyens de paiement acceptés, et le pointage au greffe à l'encaissement |
+| **4** | **Export / Import du concours** : un seul fichier pour tout sauvegarder ou tout reprendre |
 
-1. **Catégories** : quelles catégories paient le tarif jeunes, lesquelles le tarif adultes ;
-2. **Tarifs d'inscription** : le tarif simple (par départ, et le plafond par archer), puis les tarifs personnalisés ;
-3. **Paiements** : les moyens de paiement acceptés, et l'option qui pointe l'archer au greffe quand son paiement est validé ;
-4. **Export / Import** des paramètres.
-
-Un clic sur un bandeau replie ou déplie sa partie (chevron à droite) ; la page s'en souvient sur ce poste.
+Un clic sur un bandeau replie ou déplie sa partie ; la page s'en souvient sur ce poste.
 
 > [!IMPORTANT]
-> Pensez à cliquer sur **Enregistrer les paramètres** : le bouton est en fin de page et reste toujours visible en bas de l'écran.
+> Pensez à cliquer sur **Enregistrer les paramètres** : le bouton reste toujours visible en bas de l'écran.
 
-<details>
-<summary><strong>Jeunes et adultes</strong></summary>
+### Jeunes et adultes
 
-<br>
-
-<img src="docs/images/parametres-classes-age.png" alt="Classes d'âge" width="100%">
+<img src="docs/images/parametres-classes-age.png" alt="Catégories jeunes et adultes" width="100%">
 
 Les catégories du concours sont rangées en deux colonnes : **Jeunes** à gauche, **Adultes** à droite. Pour en changer une de colonne, faites-la glisser ou cliquez sur sa flèche.
 
-Au départ, toutes les catégories en dessous de U21 (U11, U13, U15, U18) sont rangées dans les Jeunes ; U21 et les seniors dans les Adultes.
+Au départ, les catégories en dessous de U21 (U11, U13, U15, U18) sont dans les Jeunes ; U21 et les seniors dans les Adultes.
 
-</details>
+### Le prix des inscriptions
 
-<details>
-<summary><strong>Prix des inscriptions</strong></summary>
+<img src="docs/images/parametres-tarifs-regles.png" alt="Tarifs d'inscription" width="100%">
 
-<br>
+Pour les archers du club organisateur et pour ceux des autres clubs, jeunes et adultes, indiquez **le prix d'un départ** : au départ, **chaque départ coûte ce prix** (8 € pour un jeune et 10 € pour un adulte d'un autre club, gratuit pour le club organisateur). Les montants acceptent les **centimes** (par exemple 8,50 €), comme le plafond et les tarifs spéciaux.
 
-<img src="docs/images/parametres-tarifs-regles.png" alt="Tarifs et règles" width="100%">
+Pour un **tarif dégressif**, le bouton bleu **+** ajoute le **2e départ** avec son propre supplément, puis le 3e, le 4e…, jusqu'au nombre de départs du concours dans I@nseo (rappelé au-dessus du tableau) ; le bouton **−** retire le dernier. Au-delà du dernier départ du tableau, chaque départ coûte le dernier supplément. La colonne **Total** se met à jour pendant la saisie.
 
-Pour les archers du club organisateur et pour ceux des autres clubs, jeunes et adultes, vous indiquez :
-
-- le prix du **1er départ** ;
-- le **supplément** à payer pour le **2e départ**, et si besoin pour le 3e, le 4e… (tarif dégressif).
-
-Le bouton bleu **+** ajoute une colonne pour le départ suivant, avec son propre supplément. On peut en ajouter jusqu'au nombre de départs du concours dans I@nseo (rappelé au-dessus du tableau) ; une fois ce nombre atteint, le **+** devient gris. Le bouton **−** retire la dernière colonne. Au-delà du dernier départ du tableau, chaque départ coûte le dernier supplément. La colonne **Total** se met à jour pendant la saisie.
-
-Exemple avec les prix proposés au départ (un seul supplément, répété à chaque départ). Le club organisateur est **gratuit** par défaut, jeunes et adultes :
-
-| Archer | 1 départ | 2 départs | 3 départs |
-|---|:-:|:-:|:-:|
-| Jeune d'un autre club (8 € puis 6 €) | 8 € | 14 € | 20 € |
-| Adulte d'un autre club (10 € puis 8 €) | 10 € | 18 € | 26 € |
-| Archer du club organisateur (0 €) | 0 € | 0 € | 0 € |
-
-Exemple de tarif dégressif sur 3 départs (un clic sur **+** pour ajouter le 3e), pour un adulte d'un autre club : 10 € le 1er départ, + 7 € le 2e, + 4 € le 3e.
-
-| 1 départ | 2 départs | 3 départs | 4 départs |
-|:-:|:-:|:-:|:-:|
-| 10 € | 17 € | 21 € | 25 € |
+| Exemple | 1 départ | 2 départs | 3 départs | 4 départs |
+|---|:-:|:-:|:-:|:-:|
+| Un seul prix (au départ) : 10 € chaque départ | 10 € | 20 € | 30 € | 40 € |
+| Dégressif (avec **+**) : 10 €, + 7 € le 2e, + 4 € les suivants | 10 € | 17 € | 21 € | 25 € |
+| Club organisateur (gratuit au départ) | 0 € | 0 € | 0 € | 0 € |
 
 Le club organisateur est celui indiqué dans les informations du concours, dans I@nseo. Les départs d'un même archer sont reconnus grâce à son numéro de licence.
 
-</details>
+### Les tarifs spéciaux et le plafond
+
+Les **tarifs personnalisés** donnent un prix spécial à certains archers : tarif découverte, finale, gratuité… Pour chaque règle, indiquez un **nom** (affiché dans la liste et sur la facture), **ce que la règle regarde**, la **valeur** à reconnaître, le **prix**, et si elle est **active**.
 
 <details>
-<summary><strong>Cas particuliers : tarif découverte, finales, gratuité…</strong></summary>
+<summary><strong>Ce qu'une règle peut regarder</strong></summary>
 
 <br>
-
-Les **règles** donnent un prix spécial à certains archers. Pour chaque règle, vous indiquez :
-
-- un **nom**, qui s'affiche dans la liste et sur la facture (par exemple « Tarif découverte U11 ») ;
-- **ce que la règle regarde** et la **valeur** à reconnaître ;
-- le **prix** à appliquer ;
-- si elle est **active** (décochez pour la mettre de côté sans la supprimer).
 
 | La règle regarde… | Elle s'applique quand… | Exemple |
 |---|---|:-:|
@@ -236,392 +185,281 @@ Les **règles** donnent un prix spécial à certains archers. Pour chaque règle
 | Qualification individuelle ou par équipe | l'archer y participe (`OUI`) ou non (`NON`) | `OUI` |
 | Finale individuelle, par équipe, double mixte | pareil ; proposé seulement si une épreuve du concours a des phases finales. En individuel, l'archer compte comme finaliste si sa catégorie est dans une épreuve avec phases finales | `OUI` |
 
-À savoir :
-
-- le prix d'une règle **remplace** le prix normal ;
-- si plusieurs règles concernent le même archer, leurs prix **s'ajoutent** ;
-- une règle à **0 €** rend l'inscription gratuite.
+- Le prix d'une règle **remplace** le prix normal.
+- Si plusieurs règles concernent le même archer, leurs prix **s'ajoutent**.
+- Une règle à **0 €** rend l'inscription gratuite.
 
 </details>
 
-<details>
-<summary><strong>Plafond par archer</strong></summary>
+**Plafond par archer** (0 pour ne pas s'en servir) : un archer ne paie jamais plus que ce montant pour l'ensemble de ses départs.
 
-<br>
+### Les moyens de paiement
 
-**Plafond par archer** (laisser à 0 pour ne pas s'en servir) : un archer ne paie jamais plus que ce montant pour l'ensemble de ses départs.
+<img src="docs/images/parametres-modes-paiement.png" alt="Moyens de paiement" width="100%">
 
-</details>
+- Espèces, Chèque, Virement et Gratuit sont proposés au départ. Vous pouvez en ajouter (Carte bancaire, HelloAsso, Chèques-vacances…) ou les renommer.
+- Chaque mode a son **logo**, choisi d'après son code : pièces pour `ESP`, chèque pour `CHQ`, flèches pour `VIR`, carte pour `CB`, cœur pour `HA` (paiement en ligne), ticket pour `ANCV`, cadeau pour `GRA`. Un autre code reçoit un logo neutre.
+- Seuls les paiements par **chèque** vont sur la remise de chèques.
+- **Gratuit, c'est 0 €** : un départ à 0 € (club organisateur, règle à 0 €) n'a rien à payer et n'est pas compté parmi les archers à encaisser ; un départ validé en mode Gratuit est aussi à 0 €.
 
-<details>
-<summary><strong>Modes de paiement et inscriptions gratuites</strong></summary>
+> [!TIP]
+> **Pointer en encaissant** : l'option « Valider un paiement pointe aussi l'archer au greffe » est cochée par défaut. Chaque paiement validé depuis la liste ou le mode Kiosk pointe alors l'archer pour ce départ, sans clic de plus. Décochez-la pour pointer à part.
 
-<br>
+### Sauvegarder, recopier sur un autre ordinateur
 
-<img src="docs/images/parametres-modes-paiement.png" alt="Modes de paiement" width="100%">
+<img src="docs/images/parametres-export-import.png" alt="Export et import du concours" width="100%">
 
-Espèces, Chèque, Virement et Gratuit sont proposés au départ. Vous pouvez en ajouter (par exemple Carte bancaire) ou les renommer. Seuls les paiements par **chèque** apparaissent sur la remise de chèques.
+Tout le concours tient dans **un seul fichier .zip** : les paramètres, les paiements des engagements (payé, remboursé, non payé) et une sauvegarde complète (caisse, remises, clôtures, fond de caisse, notes, pointages, factures). Partie **4. Export / Import du concours** :
 
-Chaque mode a son **logo**, choisi d'après le code : billet pour `ESP`, chèque pour `CHQ`, flèches pour `VIR`, carte pour `CB`, cœur pour un paiement en ligne (`HA` pour HelloAsso), ticket pour les chèques-vacances (`ANCV`), cadeau pour `GRA`. Un autre code reçoit un logo neutre.
+- **Exporter** crée le fichier : à garder en lieu sûr, ou à recopier sur un autre ordinateur (par exemple de l'ordinateur des pré-inscriptions vers celui du greffe). Inutile de l'ouvrir.
+- **Importer** ouvre le choix du fichier ; l'import se fait dès que le fichier est choisi et **remplace** les données du concours :
 
-**Inscriptions gratuites** : quand le prix d'une inscription est de 0 €, l'archer n'a rien à payer. RegistrArc l'affiche « Gratuit » et ne le compte pas parmi les archers à encaisser : il n'y a rien à valider.
+| Où l'on importe | Ce qui est remplacé |
+|---|---|
+| Même concours, même ordinateur | Les paramètres et tout le concours tel qu'il était à l'export. |
+| Autre ordinateur | Les paramètres et les paiements, reconnus par licence, catégorie, départ et cible. Un engagement payé ici mais non payé, ou absent, dans le fichier redevient non payé ; un chèque déjà déposé reste tel quel. La caisse, les remises, les clôtures, les notes et les factures ne sont pas reprises. |
 
-</details>
+Si le fichier vient **d'un autre concours**, rien n'est importé tout de suite : RegistrArc le signale et propose **Importer quand même** ou **Annuler**.
 
-<details>
-<summary><strong>Reprendre les réglages d'un autre concours</strong></summary>
+<img src="docs/images/import-autre-concours.png" alt="Fichier d'un autre concours : importer quand même ou annuler" width="100%">
 
-<br>
+> [!WARNING]
+> **L'import remplace les données du concours.** Un message résume ce qui a changé, chaque changement de paiement est noté dans la caisse, et les anciens fichiers sont gardés en copie de secours (`.bak` dans le dossier `data/` du module).
 
-À la fin de la page des réglages (étape 4) :
+Les fichiers `.json` des versions précédentes (paramètres, paiements, sauvegarde) s'importent de la même façon.
 
-- **Exporter** enregistre tous vos réglages dans un fichier ;
-- **Importer** les recharge, par exemple pour reprendre les tarifs de l'an dernier ou les mettre sur un autre ordinateur.
+---
 
-Avant de remplacer vos réglages, RegistrArc vous prévient si le fichier vient d'un autre concours ou s'il est plus ancien que vos réglages actuels.
+## 3. Le jour du concours
 
-Pour retrouver à la main les fichiers d'un concours (dans le dossier `data/` du module), cherchez son numéro : l'étape 4 rappelle le nom des fichiers, par exemple `settings_12.json` pour les réglages du concours n° 12.
+### La liste des engagements
 
-</details>
+C'est l'écran principal (voir l'[aperçu](#aperçu)). Chaque ligne est un départ d'un archer : licence, nom, club, catégorie, départ, cible, montant et état du paiement.
 
-## Pendant le concours
+- **Chercher** : par club, catégorie, départ, statut (payés, non payés, gratuits, remboursés, absents) ou en tapant un nom, une licence, un club. La liste suit la frappe. Pour **plusieurs archers à la fois**, séparez les recherches par un point-virgule : `terrieur ; 812137B ; dupont`. La **croix rouge** ✕ remet tous les filtres à zéro.
+- **Trier** : cliquez sur le titre d'une colonne, puis à nouveau pour inverser l'ordre.
+- **Trois vues**, avec l'interrupteur à droite du titre « Actions sur les engagements sélectionnés » :
+
+| Vue | Pour |
+|---|---|
+| **Par engagement** | encaisser, rembourser, facturer (une ligne par départ) |
+| **Par archer** | [pointer le passage au greffe](#pointer-le-passage-au-greffe) (une ligne par archer, une colonne par départ) |
+| **FdM** | [imprimer les feuilles de marque](#imprimer-les-feuilles-de-marque) |
+
+- **Repères** : « Archer non affecté » signale un archer sans cible ; une étiquette violette, un prix spécial ; une catégorie en rouge, un archer **surclassé** (au survol : « Surclassé : U15F > U18F »).
+- **Opérateur** : tapez votre prénom sous l'interrupteur ; il est retenu sur l'ordinateur et noté avec chaque encaissement dans la [caisse](#la-caisse).
 
 ### Encaisser à l'ordinateur
 
-<details>
-<summary><strong>La liste des engagements</strong></summary>
+- **Un archer** : sur sa ligne, choisissez le mode de paiement puis **Valider**. La confirmation rappelle le montant (0 € en mode Gratuit).
+- **Plusieurs archers** : cochez leurs lignes, choisissez le mode de paiement en haut de la liste, puis **Valider**. Le nombre de lignes cochées s'affiche devant les boutons. **Valider**, **Supprimer le paiement** et **Rembourser** s'activent à partir de 2 engagements cochés ; pour un seul, utilisez les boutons de sa ligne.
+- **Un chèque pour plusieurs archers** : en validant au moins 2 archers par chèque, RegistrArc propose un **chèque groupé** ; ils iront ensemble sur la remise de chèques.
 
-<br>
+Les autres boutons : **Facture** et **Facture groupée** ([les factures](#les-factures)), **Remise de chèque** ([la remise de chèques](#la-remise-de-chèques)), **Liste Greffe** (imprime la liste telle qu'elle est affichée).
 
-C'est l'écran principal (voir l'aperçu en haut de cette page). Chaque ligne est un départ d'un archer : licence, nom, club, catégorie, départ, cible, montant et état du paiement.
+### Rembourser, corriger, noter
 
-- **Chercher un archer** : par club, catégorie, départ, état du paiement (payés, non payés, gratuits, remboursés) ou en tapant un nom, une licence, un club. La liste se met à jour au fil de la frappe, sans bouton à cliquer. Pour afficher **plusieurs archers à la fois**, séparez les recherches par un point-virgule : `terrieur ; 812137B ; dupont` affiche ces trois archers. Il suffit ensuite de les cocher pour les encaisser ou les facturer ensemble. La **croix rouge** ✕ remet tous les filtres à zéro.
-- **Trier** : cliquez sur le titre d'une colonne ; cliquez à nouveau pour inverser l'ordre.
-- **Trois vues** : l'interrupteur à droite du titre « Actions sur les engagements sélectionnés » change la présentation de la liste. La vue **Par engagement** (une ligne par départ, avec le paiement) sert à encaisser ; la vue **Par archer** sert à suivre le [passage au greffe](#le-passage-au-greffe) ; la vue **FdM** sert à [imprimer les feuilles de marque](#imprimer-les-feuilles-de-marque).
-- **Repères** : « Archer non affecté » signale un archer sans cible ; une étiquette violette indique un prix spécial ; une catégorie en rouge signale un archer **surclassé** (au survol : « Surclassé : U15F > U18F »).
+<img src="docs/images/liste-rembourser.png" alt="Rembourser un archer : mode et motif" width="60%">
 
-</details>
+- **Rembourser** : sur la ligne d'un archer payé, choisissez comment il est remboursé et indiquez le **motif**, obligatoire (blessure, désistement…). Le motif s'affiche sous « Remboursé » et dans la caisse.
+- **Annuler** (archer payé) ou **Supprimer le paiement** (archer remboursé) corrige une erreur : l'archer redevient « Non payé » et n'est plus pointé au greffe pour ce départ ; un remboursement est annulé en même temps. La caisse garde les opérations. Un chèque déjà déposé à la banque ne peut plus être annulé, seulement remboursé.
+- **✎** ajoute une note visible par tout le greffe (« paiera dimanche », « chèque à l'ordre du club »…).
 
-### Le passage au greffe
-
-<details>
-<summary><strong>Pointer les archers qui se présentent</strong></summary>
-
-<br>
+### Pointer le passage au greffe
 
 <img src="docs/images/liste-par-archer.png" alt="Vue par archer : passage au greffe" width="100%">
 
-Choisissez **Par archer** avec l'interrupteur à droite du titre « Actions sur les engagements sélectionnés ». La liste montre une ligne par archer (licence, nom, prénom, club, catégorie) et une colonne par départ :
+Choisissez la vue **Par archer** : une ligne par archer et une colonne par départ.
 
-- **-** : l'archer ne tire pas ce départ ;
-- **✕ rouge** : il n'est pas encore passé au greffe. Un clic sur la croix le pointe ;
-- **✓ vert** : il est passé au greffe. Son numéro de cible et son blason s'affichent dessous (blason en rouge s'il n'est pas celui de sa catégorie). Un clic sur la coche annule le pointage.
+| Dans la colonne d'un départ | Ce que cela veut dire | Un clic… |
+|:-:|---|---|
+| **-** | l'archer ne tire pas ce départ | |
+| **✕** rouge | pas encore passé au greffe | le pointe |
+| **✓** vert | passé au greffe ; sa cible et son blason s'affichent dessous (blason en rouge s'il n'est pas celui de sa catégorie) | annule le pointage |
+| **girophare** et **ABSENT** | [signalé absent](#les-archers-absents) depuis le mode Kiosk | le pointe s'il arrive finalement |
 
-Sous le titre de chaque départ, une pastille indique les **archers encore à passer au greffe** sur ceux attendus (par exemple **8/23**, en rouge), puis **✓ 23** en vert quand tout le monde est passé. Ces chiffres tiennent compte des filtres : avec le filtre **Départ**, on suit un seul départ. La recherche marche aussi (avec « ; » pour plusieurs archers).
+Sous chaque départ, une pastille compte les **archers encore attendus** (par exemple **8/23**), puis **✓ 23** quand tout le monde est passé. Ces chiffres suivent les filtres et la recherche.
 
-Pour encaisser, revenez à la vue **Par engagement**.
+### Les archers absents
 
-> [!TIP]
-> **Pointer en encaissant** : dans **⚙ Paramètres**, partie **Paiements**, l'option « Valider un paiement pointe aussi l'archer au greffe » est cochée par défaut. Chaque paiement validé depuis la liste ou le mode Kiosk pointe alors l'archer pour ce départ, sans clic de plus. Un paiement importé (HelloAsso, autre poste) ne pointe personne, et **Supprimer le paiement** retire aussi le pointage. Décochez l'option pour pointer à part.
+<img src="docs/images/liste-absents.png" alt="Archers signalés absents" width="100%">
 
-</details>
+Un archer manque à l'appel ? Signalez-le depuis le [mode Kiosk](#encaisser-sur-un-téléphone-mode-kiosk) avec le bouton **Absent**. Dans la liste des engagements :
 
-### Imprimer les feuilles de marque
+- **en haut de la liste**, quelle que soit la vue : un bouton par archer absent, avec un petit girophare, **ABSENT**, son nom et sa cible. Un clic l'affiche dans la liste ;
+- son **nom est barré** ;
+- le statut **Absents** du filtre **Statut paiement** les montre tous ensemble ;
+- dans la vue **Par engagement**, le badge **ABSENT** sous son nom retire le signalement (s'il était seulement en retard).
 
-<details>
-<summary><strong>Feuille de marque d'un ou plusieurs archers, avec ses scores</strong></summary>
+Pointer l'archer retire aussi le signalement. Le tableau de bord compte les absents dans « À vérifier ».
 
-<br>
+> [!NOTE]
+> Un archer **payé puis supprimé d'I@nseo** n'est plus affiché dans la liste, mais RegistrArc garde son engagement et son paiement : l'argent encaissé ne disparaît pas. Il apparaît avec le statut **Absents**, marqué « Absent · supprimé d'I@nseo », pour être remboursé si besoin.
 
-<img src="docs/images/liste-fdm.png" alt="Vue FdM : feuilles de marque" width="100%">
-
-Choisissez **FdM** avec l'interrupteur à droite du titre « Actions sur les engagements sélectionnés ». La liste montre une ligne par départ de chaque archer, avec sa cible et le **score déjà saisi** dans I@nseo (et le nombre de flèches).
-
-- **Imprimer**, au bout d'une ligne, ouvre la feuille de marque de cet archer.
-- Pour en imprimer **plusieurs**, cochez-les (ou cochez la case du titre pour tout prendre), puis **Imprimer les feuilles cochées** : toutes les feuilles arrivent dans **un seul PDF**, prêt à imprimer.
-- Les filtres et la recherche marchent comme dans la liste : par club, par départ, ou plusieurs archers séparés par « ; ».
-
-La feuille est celle d'I@nseo, avec les réglages de sa page d'impression : **feuille complète avec la colonne des totaux progressifs**, toutes les distances sur une seule page, le **drapeau ou logo du club**, l'en-tête et le pied de page sur toute la page. On y trouve **chaque flèche saisie**, le total de chaque volée, le **cumul**, les 10 et les X, et les cases de signature. Un archer sans score saisi a une feuille vierge à son nom. Il faut avoir, dans I@nseo, le droit de consulter les qualifications. Pour un concours en parcours ou en 3D, imprimez les feuilles une par une (bouton **Imprimer** de chaque ligne).
-
-</details>
-
-<details>
-<summary><strong>Encaisser un ou plusieurs archers</strong></summary>
-
-<br>
-
-- **Un archer** : sur sa ligne, choisissez le mode de paiement, puis **Valider**. En cas d'erreur, **Annuler** le remet en « Non payé ».
-- **Plusieurs archers** : cochez leurs lignes, choisissez le mode de paiement en haut de la liste, puis **Valider**. **Supprimer le paiement** remet les engagements cochés en « Non payé », et **Rembourser** enregistre leur remboursement. Ces trois boutons s'activent dès que 2 engagements sont cochés ; pour un seul archer, utilisez les boutons de sa ligne.
-- **Un chèque pour plusieurs archers** : si vous validez au moins 2 archers par chèque, RegistrArc propose d'en faire un **chèque groupé**. Ils apparaîtront ensemble sur la remise de chèques.
-
-> [!TIP]
-> Tapez votre prénom dans le champ **Opérateur** : il est retenu sur l'ordinateur et noté avec chaque encaissement dans la [caisse](#la-caisse).
-
-</details>
-
-<details>
-<summary><strong>Rembourser, supprimer un paiement, noter</strong></summary>
-
-<br>
-
-- **Rembourser** : sur la ligne d'un archer payé, **Rembourser**, choisissez comment il est remboursé (espèces, chèque, virement) et indiquez le **motif**, obligatoire (blessure, désistement…). Il passe en « Remboursé », le motif s'affiche sous la mention « Remboursé » et le remboursement apparaît dans la caisse avec son motif. Pour plusieurs archers cochés, le motif est demandé au moment de cliquer sur **Rembourser**.
-- **Annuler** (archer payé) ou **Supprimer le paiement** (archer remboursé) sert à corriger une erreur : l'archer redevient « Non payé » et n'est plus pointé au greffe pour ce départ. Sur un archer remboursé, le remboursement est annulé en même temps ; la caisse garde les deux opérations, chacune dans son mode de paiement. Un chèque déjà déposé à la banque ne peut plus être annulé, seulement remboursé.
-- **Le bouton ✎** ajoute une note visible par tout le greffe (« paiera dimanche », « chèque à l'ordre du club »…).
-
-</details>
-
-<details>
-<summary><strong>Les autres boutons de la liste</strong></summary>
-
-<br>
-
-- **Le compteur** devant les boutons (par exemple **1 234 cochés**) rappelle combien d'engagements sont cochés.
-- **Facture** et **Facture groupée** : voir [Faire une facture](#faire-une-facture).
-- **Remise de chèque** : voir [Préparer la remise de chèques](#préparer-la-remise-de-chèques).
-- **Liste Greffe** : imprime la liste telle qu'elle est affichée à l'écran.
-- **Exporter / Importer** : recopie les paiements d'un ordinateur RegistrArc à un autre, par exemple de l'ordinateur des pré-inscriptions vers celui du greffe. Seuls les paiements sont recopiés : les inscriptions dans I@nseo ne changent pas.
-
-</details>
-
-### Encaisser sur un téléphone
-
-<details>
-<summary><strong>Le mode Kiosk</strong></summary>
-
-<br>
+### Encaisser sur un téléphone (mode Kiosk)
 
 Le bouton **Mode Kiosk** ouvre un écran fait pour encaisser debout, avec un téléphone ou une tablette connecté au même réseau que l'ordinateur I@nseo.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/kiosk.png" alt="Mode Kiosk" width="260"></td>
-    <td align="center"><img src="docs/images/kiosk-encaissement.png" alt="Encaissement" width="260"></td>
+    <td align="center" width="33%"><img src="docs/images/kiosk.png" alt="Mode Kiosk" width="100%"></td>
+    <td align="center" width="33%"><img src="docs/images/kiosk-encaissement.png" alt="Encaissement" width="100%"></td>
+    <td align="center" width="33%"><img src="docs/images/kiosk-absent.png" alt="Signaler un absent" width="100%"></td>
   </tr>
   <tr>
-    <td align="center">L'écran</td>
-    <td align="center">Pendant l'encaissement</td>
+    <td align="center">1. Trouver l'archer</td>
+    <td align="center">2. Encaisser</td>
+    <td align="center">Signaler un absent</td>
   </tr>
 </table>
 
-1. **Trouvez l'archer** en tapant son nom, sa licence, son club ou son blason, ou en choisissant le départ. Seuls les archers qui doivent encore payer sont affichés ; cochez **Afficher payés et gratuits** pour voir tout le monde.
-2. **Touchez sa ligne**, ou plusieurs lignes. **Tout sélectionner** coche toutes les lignes affichées. Le total apparaît en bas.
-3. **Choisissez le mode de paiement** (chaque mode a son logo : pièces, chèque, carte…), cochez **Reçu demandé** si l'archer veut un reçu, puis **Encaisser**.
+1. **Trouvez l'archer** : nom, licence, club ou blason, ou choix du départ. Seuls les archers qui doivent encore payer sont affichés ; **Afficher payés et gratuits** montre tout le monde.
+2. **Touchez sa ligne**, ou plusieurs. **Tout sélectionner** coche toutes les lignes affichées. Le total apparaît en bas.
+3. **Choisissez le mode de paiement**, cochez **Reçu demandé** si besoin, puis **Encaisser**. En mode **Gratuit**, le total et le bouton indiquent **0 €**.
 
-En haut de l'écran : le nombre d'archers à encaisser, la somme qui reste à encaisser, le nombre de payés et le nombre de reçus demandés. Tapez votre prénom dans le champ **Opérateur** : il est retenu sur le téléphone.
+**Absent** : touchez la ligne de l'archer puis **Absent** (le bouton au girophare). S'il a déjà payé, RegistrArc demande s'il faut **rembourser son départ**, dans le mode de son paiement ou dans un autre (virement, chèque…), avec le motif « Archer absent ». Quand tous les archers cochés sont déjà signalés, le bouton devient **Présent** et retire le signalement.
 
-Le « reçu demandé » se coche uniquement dans le mode Kiosk ; la liste des engagements l'affiche ensuite. Le lien **Aide** ouvre ce mode d'emploi, **Version complète** revient à la liste des engagements.
-
-</details>
+En haut de l'écran : archers à encaisser, somme restante, payés, reçus demandés. Le champ **Opérateur** est retenu sur le téléphone. **Aide** ouvre ce mode d'emploi, **Version complète** revient à la liste.
 
 <details>
-<summary><strong>Les repères de chaque ligne : blason, surclassement</strong></summary>
+<summary><strong>Les repères en rouge : blason, surclassement</strong></summary>
 
 <br>
 
-Chaque ligne montre, de gauche à droite : la cible, le nom de l'archer avec son départ, sa catégorie et son club, puis **son blason**, et enfin le montant.
-
-Le **blason** est celui réglé dans I@nseo : son image, son nom et son diamètre (par exemple « Trispot · 40 cm »). Si l'archer change de blason selon la distance, les deux s'affichent.
-
-Deux cas sont signalés **en rouge**, pour vérifier avant le début des tirs :
+Chaque ligne montre la cible, le nom de l'archer avec son départ, sa catégorie et son club, son **blason** (image, nom, diamètre, par exemple « Trispot · 40 cm ») et le montant. Deux cas sont en **rouge**, pour vérifier avant les tirs :
 
 | En rouge | Ce que cela veut dire |
 |---|---|
 | **Le blason** | L'archer n'a pas le blason prévu par défaut pour sa catégorie dans I@nseo. |
-| **La catégorie** | L'archer est **surclassé** : sa catégorie d'âge (d'après sa date de naissance) n'est pas sa catégorie de classement. |
+| **La catégorie** | L'archer est **surclassé** : sa catégorie d'âge n'est pas sa catégorie de classement. |
 
-Gardez le doigt appuyé (ou passez la souris) sur l'élément en rouge pour voir le détail, par exemple « blason par défaut de la catégorie : Piquet Blanc » ou « Surclassé : U15F > U18F ». Taper **surclassé** dans la recherche liste tous les archers surclassés.
-
-Ces repères sont seulement des informations : ils ne changent ni le prix ni l'inscription. Pour corriger un blason ou une catégorie, passez par I@nseo.
+Gardez le doigt appuyé (ou passez la souris) pour voir le détail. Taper **surclassé** dans la recherche liste tous les archers surclassés. Ces repères ne changent ni le prix ni l'inscription : pour corriger, passez par I@nseo.
 
 </details>
 
-<details>
-<summary><strong>Retrouver un archer avec un QR code</strong></summary>
+### Retrouver un archer avec un QR code
 
-<br>
+<img src="docs/images/qrcodes.png" alt="Planche de QR codes" width="80%">
 
-Depuis le tableau de bord, **Imprimer les QR codes** prépare une planche d'étiquettes, une par archer, à coller sur la feuille de marque ou la fiche d'inscription. Scanné avec l'appareil photo d'un téléphone connecté au même réseau, le QR code ouvre le mode Kiosk directement sur cet archer.
+Dans le tableau de bord (vue Greffe, **Outils du greffe**), **Imprimer les QR codes** prépare une planche d'étiquettes, une par archer, à coller sur la feuille de marque ou la fiche d'inscription. Scanné avec l'appareil photo d'un téléphone connecté au même réseau, le QR code ouvre le mode Kiosk directement sur cet archer.
 
 Si l'ordinateur du greffe ouvre I@nseo par une adresse « localhost », indiquez en haut de la page l'adresse du serveur sur le réseau (par exemple `http://192.168.1.10/…`), sinon les téléphones ne pourront pas l'ouvrir.
 
-</details>
+### Imprimer les feuilles de marque
 
-### Paiements faits en ligne
+<img src="docs/images/liste-fdm.png" alt="Vue FdM : feuilles de marque" width="100%">
 
-<details>
-<summary><strong>Importer les paiements HelloAsso</strong></summary>
+Choisissez la vue **FdM** : une ligne par départ de chaque archer, avec sa cible et le **score déjà saisi** dans I@nseo.
 
-<br>
+- **Imprimer**, au bout d'une ligne, ouvre la feuille de cet archer.
+- Pour **plusieurs**, cochez-les (ou la case du titre pour tout prendre), puis **Imprimer les feuilles cochées** : un **seul PDF**, prêt à imprimer.
 
-Depuis le tableau de bord, **Importer des paiements HelloAsso** :
+La feuille est celle d'I@nseo : **chaque flèche saisie**, le total de chaque volée, le **cumul**, les 10 et les X, le **drapeau ou logo du club**, les cases de signature. Un archer sans score a une feuille vierge à son nom. Il faut, dans I@nseo, le droit de consulter les qualifications. En parcours ou en 3D, imprimez les feuilles une par une.
 
-1. Envoyez le fichier exporté depuis HelloAsso (liste des participants ou des commandes, format tableur).
-2. Vérifiez quelle colonne contient la licence, le nom, le prénom, le montant et le statut : RegistrArc les devine d'après leurs titres.
-3. Contrôlez les correspondances : chaque archer est retrouvé par sa licence, sinon par son nom et prénom. Les lignes cochées sont marquées payées ; un montant inférieur au montant dû est signalé et décoché.
+### Les paiements en ligne (HelloAsso)
 
-Les paiements importés apparaissent dans la caisse avec l'origine « HelloAsso ».
+Dans le tableau de bord (vue Trésorier, **Banque et factures**), **Importer des paiements HelloAsso** :
 
-</details>
+1. envoyez le fichier exporté depuis HelloAsso (liste des participants ou des commandes, format tableur) ;
+2. vérifiez les colonnes de la licence, du nom, du prénom, du montant et du statut, que RegistrArc devine d'après leurs titres ;
+3. contrôlez les correspondances : chaque archer est retrouvé par sa licence, sinon par son nom. Les lignes cochées sont marquées payées ; un montant inférieur au dû est signalé et décoché.
 
-## Après le concours
+Les paiements importés apparaissent dans la caisse avec l'origine « HelloAsso » ; ils ne pointent personne au greffe.
 
-### La caisse
+---
 
-<details>
-<summary><strong>Les opérations et la clôture de caisse</strong></summary>
-
-<br>
-
-<img src="docs/images/caisse.png" alt="Caisse" width="100%">
-
-La caisse se trouve dans le **Tableau de bord**, vue **Trésorier**, partie **2. Caisse**. Elle montre tout ce qui a été encaissé, annulé ou remboursé depuis la dernière clôture : total par mode de paiement et liste des opérations, avec l'heure, l'opérateur et l'appareil utilisé. **Imprimer** ouvre la caisse en cours sur une page à imprimer.
-
-Le **fond de caisse** est la monnaie mise dans la caisse avant d'ouvrir. Deux façons de le saisir, au choix :
-
-- **Détaillé** : le nombre de pièces et de billets de chaque valeur (de 0,01 € à 200 €). Le total se calcule tout seul.
-- **Simplifié** : un seul montant, sans détail.
-
-Cliquez ensuite sur **Enregistrer le fond de caisse**. Les espèces attendues comprennent ce fond en plus des encaissements en espèces. Le fond reste le même d'une clôture à l'autre : après chaque clôture, on retire la recette et on laisse le fond dans la caisse.
-
-Pour **clôturer la caisse** (en fin de matinée, de journée…) :
-
-1. Comptez les pièces et les billets présents dans la caisse, fond compris.
-2. Choisissez le comptage, quel que soit le type du fond de caisse :
-   - **Détaillée** : tapez la quantité de chaque valeur, le total compté s'affiche au fur et à mesure ;
-   - **Simplifiée** : tapez seulement le montant compté.
-
-   Par défaut, la clôture suit le type du fond de caisse.
-3. Cliquez sur **Clôturer la caisse**.
-
-RegistrArc affiche alors l'écart avec les espèces attendues, et la somme **à retirer en laissant le fond**. Chaque clôture reste consultable dans **Clôtures précédentes** : **Voir / imprimer** ouvre son rapport, avec le détail du comptage et du fond. Les opérations qui suivent comptent pour la clôture suivante.
-
-</details>
+## 4. Suivre et terminer
 
 ### Le tableau de bord
 
-<details>
-<summary><strong>Les deux vues : Greffe et Trésorier</strong></summary>
-
-<br>
-
 <img src="docs/images/tableau-de-bord.png" alt="Tableau de bord, vue Greffe" width="100%">
 
-En haut, choisissez la **vue** qui correspond à votre rôle, **Greffe** ou **Trésorier**, et éventuellement un **départ** : tous les chiffres et graphiques suivent. RegistrArc retient la dernière vue ouverte sur l'appareil.
-
-Chaque vue est découpée en parties numérotées, comme les paramètres. Un clic sur un bandeau replie ou déplie sa partie ; la page s'en souvient sur ce poste.
+En haut, choisissez la **vue** de votre rôle, **Greffe** ou **Trésorier**, et éventuellement un **départ** : tous les chiffres suivent. Chaque vue est découpée en parties numérotées qui se replient d'un clic.
 
 | Vue | Ses parties |
 |---|---|
-| **Greffe** | 1. **En bref** : archers (jeunes, adultes, clubs), engagements, **passés au greffe** (avec jauge), **à vérifier** (sans cible, surclassés) · 2. **Passage au greffe** : passés et attendus, départ par départ · 3. **Qui vient ?** : catégories, clubs les plus représentés, **carte des clubs** · 4. **Outils du greffe** : QR codes, villes des clubs, liste pour le tableur |
-| **Trésorier** | 1. **En bref** : encaissé (avec jauge), reste dû, **chèques à déposer**, **écart de caisse** · 2. **[Caisse](#la-caisse)** : fond de caisse, clôture, opérations · 3. **Recettes** : par mode de paiement, par départ, au fil du temps, **reste dû par club** (pour les relances) · 4. **Banque et factures** : remises de chèques, clôtures, factures émises, fichiers pour le tableur, import HelloAsso · 5. **Sauvegarde et fin du concours** |
+| **Greffe** | 1. **En bref** : archers, engagements, **passés au greffe**, **à vérifier** (sans cible, surclassés, absents) · 2. **Passage au greffe**, départ par départ · 3. **Qui vient ?** : catégories, clubs, **carte des clubs** · 4. **Outils du greffe** : QR codes, villes des clubs, liste pour le tableur |
+| **Trésorier** | 1. **En bref** : encaissé, reste dû, **chèques à déposer**, **écart de caisse** · 2. **[Caisse](#la-caisse)** · 3. **Recettes** : par mode, par départ, au fil du temps, **reste dû par club** · 4. **Banque et factures** : remises, clôtures, factures émises, fichiers pour le tableur, import HelloAsso · 5. **[Fin du concours](#clôturer-le-concours)** |
 
-Le pointage des archers se fait dans la vue **par archer** de la liste : voir [le passage au greffe](#le-passage-au-greffe).
-
-- Les tuiles marquées **⚠** signalent un point à vérifier (archers sans cible ou surclassés, reste dû, chèques pas encore déposés, écart de caisse).
-- Passez la souris (ou le doigt) sur une barre ou la courbe pour voir le détail. Cliquer sur un départ dans un graphique le sélectionne pour toute la page.
-- Chaque graphique a un bouton **Tableau** qui montre les mêmes chiffres sous forme de tableau.
+- Les tuiles marquées **⚠** signalent un point à vérifier.
+- Le survol d'une barre ou de la courbe donne le détail ; cliquer sur un départ le sélectionne pour toute la page. Chaque graphique a un bouton **Tableau**.
 
 <p align="center">
   <img src="docs/images/tableau-de-bord-tresorier.png" alt="Vue Trésorier" width="70%"><br>
   <strong>Vue Trésorier</strong>
 </p>
 
-- **La carte des clubs** place une bulle par club, sur sa ville. I@nseo ne connaissant pas la ville des clubs, RegistrArc la cherche dans le nom du club, parmi les communes de son département (3e et 4e chiffres du numéro de club FFTA). La taille de la bulle suit le nombre d'archers ; le survol donne le club, ses archers, ses engagements, son reste dû et sa ville. Une bulle **pâle en pointillé** signale un club dont la ville n'a pas été trouvée : il est placé au centre de son département.
-- **Villes des clubs** (lien sous la carte, ou bouton dans « Outils ») : la liste des clubs du concours avec la ville trouvée ; tapez une autre commune pour corriger ou compléter (des suggestions s'affichent). La correction est retenue pour tous les concours suivants ; laissez le champ vide pour revenir à la ville trouvée automatiquement. Le fond de carte vient d'OpenStreetMap et demande une connexion internet : sans internet, les bulles restent placées sur un fond vide. Les clubs dont le numéro ne correspond à aucun département (club étranger par exemple) sont listés sous la carte.
+<details>
+<summary><strong>La carte des clubs et les villes des clubs</strong></summary>
+
+<br>
 
 <img src="docs/images/carte-clubs.jpg" alt="Carte des clubs par département" width="100%">
 
-</details>
+La carte place une bulle par club, sur sa ville. I@nseo ne connaissant pas la ville des clubs, RegistrArc la cherche dans le nom du club, parmi les communes de son département (3e et 4e chiffres du numéro de club FFTA). La taille de la bulle suit le nombre d'archers ; le survol donne le club, ses archers, ses engagements, son reste dû et sa ville. Une bulle **pâle en pointillé** signale un club dont la ville n'a pas été trouvée : il est placé au centre de son département.
 
-<details>
-<summary><strong>Factures, fichiers pour le trésorier, sauvegarde, fin du concours</strong></summary>
-
-<br>
-
-- **Les factures émises** du concours, à réimprimer.
-- **Pour le trésorier** : la liste des engagements et le journal des opérations en fichiers à ouvrir dans Excel ou LibreOffice, la remise de chèques et la caisse.
-- **Sauvegarde** : un seul fichier avec toutes les informations du concours, à garder en lieu sûr ; **Restaurer** le recharge si besoin.
-- **Fin du concours** : une fois les comptes faits, **Clôturer le concours** empêche toute nouvelle modification. Il peut être rouvert au même endroit.
+**Villes des clubs** (lien sous la carte, ou bouton dans « Outils du greffe ») : la liste des clubs avec la ville trouvée ; tapez une autre commune pour corriger. La correction est retenue pour les concours suivants ; laissez le champ vide pour revenir à la ville trouvée. Le fond de carte vient d'OpenStreetMap et demande internet : sans internet, les bulles restent sur un fond vide.
 
 </details>
 
-### Faire une facture
+### La caisse
 
-<details>
-<summary><strong>Facture d'un archer ou de plusieurs</strong></summary>
+<img src="docs/images/caisse.png" alt="Caisse" width="100%">
 
-<br>
+La caisse est dans le **Tableau de bord**, vue **Trésorier**, partie **2. Caisse**. Elle montre tout ce qui a été encaissé, annulé ou remboursé depuis la dernière clôture : total par mode de paiement et opérations, avec l'heure, l'opérateur et l'appareil. **Imprimer** ouvre la caisse en cours sur une page à imprimer.
+
+**Le fond de caisse** est la monnaie mise dans la caisse avant d'ouvrir : **simplifié** (un seul montant, choisi par défaut) ou **détaillé** (nombre de pièces et de billets de chaque valeur), puis **Enregistrer le fond de caisse**. Les espèces attendues comprennent ce fond ; il reste le même d'une clôture à l'autre.
+
+**Clôturer la caisse** (fin de matinée, de journée…) :
+
+1. comptez les pièces et les billets présents dans la caisse, fond compris ;
+2. tapez le comptage, **détaillé** valeur par valeur ou **simplifié** en un seul montant ;
+3. **Clôturer la caisse**.
+
+RegistrArc affiche l'écart avec les espèces attendues et la somme **à retirer en laissant le fond**. Chaque clôture reste consultable dans **Clôtures précédentes** (**Voir / imprimer**).
+
+### La remise de chèques
+
+<img src="docs/images/remise-cheques.png" alt="Remise de chèques" width="100%">
+
+Le bouton **Remise de chèque** de la liste prépare le bordereau à déposer avec les chèques : tous les chèques du concours, ou seulement ceux des lignes cochées. Un **chèque groupé** reste toujours un seul chèque, avec tous ses engagements, même si une seule de ses lignes est cochée. Il indique le nombre de chèques, d'inscriptions et le total ; il reste à écrire le numéro et la banque de chaque chèque.
+
+Une fois déposés, **Enregistrer comme déposée** : la remise reçoit un numéro (R1, R2…), ses chèques sont marqués « Déposé » et ne reviennent plus sur les bordereaux suivants. Les remises restent réimprimables ; une remise enregistrée par erreur peut être annulée. Les chèques groupés se tiennent à jour tout seuls.
+
+### Les factures
 
 <img src="docs/images/facture.png" alt="Facture" width="100%">
 
 - **Pour un archer** : bouton **Facture** sur sa ligne.
-- **Pour plusieurs archers** (par exemple tout un club) : cochez leurs lignes, puis **Facture groupée**.
+- **Pour plusieurs** (par exemple tout un club) : cochez leurs lignes, puis **Facture groupée**.
 
-La facture s'ouvre dans un nouvel onglet. Elle indique le concours, les archers regroupés par club, le détail de chaque départ et le total. **Imprimer / Enregistrer en PDF** permet de l'imprimer, ou de l'enregistrer en PDF pour l'envoyer ensuite par e-mail.
+La facture s'ouvre en **aperçu** dans un nouvel onglet : concours, archers regroupés par club, détail de chaque départ et total. **Émettre la facture** lui donne un numéro définitif qui se suit sur l'année (2026-0001, 2026-0002…) ; elle se réimprime ensuite à l'identique depuis le tableau de bord. **Imprimer / Enregistrer en PDF** pour l'imprimer ou l'envoyer par e-mail.
 
-La facture s'ouvre d'abord en **aperçu**, sans numéro. **Émettre la facture** lui donne un numéro définitif qui se suit sur l'année (2026-0001, 2026-0002…) et l'enregistre telle quelle : elle se réimprime à l'identique depuis le tableau de bord. Si une facture a déjà été émise pour les mêmes archers, RegistrArc l'indique avec un lien vers elle.
+### Le bilan financier
 
-</details>
+<img src="docs/images/bilan.png" alt="Bilan financier du concours" width="100%">
 
-### Préparer la remise de chèques
+Tout l'argent du concours sur une seule page, pour les comptes du club : **Tableau de bord**, vue **Trésorier**, partie **5. Fin du concours**, **Ouvrir le bilan**.
 
-<details>
-<summary><strong>Le bordereau pour la banque</strong></summary>
+- **En haut** : le total attendu, l'encaissé, le reste dû et les remboursements, avec le nombre d'engagements payés, gratuits, remboursés et à payer.
+- **Encaissé par mode de paiement** et **Remboursements**.
+- **Mouvements de caisse** : chaque encaissement, annulation et remboursement du journal, par mode de paiement.
+- **Remises de chèques** (avec les chèques qui restent à déposer) et **Clôtures de caisse** (avec l'écart des espèces).
+- **Factures émises** et **Reste dû par club**.
 
-<br>
+**Imprimer / Enregistrer en PDF** le met sur une page A4, avec en bas « Établi par », la date et la signature.
 
-<img src="docs/images/remise-cheques.png" alt="Remise de chèques" width="100%">
+> [!NOTE]
+> Tant que le concours n'est pas clôturé, le bilan le signale : les chiffres peuvent encore changer.
 
-Le bouton **Remise de chèque** prépare la feuille à déposer avec les chèques :
+### Clôturer le concours
 
-- **sans rien cocher**, elle reprend tous les chèques du concours ;
-- **en cochant des lignes**, elle ne reprend que les chèques de ces archers.
+Une fois les comptes faits : **Tableau de bord**, vue **Trésorier**, partie **5. Fin du concours**, **Clôturer le concours**. Plus personne ne peut encaisser ni modifier ; **Rouvrir le concours**, au même endroit, le permet de nouveau.
 
-Elle indique le nombre de chèques, le nombre d'inscriptions et le total. Pour chaque chèque, il reste à écrire à la main le numéro du chèque et la banque. En bas : « Préparé par » et « Déposé le ».
-
-Une fois les chèques déposés à la banque, **Enregistrer comme déposée** : la remise reçoit un numéro (R1, R2…), ses chèques ne reviennent plus sur les bordereaux suivants et sont marqués « Déposé » dans la liste. Les remises enregistrées restent consultables et réimprimables en bas de la page ; une remise enregistrée par erreur peut être annulée.
-
-Les chèques groupés se tiennent à jour tout seuls : si vous annulez le paiement d'un archer, il quitte son chèque groupé.
-
-</details>
+> [!TIP]
+> Avant de clôturer, imprimez le [bilan financier](#le-bilan-financier) et faites une dernière sauvegarde : **⚙ Paramètres**, partie 4, **Exporter**.
 
 ---
-
-## L'aide dans le module
-
-Ce mode d'emploi est disponible dans RegistrArc, même sans internet : bouton **? Aide** en haut des pages (lien **Aide** dans le mode Kiosk).
-
-<img src="docs/images/aide.png" alt="L'aide dans le module, avec son sommaire" width="100%">
-
-- Le **sommaire**, à droite, suit votre lecture ; cliquez sur une partie pour y aller directement. Sur téléphone, il s'ouvre avec le bouton **Sommaire**.
-- **Tout déplier**, **Tout replier** et **Imprimer** sont en haut de la page.
-- Depuis les paramètres ou le mode Kiosk, l'aide s'ouvre directement sur la partie qui les concerne.
-- **Signaler un problème**, en haut à droite, ouvre le dépôt GitHub du module (voir ci-dessous).
-
-### Signaler un problème ou proposer une idée
-
-Un bug, un écran pas clair, une idée pour le greffe ? Déposez un ticket (une « issue ») sur le dépôt GitHub du module :
-
-**[github.com/Musica405archery/RegistrArc/issues](https://github.com/Musica405archery/RegistrArc/issues)**
-
-1. Créez un compte GitHub gratuit si vous n'en avez pas, puis cliquez sur **New issue**.
-2. Donnez un titre court, par exemple « La caisse n'affiche pas le fond de caisse ».
-3. Expliquez ce que vous avez fait, ce que vous attendiez et ce qui s'est passé. Indiquez la version de RegistrArc (en bas de la page **⚙ Paramètres**).
-4. Une capture d'écran aide beaucoup.
-
-> [!WARNING]
-> Les tickets sont **publics**. N'y mettez pas de noms d'archers, de numéros de licence ni de données de paiement : masquez-les sur les captures d'écran.
-
-## Vos informations sont-elles en sécurité ?
-
-- **Chaque concours a ses propres paiements et réglages**, sans mélange.
-- **Plusieurs personnes peuvent encaisser en même temps** (l'ordinateur du greffe et des téléphones) sans s'effacer mutuellement.
-- **Chaque opération est notée** dans le journal de la caisse : rien ne s'efface.
-- **Les fichiers pour le tableur sont protégés** : un nom ou une note qui ressemblerait à une formule n'est pas exécuté à l'ouverture dans Excel ou LibreOffice.
-- **Pour faire une sauvegarde**, utilisez **Télécharger une sauvegarde** dans le tableau de bord.
-
-> [!WARNING]
-> **Attention aux onglets.** Dans un même navigateur, ouvrir un autre concours dans I@nseo change le concours de tous les onglets. Si vous encaissez depuis un onglet resté sur l'ancien concours, RegistrArc refuse et vous demande de recharger la page : rien n'est enregistré au mauvais endroit.
 
 ## Questions fréquentes
 
@@ -639,11 +477,25 @@ L'ordinateur n'autorise pas RegistrArc à écrire dans son dossier. Demandez à 
 
 <br>
 
-Dans les réglages, vérifiez :
+Dans **⚙ Paramètres**, vérifiez que sa catégorie est dans la bonne colonne (Jeunes ou Adultes), que son club est bien le club organisateur s'il doit avoir ce tarif, et qu'aucune règle active ne le concerne par erreur.
 
-1. que sa catégorie est dans la bonne colonne (Jeunes ou Adultes) ;
-2. que son club est bien le club organisateur, s'il doit avoir ce tarif ;
-3. qu'aucune règle active ne le concerne par erreur.
+</details>
+
+<details>
+<summary>Je me suis trompé de mode de paiement ou d'archer</summary>
+
+<br>
+
+**Annuler** sur la ligne remet l'archer en « Non payé » ; encaissez ensuite correctement. Les deux opérations restent visibles dans la caisse. Un chèque déjà déposé ne peut plus être annulé : utilisez **Rembourser**.
+
+</details>
+
+<details>
+<summary>Un archer qui avait payé a été supprimé d'I@nseo</summary>
+
+<br>
+
+RegistrArc garde son engagement avec son paiement, tel qu'il était au dernier paiement enregistré : l'argent encaissé ne disparaît ni de la caisse ni du tableau de bord. Choisissez le statut **Absents** dans le filtre **Statut paiement** : il y est marqué « Absent · supprimé d'I@nseo ». **Rembourser** le rembourse ; **Supprimer le paiement** le retire définitivement. Il n'apparaît plus dans le mode Kiosk, la vue Par archer, les feuilles de marque, les QR codes ni la carte des clubs.
 
 </details>
 
@@ -652,12 +504,7 @@ Dans les réglages, vérifiez :
 
 <br>
 
-Ce n'est pas une erreur de RegistrArc, mais un point à vérifier :
-
-- **blason en rouge** : l'archer n'a pas le blason par défaut de sa catégorie dans I@nseo ;
-- **catégorie en rouge** : l'archer est surclassé (sa catégorie d'âge n'est pas sa catégorie de classement).
-
-Le détail s'affiche en gardant le doigt appuyé sur l'élément. Si c'est voulu, il n'y a rien à faire ; sinon, corrigez l'archer dans I@nseo. Voir [les repères de chaque ligne](#encaisser-sur-un-téléphone).
+Ce n'est pas une erreur, mais un point à vérifier : **blason en rouge**, l'archer n'a pas le blason par défaut de sa catégorie dans I@nseo ; **catégorie en rouge**, il est surclassé. Si c'est voulu, il n'y a rien à faire ; sinon, corrigez l'archer dans I@nseo.
 
 </details>
 
@@ -675,16 +522,7 @@ La page était ouverte depuis longtemps. Rechargez-la et recommencez : rien n'a 
 
 <br>
 
-Un autre concours a été ouvert dans I@nseo entre-temps. Rechargez la page : elle affichera le concours actuellement ouvert.
-
-</details>
-
-<details>
-<summary>Je me suis trompé de mode de paiement ou d'archer</summary>
-
-<br>
-
-**Annuler** sur la ligne remet l'archer en « Non payé » ; encaissez ensuite correctement. Les deux opérations restent visibles dans la caisse. Un chèque déjà déposé ne peut plus être annulé : utilisez **Rembourser**.
+Un autre concours a été ouvert dans I@nseo entre-temps (dans un même navigateur, il change pour tous les onglets). Rechargez la page : elle affichera le concours ouvert. Rien n'a été enregistré au mauvais endroit.
 
 </details>
 
@@ -693,48 +531,78 @@ Un autre concours a été ouvert dans I@nseo entre-temps. Rechargez la page : el
 
 <br>
 
-Le concours a été clôturé depuis le tableau de bord. Rouvrez-le au même endroit (vue Trésorier, partie « Sauvegarde et fin du concours ») si des modifications sont encore nécessaires.
+Le concours a été clôturé depuis le tableau de bord. Rouvrez-le au même endroit (vue Trésorier, partie « Fin du concours ») si des modifications sont encore nécessaires.
 
 </details>
 
-## Mettre à jour le module
-
-Quand une nouvelle version de RegistrArc existe, un bouton vert **⬆ Mise à jour** apparaît en haut de la liste. Seul l'administrateur d'I@nseo le voit.
-
 <details>
-<summary><strong>Comment se passe la mise à jour</strong></summary>
+<summary>Comment changer d'ordinateur en cours de concours ?</summary>
 
 <br>
 
+Sur l'ancien ordinateur : **⚙ Paramètres**, partie 4, **Exporter**. Sur le nouveau, dans le même concours ouvert dans I@nseo : **Importer** ce fichier. Les paramètres et les paiements sont repris ; voir [sauvegarder, recopier sur un autre ordinateur](#sauvegarder-recopier-sur-un-autre-ordinateur).
+
+</details>
+
+## Sécurité de vos informations
+
+- **Chaque concours a ses propres paiements et réglages**, sans mélange.
+- **Plusieurs personnes peuvent encaisser en même temps** (l'ordinateur du greffe et des téléphones) sans s'effacer mutuellement.
+- **Chaque opération est notée** dans le journal de la caisse : rien ne s'efface.
+- **Une copie de secours** de chaque fichier est gardée avant chaque modification (`.bak` dans le dossier `data/`).
+- **Les fichiers pour le tableur sont protégés** : un nom ou une note qui ressemblerait à une formule n'est pas exécuté à l'ouverture dans Excel ou LibreOffice.
+- **Pour sauvegarder**, **⚙ Paramètres**, partie 4, **Exporter** : un seul fichier .zip avec tout le concours.
+
+> [!WARNING]
+> **Attention aux onglets.** Dans un même navigateur, ouvrir un autre concours dans I@nseo change le concours de tous les onglets. Si vous encaissez depuis un onglet resté sur l'ancien concours, RegistrArc refuse et demande de recharger la page.
+
+## Aide intégrée et suggestions
+
+Ce mode d'emploi est disponible dans RegistrArc, même sans internet : bouton **? Aide** en haut des pages (lien **Aide** dans le mode Kiosk).
+
+<img src="docs/images/aide.png" alt="L'aide dans le module, avec son sommaire" width="100%">
+
+- Le **sommaire**, à droite, suit votre lecture ; sur téléphone, il s'ouvre avec le bouton **Sommaire**.
+- Ses parties se replient : la partie en cours de lecture s'ouvre toute seule, et le **chevron** devant chaque partie l'ouvre ou la ferme.
+- **Tout déplier**, **Tout replier** et **Imprimer** sont en haut de la page.
+- Depuis les paramètres ou le mode Kiosk, l'aide s'ouvre directement sur la partie qui les concerne.
+
+### Signaler un problème ou proposer une idée
+
+Un bug, un écran pas clair, une idée pour le greffe ? Déposez un ticket (une « issue ») sur le dépôt GitHub du module, ou cliquez sur **Signaler un problème** en haut de l'aide :
+
+**[github.com/Musica405archery/RegistrArc/issues](https://github.com/Musica405archery/RegistrArc/issues)**
+
+1. Créez un compte GitHub gratuit si besoin, puis **New issue**.
+2. Donnez un titre court, par exemple « La caisse n'affiche pas le fond de caisse ».
+3. Expliquez ce que vous avez fait, ce que vous attendiez et ce qui s'est passé, avec la version de RegistrArc (en bas de la page **⚙ Paramètres**).
+4. Une capture d'écran aide beaucoup.
+
+> [!WARNING]
+> Les tickets sont **publics**. N'y mettez pas de noms d'archers, de numéros de licence ni de données de paiement : masquez-les sur les captures d'écran.
+
+## Mettre à jour le module
+
+Quand une nouvelle version existe, un bouton vert **⬆ Mise à jour** apparaît en haut de la liste. Seul l'administrateur d'I@nseo le voit.
+
 <img src="docs/images/bouton-mise-a-jour.png" alt="Bouton de mise à jour" width="100%">
 
-Le bouton ouvre une page qui montre la version installée, la nouvelle version et ses nouveautés. Cliquez sur **Installer la version…**.
+Le bouton ouvre une page avec la version installée, la nouvelle version et ses nouveautés : cliquez sur **Installer la version…**.
 
 <img src="docs/images/mise-a-jour.png" alt="Page de mise à jour" width="100%">
 
 - Vos paiements et vos réglages ne sont pas touchés.
-- Chaque fichier téléchargé est vérifié avant d'être installé ; si un seul ne correspond pas, ou si l'installation échoue en route, rien n'est changé.
-- La mise à jour installe toujours la dernière version publiée, et tous ses fichiers ensemble.
-- Le module vérifie s'il existe une nouvelle version toutes les 6 heures. Pour vérifier tout de suite, l'administrateur ouvre la page de mise à jour avec `update.php?force=1`.
+- Chaque fichier téléchargé est vérifié avant d'être installé ; si un seul ne correspond pas, ou si l'installation échoue, rien n'est changé.
+- La mise à jour installe toujours la dernière version publiée, tous ses fichiers ensemble.
+- Le module vérifie s'il existe une nouvelle version toutes les 6 heures ; pour vérifier tout de suite, l'administrateur ouvre `update.php?force=1`.
 - Sans internet, RegistrArc fonctionne normalement : le bouton n'apparaît simplement pas.
 
-</details>
-
 <details>
-<summary>Quelle version de RegistrArc est installée ?</summary>
+<summary>Quelle version est installée ? Pourquoi le bouton n'apparaît-il pas ?</summary>
 
 <br>
 
-Elle est indiquée en petit, en bas à droite de la page **⚙ Paramètres** (par exemple « RegistrArc 1.2.6 »), et dans le sous-titre de la page d'aide.
-
-</details>
-
-<details>
-<summary>Le bouton « Mise à jour » n'apparaît jamais</summary>
-
-<br>
-
-Il n'apparaît que pour l'administrateur d'I@nseo, quand l'ordinateur a accès à internet et qu'une nouvelle version existe.
+La version est indiquée en petit en bas de la page **⚙ Paramètres** (par exemple « RegistrArc 1.2.8 ») et dans le sous-titre de l'aide. Le bouton de mise à jour n'apparaît que pour l'administrateur d'I@nseo, quand l'ordinateur a accès à internet et qu'une nouvelle version existe.
 
 </details>
 
@@ -742,7 +610,69 @@ Il n'apparaît que pour l'administrateur d'I@nseo, quand l'ordinateur a accès �
 
 Ce qui change pour vous à chaque nouvelle version. La version installée est écrite en petit, en bas de la page **⚙ Paramètres**.
 
-### Version 1.2.6
+### Version 1.2.9
+
+**Fin du concours**
+
+- **Bilan financier** : une nouvelle page rassemble tout l'argent du concours, à imprimer ou enregistrer en PDF sur une page A4 : attendu, encaissé, reste dû, remboursements, mouvements de caisse, remises de chèques, clôtures, factures et reste dû par club. **Tableau de bord**, vue **Trésorier**, partie **5. Fin du concours**, **Ouvrir le bilan**. Voir [le bilan financier](#le-bilan-financier).
+
+**Caisse**
+
+- **Fond de caisse simplifié par défaut** : un seul montant à saisir ; le détail par pièces et billets reste au choix. Un fond déjà saisi pièce par pièce ne change pas.
+- **Fond de caisse et clôture côte à côte**, à la même hauteur (l'un sous l'autre sur téléphone).
+- **Remise de chèques** : un chèque qui paie plusieurs engagements reste bien regroupé dans le bordereau quand on coche ses engagements avec d'autres.
+
+**Paramètres**
+
+- **Un seul prix par défaut** : le prix du départ vaut pour chaque départ ; le bouton **+** ajoute le 2e départ pour un tarif dégressif. Voir [le prix des inscriptions](#le-prix-des-inscriptions).
+- **Les centimes sont acceptés** dans les tarifs (8,50 €), le plafond par archer et les tarifs spéciaux.
+- **Catégories en couleur** : rose pour celles qui finissent par F ou W, bleu pour H ou M, arc-en-ciel pour les autres.
+
+**Dans l'aide**
+
+- **Sommaire repliable** : à droite, chaque partie se replie ou se déplie d'un clic sur son chevron ; la partie en cours de lecture s'ouvre toute seule.
+
+<details>
+<summary><strong>Version 1.2.8</strong></summary>
+
+<br>
+
+**Sauvegarder et changer d'ordinateur**
+
+- **Un seul fichier pour tout le concours** : dans **⚙ Paramètres**, partie 4, **Exporter** crée un fichier .zip avec les paramètres, les paiements et la sauvegarde complète (caisse, remises, clôtures, notes, pointages, factures). **Importer** le reprend aussitôt, sur le même ordinateur comme sur un autre. Voir [sauvegarder, recopier sur un autre ordinateur](#sauvegarder-recopier-sur-un-autre-ordinateur).
+- **Un fichier d'un autre concours** n'est pas importé sans votre accord : RegistrArc propose **Importer quand même** ou **Annuler**.
+- Les anciens boutons Exporter / Importer de la liste et la sauvegarde du tableau de bord disparaissent : tout se fait dans les paramètres. Les anciens fichiers .json s'importent toujours.
+
+**Dans l'aide**
+
+- **Un mode d'emploi réorganisé** : un tableau « Par où commencer », puis quatre étapes (installer, préparer le concours, le jour du concours, suivre et terminer), une partie par tâche, et de nouvelles captures d'écran (absents, remboursement, export / import, QR codes).
+
+</details>
+
+<details>
+<summary><strong>Version 1.2.7</strong></summary>
+
+<br>
+
+
+**Au greffe**
+
+- **Archer absent** : dans le mode Kiosk, le bouton **Absent** (au petit girophare) signale l'archer au greffe. S'il a déjà payé, RegistrArc demande s'il faut rembourser son départ (motif « Archer absent », dans le mode de son paiement ou le mode choisi). **Présent** retire le signalement. Voir [encaisser sur un téléphone](#encaisser-sur-un-téléphone-mode-kiosk).
+- **Les absents dans la liste** : un bouton par archer absent en haut de la liste (girophare, **ABSENT**, nom, prénom, cible), son nom barré, et le statut **Absents** dans le filtre pour les voir tous. Pointer l'archer qui arrive finalement retire le signalement. Le tableau de bord les compte dans « À vérifier ».
+- **Archer payé puis supprimé d'I@nseo** : son engagement et son paiement sont gardés, l'argent encaissé ne disparaît pas. Il n'est visible qu'avec le statut **Absents**, pour être remboursé si besoin.
+- **Gratuit, c'est 0 €** : un départ gratuit ou offert affiche 0 € dans le kiosque ; en mode Gratuit, le total, le bouton et les confirmations indiquent 0 €.
+
+**Imports**
+
+- **Importer des paramètres** remplace tous les réglages du concours : RegistrArc le dit avant l'import et le confirme après, avec une copie de secours de l'ancien réglage.
+- **Importer les paiements d'un autre poste** : les paiements du fichier remplacent ceux de l'ordinateur (tous pour un fichier exporté sans filtre, seulement les siens pour un fichier filtré), remboursements compris. RegistrArc annonce ce qui va changer, puis le résume.
+
+</details>
+
+<details>
+<summary><strong>Version 1.2.6</strong></summary>
+
+<br>
 
 **Au greffe**
 
@@ -764,6 +694,8 @@ Ce qui change pour vous à chaque nouvelle version. La version installée est é
 - **Une page en quatre parties numérotées** : catégories, tarifs, paiements, export / import. Chaque partie se replie, et **Enregistrer les paramètres** reste toujours visible en bas de l'écran.
 - **Le numéro du concours** est rappelé sous le titre, pour retrouver ses fichiers.
 - **Finales** : un archer compte comme finaliste individuel seulement si sa catégorie est dans une épreuve qui a des phases finales.
+
+</details>
 
 <details>
 <summary><strong>Version 1.2.5</strong></summary>
@@ -789,7 +721,7 @@ Ce qui change pour vous à chaque nouvelle version. La version installée est é
 
 **Au greffe**
 
-- **Pointer les archers qui arrivent** : choisissez **Par archer** au-dessus du champ Opérateur. La liste montre une ligne par archer et une colonne par départ. Quand un archer se présente, cliquez sur la **croix rouge** : elle devient une **coche verte**, et sa cible et son blason s'affichent. Sous chaque départ, un petit compteur indique combien d'archers il reste à accueillir (par exemple **8/25**). Voir [le passage au greffe](#le-passage-au-greffe).
+- **Pointer les archers qui arrivent** : choisissez **Par archer** au-dessus du champ Opérateur. La liste montre une ligne par archer et une colonne par départ. Quand un archer se présente, cliquez sur la **croix rouge** : elle devient une **coche verte**, et sa cible et son blason s'affichent. Sous chaque départ, un petit compteur indique combien d'archers il reste à accueillir (par exemple **8/25**). Voir [le passage au greffe](#pointer-le-passage-au-greffe).
 - **Chercher plus vite** : la liste se met à jour pendant que vous tapez, sans bouton à cliquer. La **croix rouge** à côté de la recherche efface tous les filtres.
 - **Plusieurs archers d'un coup** : séparez les noms par un point-virgule, par exemple `terrieur ; dupont`.
 - **Archer surclassé** : quand un archer tire dans une catégorie plus âgée que la sienne, sa catégorie s'affiche en rouge, comme dans le kiosque.

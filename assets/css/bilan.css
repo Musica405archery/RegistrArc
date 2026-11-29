@@ -1,0 +1,34 @@
+/* RegistrArc - assets/css/bilan.css (styles de bilan.php) */
+
+.rg-bilan-actions { margin-bottom: 14px; }
+.rg-bilan-head h2 { font-size: 18px; }
+.rg-bilan-counts { margin: 6px 0 0; }
+.rg-bilan-warn { color: var(--rg-warn); }
+
+/* Numéros, dates et montants sur une seule ligne */
+.rg-table td:first-child,
+.rg-table td.num { white-space: nowrap; }
+.rg-table td.wrap { white-space: normal; }
+
+.rg-bilan-sign {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 48px;
+    padding-top: 22px;
+    padding-bottom: 40px;
+    color: var(--rg-muted);
+}
+
+@media print {
+    @page { size: A4 portrait; margin: 12mm; }
+
+    .rg { max-width: none; padding: 0; font-size: 11px; }
+    .rg-grid { grid-template-columns: 1fr 1fr; gap: 0 18px; }
+    .rg-card { break-inside: avoid; margin-bottom: 12px; }
+    .rg-card h2 { font-size: 13px; }
+    .rg-bilan-head h2 { font-size: 16px; }
+    .rg-figure strong { font-size: 16px; }
+    .rg-table th, .rg-table td { padding: 3px 6px; }
+    .rg-table-wrap { overflow: visible; }
+    .rg-bilan-sign { padding-top: 16px; padding-bottom: 0; }
+}

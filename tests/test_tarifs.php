@@ -21,13 +21,14 @@ test('classe d\'âge : listes du tournoi', function () {
     assert_same('jeunes', registrarc_age_category('CLU21H', $classes));
 });
 
-test('tarif de base : 1er départ puis supplément', function () {
+test('tarif de base : un seul prix, valable pour chaque départ', function () {
     $tarifs = registrarc_default_tarifs();
 
-    // Autre club, adulte : 10 € le 1er départ, 18 € les deux, donc 8 € le supplément
+    // Autre club, adulte : 10 € chaque départ
     assert_same(10.0, registrarc_prix_engagement('1099000', 'CLS1H', 1, $tarifs, '1034000'));
-    assert_same(8.0, registrarc_prix_engagement('1099000', 'CLS1H', 2, $tarifs, '1034000'));
-    assert_same(8.0, registrarc_prix_engagement('1099000', 'CLS1H', 3, $tarifs, '1034000'));
+    assert_same(10.0, registrarc_prix_engagement('1099000', 'CLS1H', 2, $tarifs, '1034000'));
+    assert_same(10.0, registrarc_prix_engagement('1099000', 'CLS1H', 3, $tarifs, '1034000'));
+    assert_same(8.0, registrarc_prix_engagement('1099000', 'CLU15H', 2, $tarifs, '1034000'), 'jeune : 8 € chaque départ');
 
     // Club organisateur : gratuit par défaut, jeunes et adultes
     assert_same(0.0, registrarc_prix_engagement('1034000', 'CLU15H', 1, $tarifs, '1034000'));
@@ -44,9 +45,25 @@ test('tarif dégressif sur plusieurs départs', function () {
     assert_same(4.0, registrarc_prix_engagement('1099000', 'CLS1H', 3, $tarifs, '1034000'));
     assert_same(4.0, registrarc_prix_engagement('1099000', 'CLS1H', 7, $tarifs, '1034000'), 'au-delà : dernier supplément');
 
-    assert_same(0.0, registrarc_tarif_step([1 => 10], 2), 'ancien tarif sans 2e départ');
+    assert_same(10.0, registrarc_tarif_step([1 => 10], 2), 'un seul prix : chaque départ coûte ce prix');
     assert_same(3, registrarc_tarif_tiers_count($tarifs));
-    assert_same(2, registrarc_tarif_tiers_count(registrarc_default_tarifs()));
+    assert_same(1, registrarc_tarif_tiers_count(registrarc_default_tarifs()), 'un seul prix par défaut');
+});
+
+test('tarifs au centime près', function () {
+    // 8,50 € le 1er départ, + 6,25 € le 2e, + 4,10 € les suivants
+    $tarifs = registrarc_normalize_tarifs([
+        'clubs_autres' => ['jeunes' => [1 => '8.50', 2 => '14.75', 3 => 18.85], 'adultes' => [1 => 10.005]],
+        'organizer' => ['jeunes' => [1 => 0], 'adultes' => [1 => 0]],
+    ]);
+
+    assert_same([1 => 8.5, 2 => 14.75, 3 => 18.85], $tarifs['clubs_autres']['jeunes']);
+    assert_same(6.25, registrarc_prix_engagement('1099000', 'CLU13H', 2, $tarifs, '1034000'));
+    assert_same(4.1, registrarc_prix_engagement('1099000', 'CLU13H', 5, $tarifs, '1034000'), 'au-delà : dernier supplément, sans erreur d\'arrondi');
+    assert_same(10.01, $tarifs['clubs_autres']['adultes'][1], 'arrondi au centime');
+    assert_same(10.01, registrarc_prix_engagement('1099000', 'CLS1H', 3, $tarifs, '1034000'), 'un seul prix avec centimes');
+    assert_same(12, registrarc_tarif_amount(12.0), 'montant rond gardé entier');
+    assert_same('8,50', registrarc_format_montant(8.5));
 });
 
 test('tarifs : paliers alignés, palier manquant = supplément précédent', function () {
@@ -58,8 +75,16 @@ test('tarifs : paliers alignés, palier manquant = supplément précédent', fun
     assert_same([1 => 10, 2 => 17, 3 => 21], $tarifs['clubs_autres']['adultes']);
     assert_same([1 => 8, 2 => 14, 3 => 20], $tarifs['clubs_autres']['jeunes'], 'le supplément de 6 € continue');
     assert_same([1 => 4, 2 => 8, 3 => 12], $tarifs['organizer']['jeunes']);
-    assert_same([1 => 0, 2 => 0], registrarc_normalize_tarifs(null)['organizer']['adultes'], 'organisateur gratuit par défaut');
+    assert_same([1 => 0], registrarc_normalize_tarifs(null)['organizer']['adultes'], 'organisateur gratuit par défaut');
     assert_same(registrarc_default_tarifs(), registrarc_normalize_tarifs(null));
+
+    // Un groupe à un seul prix, un autre à deux départs : le premier garde son prix à chaque départ
+    $mixed = registrarc_normalize_tarifs([
+        'clubs_autres' => ['jeunes' => [1 => 8], 'adultes' => [1 => 10, 2 => 17]],
+        'organizer' => ['jeunes' => [1 => 0], 'adultes' => [1 => 0]],
+    ]);
+    assert_same([1 => 8, 2 => 16], $mixed['clubs_autres']['jeunes']);
+    assert_same(8.0, registrarc_tarif_step($mixed['clubs_autres']['jeunes'], 3));
 });
 
 test('nombre de départs du concours : le plus grand des sources I@nseo', function () {

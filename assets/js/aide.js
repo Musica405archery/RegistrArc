@@ -203,15 +203,28 @@
             const link = document.createElement('a');
             link.href = '#' + node.id;
             link.textContent = text;
-            item.appendChild(link);
 
             if (node.tagName === 'H2') {
+                // Partie : chevron pour replier ou déplier ses sous-parties, puis son lien
+                const row = document.createElement('div');
+                const fold = document.createElement('button');
+                row.className = 'rg-toc-row';
+                fold.type = 'button';
+                fold.className = 'rg-toc-fold';
+                fold.setAttribute('aria-expanded', 'false');
+                fold.setAttribute('aria-label', 'Déplier « ' + text + ' »');
+                row.appendChild(fold);
+                row.appendChild(link);
+                item.appendChild(row);
+
                 group = item;
-                group.className = 'rg-toc-group';
+                group.className = 'rg-toc-group is-collapsed';
                 sub = null;
                 list.appendChild(item);
                 link.className = 'rg-toc-h2';
             } else {
+                item.appendChild(link);
+
                 if (!group) {
                     group = document.createElement('li');
                     group.className = 'rg-toc-group';
@@ -237,6 +250,13 @@
         nav.appendChild(list);
         aside.hidden = false;
 
+        // Parties sans sous-partie : pas de chevron (sa place reste, pour l'alignement)
+        list.querySelectorAll('.rg-toc-group').forEach(function (g) {
+            if (!g.querySelector(':scope > ul')) {
+                g.classList.add('is-leaf');
+            }
+        });
+
         const toggle = aside.querySelector('.rg-toc-toggle');
 
         toggle.addEventListener('click', function () {
@@ -245,8 +265,20 @@
             aside.classList.toggle('is-open', open);
         });
 
-        // Clic dans le sommaire : ouvre la section, y va, referme le sommaire sur téléphone
+        // Clic dans le sommaire : un chevron replie ou déplie sa partie ; un lien ouvre
+        // la section, y va, et referme le sommaire sur téléphone
         aside.addEventListener('click', function (event) {
+            const fold = event.target.closest('.rg-toc-fold');
+
+            if (fold) {
+                const g = fold.closest('.rg-toc-group');
+                const open = g.classList.contains('is-collapsed');
+                // Choix de la personne : gardé quand la lecture change de partie
+                g.dataset.manual = open ? 'open' : 'closed';
+                setGroupOpen(g, open);
+                return;
+            }
+
             const link = event.target.closest('a[href^="#"]');
 
             if (!link) {
@@ -313,11 +345,21 @@
             if (current) {
                 current.link.classList.remove('is-current');
                 current.group.classList.remove('is-current');
+
+                // La partie quittée se replie, sauf si la personne l'a dépliée elle-même
+                if (current.group !== found.group && current.group.dataset.manual !== 'open') {
+                    setGroupOpen(current.group, false);
+                }
             }
 
             current = found;
             current.link.classList.add('is-current');
             current.group.classList.add('is-current');
+
+            // La partie en cours de lecture se déplie, sauf si la personne l'a repliée
+            if (current.group.dataset.manual !== 'closed') {
+                setGroupOpen(current.group, true);
+            }
 
             // Garde l'entrée visible dans le sommaire, sans faire défiler la page
             const panel = aside.querySelector('.rg-toc-panel');
@@ -350,10 +392,38 @@
         update();
     }
 
-    // Boutons : tout déplier, tout replier, imprimer (tout déplié)
+    // Partie du sommaire repliée ou dépliée (chevron)
+    function setGroupOpen(group, open) {
+        if (group.classList.contains('is-leaf')) {
+            return;
+        }
+
+        group.classList.toggle('is-collapsed', !open);
+
+        const fold = group.querySelector('.rg-toc-fold');
+        const label = group.querySelector('.rg-toc-h2');
+
+        if (fold) {
+            fold.setAttribute('aria-expanded', open ? 'true' : 'false');
+            fold.setAttribute('aria-label', (open ? 'Replier « ' : 'Déplier « ') + (label ? label.textContent : '') + ' »');
+        }
+    }
+
+    // Boutons : tout déplier, tout replier, imprimer (tout déplié). Le sommaire suit :
+    // toutes ses parties dépliées, ou seulement celle en cours de lecture
     function setAll(open) {
         doc.querySelectorAll('details').forEach(function (details) {
             details.open = open;
+        });
+
+        document.querySelectorAll('#rgDocToc .rg-toc-group').forEach(function (group) {
+            if (open) {
+                group.dataset.manual = 'open';
+            } else {
+                delete group.dataset.manual;
+            }
+
+            setGroupOpen(group, open || group.classList.contains('is-current'));
         });
     }
 

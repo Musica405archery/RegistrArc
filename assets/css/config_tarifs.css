@@ -476,6 +476,21 @@ body {
     transition: border-color 0.15s ease;
 }
 
+.age-card.is-women {
+    background: #fff6fa;
+    border-color: #f8dbe7;
+}
+
+.age-card.is-men {
+    background: #eaf2fd;
+    border-color: #c3d9f5;
+}
+
+.age-card.is-other {
+    background: linear-gradient(90deg, #fde8e8, #fdf0dc, #fbf8d9, #e5f6e4, #e3effd, #eee6fb);
+    border-color: #ddd6ee;
+}
+
 .age-card:hover {
     border-color: var(--accent);
 }
@@ -566,3 +581,30 @@ body {
     background: var(--surface);
     box-shadow: 0 -4px 14px rgba(20, 51, 107, .12);
 }
+
+/* --- Fichier du concours : bouton Exporter, bouton Importer ----------------- */
+.exchange-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+.exchange-buttons form { margin: 0; }
+.exchange-buttons label { cursor: pointer; }
+
+/* Le bouton Importer ouvre le choix du fichier ; le champ lui-même reste caché */
+.exchange-file {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    opacity: 0;
+}
+
+.exchange-file:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Fichier d'un autre concours : confirmation avant l'import */
+.exchange-preview { border: 2px solid #fde68a; }

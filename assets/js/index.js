@@ -100,6 +100,14 @@ function confirmBulkAction(type) {
     }
 
     const method = bulkMethod ? String(bulkMethod.value || '').toUpperCase() : '';
+    const methodOption = bulkMethod ? bulkMethod.options[bulkMethod.selectedIndex] : null;
+
+    // Mode Gratuit : rien n'est encaissé
+    if (methodOption && methodOption.dataset.free === '1') {
+        return confirm(
+            'Vous allez valider gratuitement ' + count + ' engagement(s) : 0 € encaissé.\n\nConfirmer ?'
+        );
+    }
 
     if (method === 'CHQ' && count >= 2) {
         const createGroup = confirm(
@@ -116,6 +124,18 @@ function confirmBulkAction(type) {
 
     return confirm(
         'Vous allez ' + actionText + ' pour ' + count + ' engagement(s).\n\nConfirmer ?'
+    );
+}
+
+// Validation d'un engagement : rappelle le montant encaissé, 0 € en mode Gratuit
+function confirmRowPayment(button) {
+    const select = button.form ? button.form.querySelector('select[name="payment_method"]') : null;
+    const option = select ? select.options[select.selectedIndex] : null;
+    const free = !!(option && option.dataset.free === '1');
+
+    return confirm(
+        'Valider le paiement de ' + (button.dataset.archer || '') + ' : ' +
+        (free ? '0 € (gratuit)' : (button.dataset.amount || '0') + ' €') + ' ?'
     );
 }
 
@@ -210,32 +230,6 @@ function openChequeDeposit() {
 
     window.open(url, '_blank');
     return false;
-}
-
-function toggleImportRegistrations() {
-    const form = document.getElementById('importRegistrationsForm');
-
-    if (!form) {
-        return false;
-    }
-
-    form.style.display = (form.style.display === 'none' || form.style.display === '') ? 'block' : 'none';
-    return false;
-}
-
-function confirmImportRegistrations() {
-    const input = document.getElementById('registrations_file');
-
-    if (!input || !input.files || input.files.length === 0) {
-        alert('Sélectionne un fichier JSON inscriptions.');
-        return false;
-    }
-
-    return confirm(
-        'Importer ce fichier d\'inscriptions ?\n\n' +
-        'Les états de paiement correspondants seront appliqués aux inscriptions locales trouvées.\n' +
-        'Aucune inscription I@nseo ne sera créée ou supprimée.'
-    );
 }
 
 function printGreffeList() {
@@ -742,13 +736,6 @@ function initLiveFilters() {
                 });
                 updateFdmSelection();
 
-                const exportLink = doc.getElementById('exportLink');
-                const currentExport = document.getElementById('exportLink');
-
-                if (exportLink && currentExport) {
-                    currentExport.href = exportLink.getAttribute('href');
-                }
-
                 history.replaceState(null, '', url);
                 updateBulkInvoiceButton();
             })
@@ -791,6 +778,18 @@ function initLiveFilters() {
         radio.addEventListener('change', () => schedule(0));
     });
 
+    // Bouton « ABSENT » en haut de la liste : affiche cet archer (les autres filtres
+    // sont remis à zéro pour qu'il soit bien visible)
+    document.addEventListener('click', event => {
+        const chip = event.target.closest ? event.target.closest('.absent-chip') : null;
+
+        if (chip) {
+            form.querySelectorAll('select').forEach(select => { select.value = 'all'; });
+            form.querySelector('#search').value = chip.dataset.search || '';
+            schedule(0);
+        }
+    });
+
     // Pointage au greffe (vue par archer) : enregistré sans recharger la page
     const checkinForm = document.getElementById('checkinForm');
 
@@ -798,7 +797,8 @@ function initLiveFilters() {
         checkinForm.addEventListener('submit', event => {
             const button = event.submitter;
 
-            if (!button || button.name !== 'toggle_checkin') {
+            // Pointage (vue par archer) ou signalement « absent » retiré (badge ABSENT)
+            if (!button || (button.name !== 'toggle_checkin' && button.name !== 'clear_absent')) {
                 return;
             }
 

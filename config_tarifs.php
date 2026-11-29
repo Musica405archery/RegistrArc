@@ -170,12 +170,23 @@ function registrarc_get_tournament_classes($TourId) {
 
 $tournamentClasses = registrarc_get_tournament_classes($TourId);
 
+// Valeur d'une case de tarif : 8 pour un montant rond, 8.50 avec des centimes
+function registrarc_tarif_input_value($amount) {
+    $amount = round((float)$amount, 2);
+
+    return floor($amount) == $amount ? (string)(int)$amount : number_format($amount, 2, '.', '');
+}
+
 function registrarc_render_age_card($classId, $classLabel, $group) {
     $otherGroup = ($group === 'jeunes') ? 'adultes' : 'jeunes';
     $arrow = ($group === 'jeunes') ? '→' : '←';
     $otherLabelText = ($otherGroup === 'jeunes') ? 'Jeunes' : 'Adultes';
 
-    $html = '<div class="age-card" draggable="true" data-class-id="' . htmlspecialchars($classId) . '" data-group="' . htmlspecialchars($group) . '"';
+    // Code finissant par F ou W : rose pastel ; par H ou M : bleu pastel ; autres : arc-en-ciel
+    $classCode = trim((string)$classId);
+    $genderClass = preg_match('/[FW]$/i', $classCode) ? 'is-women' : (preg_match('/[HM]$/i', $classCode) ? 'is-men' : 'is-other');
+
+    $html = '<div class="age-card ' . $genderClass . '" draggable="true" data-class-id="' . htmlspecialchars($classId) . '" data-group="' . htmlspecialchars($group) . '"';
     $html .= ' ondragstart="handleAgeCardDragStart(event);" ondragend="handleAgeCardDragEnd(event);">';
     $html .= '<span class="age-card-label" title="' . htmlspecialchars($classLabel) . '">' . htmlspecialchars($classLabel) . '</span>';
     $html .= '<button type="button" class="age-card-move" data-target="' . htmlspecialchars($otherGroup) . '"';
@@ -203,43 +214,6 @@ function registrarc_default_settings($TourId) {
         'options' => registrarc_default_pricing_options(),
         'greffe' => registrarc_default_greffe_options(),
     ];
-}
-
-// ---------------------------------------------------------------------------
-// Dates
-// ---------------------------------------------------------------------------
-function registrarc_settings_timestamp(array $settings, $fallbackFile = '') {
-    $savedAt = isset($settings['saved_at']) ? registrarc_timestamp_from_value($settings['saved_at']) : 0;
-
-    if ($savedAt > 0) {
-        return $savedAt;
-    }
-
-    $exportedAt = isset($settings['exported_at']) ? registrarc_timestamp_from_value($settings['exported_at']) : 0;
-
-    if ($exportedAt > 0) {
-        return $exportedAt;
-    }
-
-    if ($fallbackFile !== '' && is_file($fallbackFile)) {
-        $mtime = filemtime($fallbackFile);
-
-        if ($mtime) {
-            return $mtime;
-        }
-    }
-
-    return 0;
-}
-
-function registrarc_format_timestamp_for_message($timestamp) {
-    $timestamp = intval($timestamp);
-
-    if ($timestamp <= 0) {
-        return 'date inconnue';
-    }
-
-    return date('d/m/Y H:i:s', $timestamp);
 }
 
 // ---------------------------------------------------------------------------
@@ -376,6 +350,84 @@ function registrarc_save_settings($TourId, array $settings, array $allowedRuleSc
 }
 
 // ---------------------------------------------------------------------------
+// Import du concours (partie 4) : tout ce que contient le fichier remplace les
+// données du concours. Les paramètres, puis tout le concours à l'identique (même
+// concours, même ordinateur), sinon les paiements reconnus par licence,
+// catégorie, départ et cible. Retourne ['ok', 'message', 'type']
+// ---------------------------------------------------------------------------
+function registrarc_config_import_concours($TourId, array $read, array $allowedRuleScopes) {
+    $summary = registrarc_exchange_summary($read, $TourId);
+    $wantSettings = $summary['has_settings'];
+    $wantRestore = $summary['restore_allowed'];
+    $wantPayments = !$wantRestore && $summary['has_payments'];
+    $done = [];
+    $errors = [];
+    $warning = !empty($summary['warnings']);
+
+    if (!$wantSettings && !$wantRestore && !$wantPayments) {
+        return ['ok' => true, 'message' => "Ce fichier ne contient rien à reprendre : rien n'a été importé.", 'type' => 'warning'];
+    }
+
+    if ($wantSettings) {
+        $settingsFile = registrarc_settings_file_path($TourId);
+        $hadSettings = is_file($settingsFile);
+
+        if (registrarc_save_settings($TourId, registrarc_config_normalize_settings($TourId, $read['settings'], $allowedRuleScopes), $allowedRuleScopes)) {
+            $done[] = "paramètres remplacés (catégories, tarifs, règles, moyens de paiement, options du greffe"
+                . ($hadSettings ? ", les anciens sont gardés dans data/" . basename($settingsFile) . ".bak" : '') . ")";
+        } else {
+            $errors[] = "paramètres non enregistrés" . registrarc_storage_error_suffix();
+        }
+    }
+
+    $paymentsFile = registrarc_payments_file_path($TourId);
+    $hadPayments = is_file($paymentsFile);
+
+    if ($wantRestore) {
+        $restored = registrarc_restore_backup($TourId, $read['backup'], ['settings']);
+
+        if ($restored['ok']) {
+            $done[] = "concours remis tel qu'il était à l'export : paiements, caisse, remises, clôtures, fond de caisse, notes, pointages et factures (les anciens fichiers sont gardés en .bak)";
+        } else {
+            $errors[] = $restored['message'];
+        }
+    } elseif ($wantPayments) {
+        $plan = registrarc_exchange_apply_payments($TourId, $read['registrations']);
+
+        if ($plan['ok']) {
+            $done[] = ($plan['partial']
+                    ? "paiements des " . $plan['matched'] . " engagement(s) du fichier (export filtré) remplacés"
+                    : "paiements de ce poste remplacés par ceux du fichier")
+                . " : " . $plan['paid'] . " payé(s), " . $plan['refunded'] . " remboursé(s), " . $plan['unpaid'] . " non payé(s)"
+                . ($plan['reset'] > 0 ? ", " . $plan['reset'] . " absent(s) du fichier remis à non payé" : '')
+                . ($plan['unmatched'] > 0 ? ", " . $plan['unmatched'] . " ligne(s) sans engagement correspondant dans I@nseo" : '')
+                . ($hadPayments ? " ; l'ancienne liste est gardée dans data/" . basename($paymentsFile) . ".bak" : '');
+
+            $skippedMessage = registrarc_skipped_message($TourId, $plan['skipped']);
+
+            if ($skippedMessage !== '') {
+                $done[count($done) - 1] .= ' ;' . $skippedMessage;
+                $warning = true;
+            }
+        } else {
+            $errors[] = "paiements non enregistrés" . registrarc_storage_error_suffix();
+        }
+
+        if ($summary['has_backup']) {
+            $done[] = "caisse, remises, clôtures, notes, pointages et factures non repris (fichier d'un autre ordinateur ou d'un autre concours)";
+        }
+    }
+
+    return [
+        'ok' => empty($errors),
+        'message' => (empty($errors) ? "Import terminé : " : "Import incomplet : ")
+            . implode(' ; ', array_merge($done, $errors)) . '.'
+            . (!empty($summary['warnings']) ? " Attention : " . implode(' ; ', $summary['warnings']) . "." : ''),
+        'type' => !empty($errors) ? 'error' : ($warning ? 'warning' : 'success'),
+    ];
+}
+
+// ---------------------------------------------------------------------------
 // Infos tournoi
 // ---------------------------------------------------------------------------
 $tournament = registrarc_get_tournament_info($TourId);
@@ -388,7 +440,8 @@ $dataDirStatus = registrarc_data_dir_status();
 $canWrite = registrarc_can_write($TourId);
 
 // ---------------------------------------------------------------------------
-// Export
+// Export du concours : un seul fichier .zip avec les paramètres, les paiements des
+// engagements et la sauvegarde complète (lib/registrarc_exchange.inc.php)
 // ---------------------------------------------------------------------------
 if (isset($_GET['action']) && $_GET['action'] === 'export') {
     $settings = registrarc_config_load_settings($TourId, $allowedRuleScopes);
@@ -402,12 +455,28 @@ if (isset($_GET['action']) && $_GET['action'] === 'export') {
         'organizer_name' => $organizerClubName,
     ];
 
+    $files = registrarc_exchange_build($TourId, $settings);
     $codePart = registrarc_safe_filename_part($tournamentCode);
-    $filename = 'RegistrArc_settings_' . ($codePart !== '' ? $codePart . '_' : '') . intval($TourId) . '_' . date('Ymd_His') . '.json';
+    $base = 'RegistrArc_' . ($codePart !== '' ? $codePart . '_' : '') . intval($TourId) . '_' . date('Ymd_His');
+    $zipFile = registrarc_data_dir() . '/export_' . intval($TourId) . '.tmp';
 
+    if (registrarc_exchange_write_zip($zipFile, $files)) {
+        header('Content-Type: application/zip');
+        header('Content-Disposition: attachment; filename="' . $base . '.zip"');
+        header('Content-Length: ' . filesize($zipFile));
+        header('Cache-Control: no-store');
+        readfile($zipFile);
+        @unlink($zipFile);
+        exit();
+    }
+
+    @unlink($zipFile);
+
+    // Sans ZipArchive sur ce serveur : le même contenu en un seul .json
     header('Content-Type: application/json; charset=utf-8');
-    header('Content-Disposition: attachment; filename="' . $filename . '"');
-    echo json_encode($settings, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+    header('Content-Disposition: attachment; filename="' . $base . '.json"');
+    header('Cache-Control: no-store');
+    echo registrarc_exchange_json_bundle($files);
     exit();
 }
 
@@ -425,51 +494,56 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($formError !== '') {
         $message = $formError;
         $messageType = 'error';
-    } elseif (isset($_POST['import_settings'])) {
+    } elseif (isset($_POST['exchange_upload'])) {
+        // Import : fait tout de suite. Un fichier d'un autre concours attend d'abord
+        // la confirmation (« Importer quand même » ou « Annuler »).
         if (!$dataDirStatus['ok']) {
             $message = "Import impossible : le dossier JSON n'est pas accessible en écriture.";
             $messageType = 'error';
-        } elseif (empty($_FILES['settings_file']['tmp_name']) || !is_uploaded_file($_FILES['settings_file']['tmp_name'])) {
-            $message = "Aucun fichier JSON sélectionné.";
+        } elseif (empty($_FILES['exchange_file']['tmp_name']) || !is_uploaded_file($_FILES['exchange_file']['tmp_name'])) {
+            $message = "Aucun fichier sélectionné.";
             $messageType = 'error';
         } else {
-            $json = file_get_contents($_FILES['settings_file']['tmp_name']);
-            $data = json_decode($json, true);
+            $read = registrarc_exchange_read($_FILES['exchange_file']['tmp_name']);
 
-            if (!is_array($data)) {
-                $message = "Le fichier importé n'est pas un JSON valide.";
+            if (!$read['ok']) {
+                $message = "Import impossible : " . $read['error'];
                 $messageType = 'error';
-            } else {
-                $currentSettings = registrarc_config_load_settings($TourId, $allowedRuleScopes);
-                $currentTimestamp = registrarc_settings_timestamp($currentSettings, registrarc_settings_file_path($TourId));
-                $settings = registrarc_config_normalize_settings($TourId, $data, $allowedRuleScopes);
-                $importTimestamp = registrarc_settings_timestamp($settings, $_FILES['settings_file']['tmp_name']);
-                $importCode = registrarc_extract_tournament_code_from_settings($data);
-                $currentCode = $tournamentCode;
-
-                $warnings = [];
-
-                if ($importTimestamp > 0 && $currentTimestamp > 0 && $importTimestamp < $currentTimestamp) {
-                    $warnings[] = "le JSON importé semble plus ancien";
-                }
-
-                if ($importCode !== '' && $currentCode !== '' && strtoupper($importCode) !== strtoupper($currentCode)) {
-                    $warnings[] = "le code tournoi importé ($importCode) est différent du code courant ($currentCode)";
-                }
-
-                if (registrarc_save_settings($TourId, $settings, $allowedRuleScopes)) {
-                    if (!empty($warnings)) {
-                        $message = "Paramétrage importé avec succès, mais attention : " . implode(' ; ', $warnings) . ".";
-                        $messageType = 'warning';
-                    } else {
-                        $message = "Paramétrage importé avec succès.";
-                        $messageType = 'success';
-                    }
+            } elseif (!registrarc_exchange_summary($read, $TourId)['same_code']) {
+                if (registrarc_exchange_store_upload($TourId, $_FILES['exchange_file']['tmp_name'], isset($_FILES['exchange_file']['name']) ? $_FILES['exchange_file']['name'] : '')) {
+                    $message = "Ce fichier vient d'un autre concours : rien n'a été importé. Choisissez « Importer quand même » ou « Annuler » dans la partie 4.";
+                    $messageType = 'warning';
                 } else {
-                    $message = "Erreur lors de l'écriture du fichier JSON." . registrarc_storage_error_suffix();
+                    $message = "Import impossible : le fichier n'a pas pu être gardé." . registrarc_storage_error_suffix();
                     $messageType = 'error';
                 }
+            } else {
+                $result = registrarc_config_import_concours($TourId, $read, $allowedRuleScopes);
+                $message = $result['message'];
+                $messageType = $result['type'];
             }
+        }
+    } elseif (isset($_POST['exchange_cancel'])) {
+        registrarc_exchange_clear($TourId);
+        $message = "Import annulé : rien n'a été modifié.";
+        $messageType = 'success';
+    } elseif (isset($_POST['exchange_apply'])) {
+        // « Importer quand même » : fichier d'un autre concours, confirmé
+        $pending = registrarc_exchange_pending($TourId);
+        $read = $pending ? registrarc_exchange_read($pending['path']) : ['ok' => false, 'error' => "aucun fichier en attente, choisissez-le à nouveau."];
+
+        if (!$read['ok']) {
+            $message = "Import impossible : " . $read['error'];
+            $messageType = 'error';
+        } else {
+            $result = registrarc_config_import_concours($TourId, $read, $allowedRuleScopes);
+
+            if ($result['ok']) {
+                registrarc_exchange_clear($TourId);
+            }
+
+            $message = $result['message'];
+            $messageType = $result['type'];
         }
     } elseif (isset($_POST['save_settings'])) {
         if (!$dataDirStatus['ok']) {
@@ -478,8 +552,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             // Tarifs saisis : prix du 1er départ puis supplément de chaque départ suivant,
             // enregistrés en totaux cumulés (1 départ, 2 départs…)
-            $tiersLimit = min(registrarc_tarif_max_tiers(), max(2, $tournament['sessions'], registrarc_tarif_tiers_count(registrarc_load_settings($TourId)['tarifs'])));
-            $tiers = isset($_POST['tarif_tiers']) ? max(2, min($tiersLimit, (int)$_POST['tarif_tiers'])) : 2;
+            $tiersLimit = min(registrarc_tarif_max_tiers(), max(1, $tournament['sessions'], registrarc_tarif_tiers_count(registrarc_load_settings($TourId)['tarifs'])));
+            $tiers = isset($_POST['tarif_tiers']) ? max(1, min($tiersLimit, (int)$_POST['tarif_tiers'])) : 1;
             $posted = isset($_POST['tarif']) && is_array($_POST['tarif']) ? $_POST['tarif'] : [];
             $tarifs = [];
 
@@ -488,8 +562,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $total = 0;
 
                     for ($i = 1; $i <= $tiers; $i++) {
-                        $total += isset($posted[$group][$age][$i]) ? max(0, (int)$posted[$group][$age][$i]) : 0;
-                        $tarifs[$group][$age][$i] = $total;
+                        // Montants au centime près ; la virgule est acceptée (8,50)
+                        $amount = isset($posted[$group][$age][$i]) ? registrarc_parse_cash_amount($posted[$group][$age][$i]) : null;
+                        $total = round($total + ($amount === null ? 0 : $amount), 2);
+                        $tarifs[$group][$age][$i] = registrarc_tarif_amount($total);
                     }
                 }
             }
@@ -542,7 +618,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $scope = isset($scopes[$idx]) ? trim((string)$scopes[$idx]) : '';
                     $matchStr = isset($matches[$idx]) ? trim((string)$matches[$idx]) : '';
                     $matchArr = array_values(array_filter(array_map('trim', explode(',', $matchStr))));
-                    $value = isset($values[$idx]) ? (float)$values[$idx] : 0;
+                    $value = isset($values[$idx]) ? round((float)str_replace(',', '.', (string)$values[$idx]), 2) : 0;
 
                     if ($scope === '') {
                         continue;
@@ -612,8 +688,10 @@ $currentRules = $currentSettings['rules'];
 $currentOptions = registrarc_normalize_pricing_options(isset($currentSettings['options']) ? $currentSettings['options'] : null);
 $currentGreffe = registrarc_normalize_greffe_options(isset($currentSettings['greffe']) ? $currentSettings['greffe'] : null);
 
-$currentSettingsTimestamp = registrarc_settings_timestamp($currentSettings, registrarc_settings_file_path($TourId));
-$currentSettingsTimestampLabel = registrarc_format_timestamp_for_message($currentSettingsTimestamp);
+// Fichier d'un autre concours en attente de confirmation (partie 4)
+$exchangePending = $canWrite ? registrarc_exchange_pending($TourId) : null;
+$exchangeRead = $exchangePending ? registrarc_exchange_read($exchangePending['path']) : null;
+$exchangeSummary = $exchangeRead && $exchangeRead['ok'] ? registrarc_exchange_summary($exchangeRead, $TourId) : null;
 
 $ageClassesJeunesText = implode(', ', $currentAgeClasses['jeunes']);
 $ageClassesAdultesText = implode(', ', $currentAgeClasses['adultes']);
@@ -621,7 +699,7 @@ $ageClassesAdultesText = implode(', ', $currentAgeClasses['adultes']);
 $currentTarifs = registrarc_normalize_tarifs($currentTarifs);
 $tarifTiers = registrarc_tarif_tiers_count($currentTarifs);
 // Le bouton + ajoute des départs jusqu'au nombre de départs déclarés dans I@nseo
-$tarifMaxTiers = min(registrarc_tarif_max_tiers(), max(2, $tournament['sessions'], $tarifTiers));
+$tarifMaxTiers = min(registrarc_tarif_max_tiers(), max(1, $tournament['sessions'], $tarifTiers));
 $tarifGroups = ['clubs_autres' => 'Clubs extérieurs', 'organizer' => 'Club organisateur'];
 
 // ---------------------------------------------------------------------------
@@ -650,7 +728,7 @@ include('Common/Templates/head.php');
             <a href="dashboard.php">Tableau de bord</a>
             <a href="kiosk.php">Mode Kiosk</a>
             <a href="config_tarifs.php" class="is-active">⚙ Paramètres</a>
-            <a href="aide.php#régler-les-tarifs-et-les-paiements">? Aide</a>
+            <a href="aide.php#2-préparer-le-concours">? Aide</a>
         </div>
     </div>
 
@@ -779,10 +857,9 @@ include('Common/Templates/head.php');
         <div class="card">
             <div class="card-title">Tarif simple <span class="card-title-tag">pour tous les archers</span></div>
             <div class="card-help">
-                Montants en euros. Chaque départ suivant est calculé comme :
-                <span class="chip">départs précédents + supplément</span>.
-                Le bouton <strong>+</strong> ajoute un départ avec son propre supplément, jusqu'au nombre de départs du concours dans I@nseo
-                (<?php echo intval($tarifMaxTiers); ?> ici) ; le bouton <strong>−</strong> retire le dernier.
+                Montants en euros, centimes possibles (8,50). Avec un seul prix, <strong>chaque départ coûte ce prix</strong>.
+                Pour un tarif dégressif, le bouton <strong>+</strong> ajoute le 2e départ avec son propre supplément, puis le 3e…,
+                jusqu'au nombre de départs du concours dans I@nseo (<?php echo intval($tarifMaxTiers); ?> ici) ; le bouton <strong>−</strong> retire le dernier.
                 Au-delà du dernier départ du tableau, chaque départ coûte le dernier supplément.
             </div>
 
@@ -798,14 +875,18 @@ include('Common/Templates/head.php');
                                     <th>Classe d'âge</th>
                                     <?php for ($i = 1; $i <= $tarifMaxTiers; $i++): ?>
                                         <th data-tier="<?php echo $i; ?>" <?php echo $i > $tarifTiers ? 'hidden' : ''; ?>>
-                                            <?php echo $i === 1 ? '1er départ' : ($i === 2 && $tarifMaxTiers === 2 ? 'Supplément' : 'Suppl. ' . $i . 'e départ'); ?>
+                                            <?php if ($i === 1): ?>
+                                                <span data-tier-one-label>Chaque départ</span><span data-tier-many-label hidden>1er départ</span>
+                                            <?php else: ?>
+                                                <?php echo 'Suppl. ' . $i . 'e départ'; ?>
+                                            <?php endif; ?>
                                         </th>
                                     <?php endfor; ?>
                                     <th class="tarif-tier-buttons">
                                         <button type="button" class="tarif-tier-btn" data-tier-add title="Ajouter un départ" aria-label="Ajouter un départ">+</button>
                                         <button type="button" class="tarif-tier-btn" data-tier-remove title="Retirer le dernier départ" aria-label="Retirer le dernier départ">−</button>
                                     </th>
-                                    <th>Total <span data-tier-count><?php echo intval($tarifTiers); ?></span> départs</th>
+                                    <th data-tier-total>Total <span data-tier-count><?php echo intval($tarifTiers); ?></span> départs</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -817,10 +898,10 @@ include('Common/Templates/head.php');
                                     $total = 0;
 
                                     for ($i = 1; $i <= $tarifMaxTiers; $i++) {
-                                        $steps[$i] = (int)registrarc_tarif_step($currentTarifs[$group][$age], $i);
+                                        $steps[$i] = round(registrarc_tarif_step($currentTarifs[$group][$age], $i), 2);
 
                                         if ($i <= $tarifTiers) {
-                                            $total += $steps[$i];
+                                            $total = round($total + $steps[$i], 2);
                                         }
                                     }
                                     ?>
@@ -828,11 +909,11 @@ include('Common/Templates/head.php');
                                         <td><?php echo $ageLabel; ?></td>
                                         <?php for ($i = 1; $i <= $tarifMaxTiers; $i++): ?>
                                             <td data-tier="<?php echo $i; ?>" <?php echo $i > $tarifTiers ? 'hidden' : ''; ?>>
-                                                <input type="number" name="tarif[<?php echo $group; ?>][<?php echo $age; ?>][<?php echo $i; ?>]" value="<?php echo $steps[$i]; ?>" min="0" step="1" class="tarif-input" aria-label="<?php echo htmlspecialchars($groupLabel . ', ' . mb_strtolower($ageLabel) . ', ' . ($i === 1 ? '1er départ' : 'supplément du ' . $i . 'e départ')); ?>">
+                                                <input type="number" name="tarif[<?php echo $group; ?>][<?php echo $age; ?>][<?php echo $i; ?>]" value="<?php echo registrarc_tarif_input_value($steps[$i]); ?>" min="0" step="0.01" inputmode="decimal" class="tarif-input" aria-label="<?php echo htmlspecialchars($groupLabel . ', ' . mb_strtolower($ageLabel) . ', ' . ($i === 1 ? '1er départ' : 'supplément du ' . $i . 'e départ')); ?>">
                                             </td>
                                         <?php endfor; ?>
                                         <td></td>
-                                        <td class="tarif-row-total"><span data-tarif-total><?php echo $total; ?></span> €</td>
+                                        <td class="tarif-row-total" data-tier-total><span data-tarif-total><?php echo registrarc_format_montant($total); ?></span> €</td>
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>
@@ -852,7 +933,7 @@ include('Common/Templates/head.php');
                 <tbody>
                     <tr>
                         <td style="width:34%;"><strong>Plafond par archer</strong></td>
-                        <td style="width:16%;"><input type="number" name="cap_per_archer" value="<?php echo htmlspecialchars((string)$currentOptions['cap_per_archer']); ?>" min="0" step="0.5" class="tarif-input"> €</td>
+                        <td style="width:16%;"><input type="number" name="cap_per_archer" value="<?php echo htmlspecialchars((string)$currentOptions['cap_per_archer']); ?>" min="0" step="0.01" inputmode="decimal" class="tarif-input"> €</td>
                         <td>Montant maximal payé par un archer pour l'ensemble de ses départs.</td>
                     </tr>
                 </tbody>
@@ -1078,54 +1159,56 @@ include('Common/Templates/head.php');
 
     </form>
 
-    <div class="settings-section" data-section="export">
+    <div class="settings-section" data-section="export"<?php echo $exchangePending ? ' data-force-open="1"' : ''; ?>>
     <div class="settings-banner" id="export" role="button" tabindex="0" aria-expanded="true" title="Replier / déplier cette partie">
         <span class="settings-banner-num">4</span>
         <div>
-            <div class="settings-banner-title">Export / Import des paramètres</div>
-            <div class="settings-banner-sub">Pour sauvegarder ces réglages ou les reprendre dans un autre concours</div>
+            <div class="settings-banner-title">Export / Import du concours</div>
+            <div class="settings-banner-sub">Un seul fichier .zip : paramètres, paiements des engagements et sauvegarde complète</div>
         </div>
         <span class="settings-banner-chevron" aria-hidden="true"></span>
     </div>
     <div class="settings-section-body">
 
-    <div class="card">
-        <div class="card-title">Fichier des paramètres</div>
-        <div class="card-help">
-            Catégories, tarifs, règles, moyens de paiement et options du greffe sont enregistrés pour le concours
-            n° <strong><?php echo intval($TourId); ?></strong> dans <code>data/settings_<?php echo intval($TourId); ?>.json</code>.
-            Les autres fichiers de ce concours portent le même numéro :
-            <code>payments_<?php echo intval($TourId); ?>.json</code>, <code>journal_<?php echo intval($TourId); ?>.json</code>,
-            <code>archers_<?php echo intval($TourId); ?>.json</code>…
+    <?php if ($exchangePending): ?>
+        <!-- Fichier d'un autre concours : rien n'est importé sans confirmation -->
+        <div class="card exchange-preview">
+            <div class="card-title">Ce fichier ne correspond pas au concours ouvert</div>
+            <div class="alert alert-warning">
+                <?php if ($exchangeSummary): ?>
+                    « <?php echo htmlspecialchars($exchangePending['name']); ?> » vient du concours
+                    <strong><?php echo htmlspecialchars($exchangeSummary['code'] !== '' ? $exchangeSummary['code'] : '?'); ?></strong><?php echo $exchangeSummary['exported_at'] !== '' ? ', exporté le ' . htmlspecialchars(date('d/m/Y à H:i', strtotime($exchangeSummary['exported_at']))) : ''; ?> ;
+                    le concours ouvert est <strong><?php echo htmlspecialchars($tournamentCode); ?></strong>.
+                    L'importer remplacera les paramètres et les paiements de ce concours.
+                <?php else: ?>
+                    <?php echo htmlspecialchars($exchangeRead ? $exchangeRead['error'] : 'Fichier illisible.'); ?>
+                <?php endif; ?>
+            </div>
+
+            <form method="POST" action="#export" class="form-footer">
+                <?php echo registrarc_form_fields($TourId); ?>
+                <?php if ($exchangeSummary): ?>
+                    <button type="submit" name="exchange_apply" value="1" class="btn-warning">Importer quand même</button>
+                <?php endif; ?>
+                <button type="submit" name="exchange_cancel" value="1" class="btn-ghost">Annuler</button>
+            </form>
         </div>
+    <?php endif; ?>
 
-        <div class="import-export-row">
-            <div>
-                <div style="font-weight:600;margin-bottom:6px;">Exporter</div>
-                <a href="?action=export" class="btn-primary">
-                    Exporter le JSON
-                </a>
-            </div>
+    <div class="card">
+        <div class="card-title">Fichier du concours</div>
 
-            <?php if ($canWrite): ?>
-            <div>
-                <div style="font-weight:600;margin-bottom:6px;">Importer</div>
-                <form
-                    method="POST"
-                    enctype="multipart/form-data"
-                    id="importSettingsForm"
-                    data-current-ts="<?php echo intval($currentSettingsTimestamp); ?>"
-                    data-current-label="<?php echo htmlspecialchars($currentSettingsTimestampLabel); ?>"
-                    data-current-code="<?php echo htmlspecialchars($tournamentCode); ?>"
-                    style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;"
-                >
+        <div class="exchange-buttons">
+            <a href="?action=export" class="btn-primary">Exporter</a>
+
+            <?php if ($canWrite && !$exchangePending): ?>
+                <!-- Importer : choisir le fichier lance l'import tout de suite -->
+                <form method="POST" action="#export" enctype="multipart/form-data">
                     <?php echo registrarc_form_fields($TourId); ?>
-                    <input type="file" name="settings_file" id="settings_file" accept="application/json,.json" class="import-input" style="max-width:320px;">
-                    <button type="submit" name="import_settings" value="1" class="btn-warning">
-                        Importer
-                    </button>
+                    <input type="hidden" name="exchange_upload" value="1">
+                    <input type="file" name="exchange_file" id="exchange_file" accept=".zip,.json,application/zip,application/json" class="exchange-file" onchange="if (this.files.length) { this.form.submit(); }">
+                    <label for="exchange_file" class="btn-warning">Importer</label>
                 </form>
-            </div>
             <?php endif; ?>
         </div>
     </div>

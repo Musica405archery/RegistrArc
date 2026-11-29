@@ -244,183 +244,6 @@ function updateRuleDefaultValue(selectEl) {
     }
 }
 
-function parseRegistrArcDate(value) {
-    if (!value || typeof value !== 'string') {
-        return 0;
-    }
-
-    const normalized = value.trim().replace(' ', 'T');
-    const timestamp = Date.parse(normalized);
-
-    if (Number.isNaN(timestamp)) {
-        return 0;
-    }
-
-    return Math.floor(timestamp / 1000);
-}
-
-function formatTimestampForAlert(timestamp) {
-    timestamp = parseInt(timestamp, 10);
-
-    if (!timestamp || timestamp <= 0) {
-        return 'date inconnue';
-    }
-
-    const d = new Date(timestamp * 1000);
-    return d.toLocaleString('fr-FR');
-}
-
-function getImportedJsonTimestamp(data, file) {
-    if (data && typeof data === 'object') {
-        if (data.saved_at) {
-            const savedTs = parseRegistrArcDate(String(data.saved_at));
-
-            if (savedTs > 0) {
-                return {
-                    timestamp: savedTs,
-                    source: 'saved_at'
-                };
-            }
-        }
-
-        if (data.exported_at) {
-            const exportedTs = parseRegistrArcDate(String(data.exported_at));
-
-            if (exportedTs > 0) {
-                return {
-                    timestamp: exportedTs,
-                    source: 'exported_at'
-                };
-            }
-        }
-    }
-
-    if (file && file.lastModified) {
-        return {
-            timestamp: Math.floor(file.lastModified / 1000),
-            source: 'date du fichier'
-        };
-    }
-
-    return {
-        timestamp: 0,
-        source: 'aucune balise de date'
-    };
-}
-
-function getImportedTournamentCode(data) {
-    if (!data || typeof data !== 'object') {
-        return '';
-    }
-
-    if (data.tournament_code) {
-        return String(data.tournament_code).trim();
-    }
-
-    if (data.tournament && typeof data.tournament === 'object' && data.tournament.code) {
-        return String(data.tournament.code).trim();
-    }
-
-    return '';
-}
-
-function handleImportSubmit(event) {
-    const form = event.currentTarget;
-
-    if (form.dataset.confirmed === '1') {
-        return true;
-    }
-
-    const fileInput = document.getElementById('settings_file');
-
-    if (!fileInput || !fileInput.files || fileInput.files.length === 0) {
-        alert('Aucun fichier JSON sélectionné.');
-        event.preventDefault();
-        return false;
-    }
-
-    event.preventDefault();
-
-    const file = fileInput.files[0];
-    const currentTs = parseInt(form.dataset.currentTs || '0', 10);
-    const currentLabel = form.dataset.currentLabel || formatTimestampForAlert(currentTs);
-    const currentCode = String(form.dataset.currentCode || '').trim();
-
-    const reader = new FileReader();
-
-    reader.onload = function(e) {
-        let data = null;
-
-        try {
-            data = JSON.parse(e.target.result);
-        } catch (err) {
-            alert("Le fichier sélectionné n'est pas un JSON valide.");
-            return;
-        }
-
-        const imported = getImportedJsonTimestamp(data, file);
-        const importedTs = imported.timestamp;
-        const importedLabel = formatTimestampForAlert(importedTs);
-        const importedCode = getImportedTournamentCode(data);
-
-        let warnings = [];
-
-        if (importedTs <= 0) {
-            warnings.push(
-                'Impossible de lire une balise de date dans ce JSON.\n' +
-                'Balises attendues : saved_at ou exported_at.'
-            );
-        } else if (currentTs > 0 && importedTs < currentTs) {
-            warnings.push(
-                'Le JSON importé semble plus ancien que le paramétrage actuellement utilisé.\n' +
-                'Date du JSON importé (' + imported.source + ') : ' + importedLabel + '\n' +
-                'Date du paramétrage actuel : ' + currentLabel
-            );
-        }
-
-        if (importedCode !== '' && currentCode !== '' && importedCode.toUpperCase() !== currentCode.toUpperCase()) {
-            warnings.push(
-                'Le code tournoi du JSON importé est différent du code tournoi courant.\n' +
-                'Code importé : ' + importedCode + '\n' +
-                'Code courant : ' + currentCode
-            );
-        }
-
-        if (importedCode === '') {
-            warnings.push('Le JSON importé ne contient pas de code tournoi.');
-        }
-
-        let message = '';
-
-        if (warnings.length > 0) {
-            message =
-                'Attention avant import :\n\n' +
-                warnings.join('\n\n') +
-                '\n\nImporter quand même et remplacer le paramétrage actuel ?';
-        } else {
-            message =
-                'Importer ce fichier JSON et remplacer le paramétrage actuel ?\n\n' +
-                'Code tournoi détecté : ' + importedCode + '\n' +
-                'Date détectée (' + imported.source + ') : ' + importedLabel;
-        }
-
-        if (!confirm(message)) {
-            return;
-        }
-
-        form.dataset.confirmed = '1';
-        form.submit();
-    };
-
-    reader.onerror = function() {
-        alert('Impossible de lire le fichier sélectionné.');
-    };
-
-    reader.readAsText(file);
-
-    return false;
-}
-
 function addPaymentModeRow() {
     const tbody = document.getElementById('pmTableBody');
 
@@ -534,10 +357,23 @@ function initTarifTiers() {
         return;
     }
 
-    const max = parseInt(field.dataset.max, 10) || 2;
+    const max = parseInt(field.dataset.max, 10) || 1;
 
     function update() {
-        const tiers = parseInt(field.value, 10) || 2;
+        const tiers = parseInt(field.value, 10) || 1;
+
+        // Un seul prix : « Chaque départ », sans colonne Total ; sinon « 1er départ »
+        tables.querySelectorAll('[data-tier-one-label]').forEach(function(span) {
+            span.hidden = tiers > 1;
+        });
+
+        tables.querySelectorAll('[data-tier-many-label]').forEach(function(span) {
+            span.hidden = tiers === 1;
+        });
+
+        tables.querySelectorAll('[data-tier-total]').forEach(function(cell) {
+            cell.hidden = tiers === 1;
+        });
 
         tables.querySelectorAll('[data-tier]').forEach(function(cell) {
             cell.hidden = parseInt(cell.dataset.tier, 10) > tiers;
@@ -550,32 +386,36 @@ function initTarifTiers() {
         tables.querySelectorAll('[data-tier-add]').forEach(function(btn) {
             btn.disabled = tiers >= max;
             btn.title = tiers >= max
-                ? 'Le concours compte ' + max + ' départs dans I@nseo : pas de départ de plus à tarifer'
-                : 'Ajouter un départ';
+                ? 'Le concours compte ' + max + ' départ(s) dans I@nseo : pas de départ de plus à tarifer'
+                : (tiers === 1 ? 'Ajouter le 2e départ (tarif dégressif)' : 'Ajouter un départ');
         });
 
         tables.querySelectorAll('[data-tier-remove]').forEach(function(btn) {
-            btn.disabled = tiers <= 2;
+            btn.disabled = tiers <= 1;
         });
 
         tables.querySelectorAll('[data-tarif-row]').forEach(function(row) {
-            let sum = 0;
+            // Calcul en centimes pour éviter les arrondis (0,10 + 0,20)
+            let cents = 0;
 
             row.querySelectorAll('td[data-tier]:not([hidden]) input').forEach(function(input) {
-                sum += Math.max(0, parseInt(input.value, 10) || 0);
+                const value = parseFloat(String(input.value).replace(',', '.'));
+                cents += Number.isFinite(value) && value > 0 ? Math.round(value * 100) : 0;
             });
 
-            row.querySelector('[data-tarif-total]').textContent = sum;
+            row.querySelector('[data-tarif-total]').textContent = cents % 100 === 0
+                ? String(cents / 100)
+                : (cents / 100).toFixed(2).replace('.', ',');
         });
     }
 
     tables.addEventListener('click', function(e) {
-        const tiers = parseInt(field.value, 10) || 2;
+        const tiers = parseInt(field.value, 10) || 1;
 
         if (e.target.closest('[data-tier-add]') && tiers < max) {
             field.value = tiers + 1;
             update();
-        } else if (e.target.closest('[data-tier-remove]') && tiers > 2) {
+        } else if (e.target.closest('[data-tier-remove]') && tiers > 1) {
             field.value = tiers - 1;
             update();
         }
@@ -623,7 +463,7 @@ function initCollapsibleSections() {
         const banner = section.querySelector('.settings-banner');
         const name = section.dataset.section;
 
-        if (collapsed.indexOf(name) !== -1 && name !== hash) {
+        if (collapsed.indexOf(name) !== -1 && name !== hash && section.dataset.forceOpen !== '1') {
             setCollapsed(section, true);
         }
 
@@ -668,12 +508,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 updatePaymentIcon(e.target);
             }
         });
-    }
-
-    const importForm = document.getElementById('importSettingsForm');
-
-    if (importForm) {
-        importForm.addEventListener('submit', handleImportSubmit);
     }
 
     const mainForm = document.getElementById('mainSettingsForm');

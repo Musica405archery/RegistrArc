@@ -180,10 +180,12 @@ function registrarc_render_caisse($TourId, $closure = null, $mode = 'panel') {
             </div>
         <?php endif; ?>
     <?php else: ?>
+        <!-- Fond de caisse et clôture côte à côte (l'un sous l'autre sur petit écran) -->
+        <div class="rg-cash-pair">
         <div class="rg-card">
             <h2>Fond de caisse</h2>
             <p class="rg-help">
-                Argent mis dans la caisse pour rendre la monnaie, détaillé par pièces et billets ou en un seul montant. Il s'ajoute aux encaissements en espèces dans les espèces attendues
+                Argent mis dans la caisse pour rendre la monnaie, en un seul montant ou détaillé par pièces et billets. Il s'ajoute aux encaissements en espèces dans les espèces attendues
                 et reste le même à chaque clôture : après une clôture, on retire la recette en laissant ce fond dans la caisse.
                 <?php if ($float['updated_at'] !== ''): ?>
                     <br>Modifié le <?php echo htmlspecialchars(date('d/m/Y H:i', strtotime($float['updated_at']))); ?><?php echo $float['operator'] !== '' ? ' par ' . htmlspecialchars($float['operator']) : ''; ?>.
@@ -195,8 +197,8 @@ function registrarc_render_caisse($TourId, $closure = null, $mode = 'panel') {
                     <?php echo registrarc_form_fields($TourId); ?>
 
                     <div class="rg-float-modes rg-noprint" role="radiogroup" aria-label="Type de fond de caisse">
-                        <label><input type="radio" name="float_mode" value="detail" <?php echo $float['mode'] === 'detail' ? 'checked' : ''; ?>> Détaillé : pièces et billets</label>
                         <label><input type="radio" name="float_mode" value="simple" <?php echo $float['mode'] === 'simple' ? 'checked' : ''; ?>> Simplifié : un seul montant</label>
+                        <label><input type="radio" name="float_mode" value="detail" <?php echo $float['mode'] === 'detail' ? 'checked' : ''; ?>> Détaillé : pièces et billets</label>
                     </div>
 
                     <div data-float-mode="detail" <?php echo $float['mode'] === 'detail' ? '' : 'hidden'; ?>>
@@ -224,15 +226,15 @@ function registrarc_render_caisse($TourId, $closure = null, $mode = 'panel') {
         <?php if ($canWrite): ?>
             <div class="rg-card rg-noprint">
                 <h2>Clôturer la caisse</h2>
-                <p class="rg-help">Compter les espèces présentes dans la caisse, fond compris : pièce par pièce, ou d'un seul montant. Sans comptage, la clôture est enregistrée sans écart.</p>
+                <p class="rg-help">Compter les espèces présentes dans la caisse, fond compris : d'un seul montant, ou pièce par pièce. Sans comptage, la clôture est enregistrée sans écart.</p>
 
                 <!-- Comptage détaillé ou simplifié : au choix, celui du fond de caisse par défaut -->
                 <form method="POST" action="caisse.php" data-float-form onsubmit="return confirm('Clôturer la caisse ? Les prochaines opérations compteront pour la clôture suivante.');">
                     <?php echo registrarc_form_fields($TourId); ?>
 
                     <div class="rg-float-modes rg-noprint" role="radiogroup" aria-label="Type de comptage">
-                        <label><input type="radio" name="count_mode" value="detail" <?php echo $float['mode'] !== 'simple' ? 'checked' : ''; ?>> Détaillée : pièces et billets</label>
                         <label><input type="radio" name="count_mode" value="simple" <?php echo $float['mode'] === 'simple' ? 'checked' : ''; ?>> Simplifiée : un seul montant</label>
+                        <label><input type="radio" name="count_mode" value="detail" <?php echo $float['mode'] !== 'simple' ? 'checked' : ''; ?>> Détaillée : pièces et billets</label>
                     </div>
 
                     <div data-float-mode="detail" <?php echo $float['mode'] !== 'simple' ? '' : 'hidden'; ?>>
@@ -257,6 +259,7 @@ function registrarc_render_caisse($TourId, $closure = null, $mode = 'panel') {
                 </form>
             </div>
         <?php endif; ?>
+        </div>
     <?php endif; ?>
 
     <div class="rg-card">

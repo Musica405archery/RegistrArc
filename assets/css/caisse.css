@@ -7,6 +7,23 @@
     margin-bottom: 10px;
 }
 
+/* Fond de caisse et clôture côte à côte, à la même hauteur ; l'un sous l'autre sur petit écran */
+.rg-cash-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 14px;
+}
+
+.rg-cash-pair > .rg-card:only-child { grid-column: 1 / -1; }
+
+@media (max-width: 900px) {
+    .rg-cash-pair { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media print {
+    .rg-cash-pair { display: block; }
+}
+
 .rg-float-modes { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 4px 0 12px; }
 .rg-float-modes label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 [data-float-mode][hidden] { display: none; }
