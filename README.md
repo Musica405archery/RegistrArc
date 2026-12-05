@@ -236,8 +236,9 @@ Les fichiers `.json` des versions précédentes (paramètres, paiements, sauvega
 
 C'est l'écran principal (voir l'[aperçu](#aperçu)). Chaque ligne est un départ d'un archer : licence, nom, club, catégorie, départ, cible, montant et état du paiement.
 
-- **Chercher** : par club, catégorie, départ, statut (payés, non payés, gratuits, remboursés, absents) ou en tapant un nom, une licence, un club. La liste suit la frappe. Pour **plusieurs archers à la fois**, séparez les recherches par un point-virgule : `terrieur ; 812137B ; dupont`. La **croix rouge** ✕ remet tous les filtres à zéro.
+- **Chercher** : par club (repéré par son numéro de structure, affiché en petit après le nom : deux clubs au même nom restent distincts), catégorie, départ, statut (payés, non payés, gratuits, remboursés, absents) ou en tapant un nom, une licence, un club. La liste suit la frappe. Pour **plusieurs archers à la fois**, séparez les recherches par un point-virgule : `terrieur ; 812137B ; dupont`. La **croix rouge** ✕ remet tous les filtres à zéro.
 - **Trier** : cliquez sur le titre d'une colonne, puis à nouveau pour inverser l'ordre.
+- **Petit écran** : dans les trois vues, si la fenêtre est trop étroite, seul le tableau défile de gauche à droite, avec une barre collée en bas de l'écran, toujours visible sans descendre au dernier archer (ou Maj + molette sur le tableau) ; la page ne s'élargit pas et les boutons restent à l'écran.
 - **Trois vues**, avec l'interrupteur à droite du titre « Actions sur les engagements sélectionnés » :
 
 | Vue | Pour |
@@ -246,7 +247,7 @@ C'est l'écran principal (voir l'[aperçu](#aperçu)). Chaque ligne est un dépa
 | **Par archer** | [pointer le passage au greffe](#pointer-le-passage-au-greffe) (une ligne par archer, une colonne par départ) |
 | **FdM** | [imprimer les feuilles de marque](#imprimer-les-feuilles-de-marque) |
 
-- **Repères** : « Archer non affecté » signale un archer sans cible ; une étiquette violette, un prix spécial ; une catégorie en rouge, un archer **surclassé** (au survol : « Surclassé : U15F > U18F »).
+- **Repères** : « Archer non affecté » signale un archer sans cible ; la colonne **Tarif** indique « Standard », ou le libellé de la règle personnalisée sur une étiquette violette (prix spécial) ; une catégorie en rouge, un archer **surclassé** (au survol : « Surclassé : U15F > U18F »).
 - **Opérateur** : tapez votre prénom sous l'interrupteur ; il est retenu sur l'ordinateur et noté avec chaque encaissement dans la [caisse](#la-caisse).
 
 ### Encaisser à l'ordinateur
@@ -255,13 +256,13 @@ C'est l'écran principal (voir l'[aperçu](#aperçu)). Chaque ligne est un dépa
 - **Plusieurs archers** : cochez leurs lignes, choisissez le mode de paiement en haut de la liste, puis **Valider**. Le nombre de lignes cochées s'affiche devant les boutons. **Valider**, **Supprimer le paiement** et **Rembourser** s'activent à partir de 2 engagements cochés ; pour un seul, utilisez les boutons de sa ligne.
 - **Un chèque pour plusieurs archers** : en validant au moins 2 archers par chèque, RegistrArc propose un **chèque groupé** ; ils iront ensemble sur la remise de chèques.
 
-Les autres boutons : **Facture** et **Facture groupée** ([les factures](#les-factures)), **Remise de chèque** ([la remise de chèques](#la-remise-de-chèques)), **Liste Greffe** (imprime la liste telle qu'elle est affichée).
+Les autres boutons : **Facture** et **Facture groupée** ([les factures](#les-factures)), **Remise de chèque** ([la remise de chèques](#la-remise-de-chèques)), **Accueil greffe** ([la feuille d'accueil du greffe](#la-feuille-daccueil-du-greffe)).
 
 ### Rembourser, corriger, noter
 
 <img src="docs/images/liste-rembourser.png" alt="Rembourser un archer : mode et motif" width="60%">
 
-- **Rembourser** : sur la ligne d'un archer payé, choisissez comment il est remboursé et indiquez le **motif**, obligatoire (blessure, désistement…). Le motif s'affiche sous « Remboursé » et dans la caisse.
+- **Rembourser** : sur la ligne d'un archer payé, choisissez comment il est remboursé et indiquez le **motif**, obligatoire (blessure, désistement…). Le motif s'affiche sous « Remboursé » et dans la caisse. Le bouton n'apparaît que si l'archer a payé plus de 0 € dans un autre mode que Gratuit : il n'y a rien à rembourser sinon. Pour **plusieurs archers**, cochez leurs lignes puis **Rembourser** en haut de la liste : la même fenêtre s'ouvre, avec le nombre d'engagements et le total, un mode et un motif pour tous ; les engagements cochés sans paiement à rembourser sont laissés de côté, et la fenêtre l'indique.
 - **Annuler** (archer payé) ou **Supprimer le paiement** (archer remboursé) corrige une erreur : l'archer redevient « Non payé » et n'est plus pointé au greffe pour ce départ ; un remboursement est annulé en même temps. La caisse garde les opérations. Un chèque déjà déposé à la banque ne peut plus être annulé, seulement remboursé.
 - **✎** ajoute une note visible par tout le greffe (« paiera dimanche », « chèque à l'ordre du club »…).
 
@@ -279,6 +280,22 @@ Choisissez la vue **Par archer** : une ligne par archer et une colonne par dépa
 | **girophare** et **ABSENT** | [signalé absent](#les-archers-absents) depuis le mode Kiosk | le pointe s'il arrive finalement |
 
 Sous chaque départ, une pastille compte les **archers encore attendus** (par exemple **8/23**), puis **✓ 23** quand tout le monde est passé. Ces chiffres suivent les filtres et la recherche.
+
+### La feuille d'accueil du greffe
+
+Pour tenir le greffe sur papier : choisissez le départ dans le filtre **Départ**, puis cliquez **Accueil greffe**. Le PDF s'ouvre dans un nouvel onglet ; avec « Tous les départs », chaque départ commence sur une nouvelle page.
+
+La feuille reprend la liste alphabétique des participants d'I@nseo (même en-tête, un bandeau par lettre) et ajoute pour chaque engagement :
+
+| Colonne | Ce qu'elle montre |
+|---|---|
+| **Tarif appliqué** | « Standard », ou le libellé de la [règle personnalisée](#les-tarifs-spéciaux-et-le-plafond) en italique |
+| **Prix** | le prix de l'engagement, en gras s'il reste à payer |
+| **Paiement** | « Payé · Chèque » en vert, « Gratuit » ou « Remboursé » ; vide s'il reste à payer |
+| **Prés.** | la case à cocher au passage de l'archer, déjà cochée s'il est [pointé](#pointer-le-passage-au-greffe) ; **ABS** s'il est [signalé absent](#les-archers-absents) |
+| **Reçu** | une case vide, à cocher à la main |
+
+Comme à l'écran, une catégorie en rouge signale un archer surclassé, un blason en rouge un blason qui n'est pas celui de sa catégorie ; un archer absent a son nom barré et sa ligne en gris. La feuille ne modifie rien : les paiements et les pointages se valident toujours dans RegistrArc.
 
 ### Les archers absents
 
@@ -433,7 +450,7 @@ Une fois déposés, **Enregistrer comme déposée** : la remise reçoit un numé
 - **Pour un archer** : bouton **Facture** sur sa ligne.
 - **Pour plusieurs** (par exemple tout un club) : cochez leurs lignes, puis **Facture groupée**.
 
-La facture s'ouvre en **aperçu** dans un nouvel onglet : concours, archers regroupés par club, détail de chaque départ et total. **Émettre la facture** lui donne un numéro définitif qui se suit sur l'année (2026-0001, 2026-0002…) ; elle se réimprime ensuite à l'identique depuis le tableau de bord. **Imprimer / Enregistrer en PDF** pour l'imprimer ou l'envoyer par e-mail.
+La facture s'ouvre en **aperçu** dans un nouvel onglet : concours, archers regroupés par club, détail de chaque départ et total. **Émettre la facture** lui donne un numéro définitif, propre au concours : code du concours, numéro d'ordre qui repart à 001 pour chaque concours, puis date et heure d'émission (par exemple `26-0042-003-20261213-0745`) ; elle se réimprime ensuite à l'identique depuis le tableau de bord. Les factures émises avec une version précédente gardent leur numéro (2026-0012). **Imprimer / Enregistrer en PDF** pour l'imprimer ou l'envoyer par e-mail.
 
 ### Le bilan financier
 

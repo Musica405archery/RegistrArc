@@ -72,16 +72,27 @@ function registrarc_restore_backup($TourId, $bundle, array $skip = []) {
     // Factures : ajoutées au registre si leur numéro n'existe pas déjà
     if (!empty($bundle['invoices']) && is_array($bundle['invoices'])) {
         registrarc_update_json_file(registrarc_invoices_file_path(), function (array &$registry) use ($bundle, $TourId) {
-            $registry += ['counters' => [], 'invoices' => []];
+            $registry += ['sequences' => [], 'counters' => [], 'invoices' => []];
 
             foreach ($bundle['invoices'] as $number => $invoice) {
-                if (isset($registry['invoices'][$number]) || !preg_match('/^(\d{4})-(\d+)$/', (string)$number, $m)) {
+                if (isset($registry['invoices'][$number]) || !is_array($invoice)) {
+                    continue;
+                }
+
+                // Numéro par concours : le compteur de sa série ne redescend jamais
+                $seq = registrarc_invoice_sequence_of($number, $invoice);
+
+                if ($seq !== null) {
+                    $registry['sequences'][$seq['series']] = max(isset($registry['sequences'][$seq['series']]) ? intval($registry['sequences'][$seq['series']]) : 0, $seq['sequence']);
+                } elseif (preg_match('/^(\d{4})-(\d+)$/', (string)$number, $m)) {
+                    // Ancien numéro par année
+                    $registry['counters'][$m[1]] = max(isset($registry['counters'][$m[1]]) ? intval($registry['counters'][$m[1]]) : 0, intval($m[2]));
+                } else {
                     continue;
                 }
 
                 $invoice['tour_id'] = intval($TourId);
                 $registry['invoices'][$number] = $invoice;
-                $registry['counters'][$m[1]] = max(isset($registry['counters'][$m[1]]) ? intval($registry['counters'][$m[1]]) : 0, intval($m[2]));
             }
         });
     }

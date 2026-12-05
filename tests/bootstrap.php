@@ -144,6 +144,7 @@ function test_reset() {
 
     $GLOBALS['test_db'] = ['tournament' => null, 'entries' => [], 'targetfaces' => [], 'defaultfaces' => []];
     $_POST = ['operator' => 'Testeur'];
+    $_SESSION = [];
     test_set_tournament('1034000');
 }
 

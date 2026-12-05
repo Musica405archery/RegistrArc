@@ -196,7 +196,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($reason === '') {
                 $setMessage('Remboursement non enregistré : le motif du remboursement est obligatoire.', 'error');
             } else {
-                $reportPayment(registrarc_refund_payments($TourId, $postedIds, $bulkMethod, 'liste', $reason), 'Remboursement enregistré pour les engagements sélectionnés.');
+                // Mode choisi dans la fenêtre Rembourser (la même que pour un seul engagement)
+                $refundMethod = isset($_POST['refund_method']) ? registrarc_clean_payment_method($_POST['refund_method'], $paymentModes) : $bulkMethod;
+                $reportPayment(registrarc_refund_payments($TourId, $postedIds, $refundMethod, 'liste', $reason), 'Remboursement enregistré pour les engagements sélectionnés.');
             }
         }
 
@@ -323,8 +325,11 @@ $categories = [];
 $sessions = [];
 
 foreach ($engagementsData as $e) {
-    if (!empty($e['club'])) {
-        $clubs[$e['club']] = true;
+    // Clubs repérés par leur numéro de structure (CoCode), libellé pour l'affichage
+    $clubCode = trim((string)$e['country_code']);
+
+    if ($clubCode !== '' && !isset($clubs[$clubCode])) {
+        $clubs[$clubCode] = trim((string)$e['club']) !== '' ? trim((string)$e['club']) : $clubCode;
     }
 
     if (!empty($e['categorie'])) {
@@ -336,8 +341,20 @@ foreach ($engagementsData as $e) {
     }
 }
 
-$clubs = array_keys($clubs);
-sort($clubs, SORT_NATURAL | SORT_FLAG_CASE);
+// Par libellé, puis par numéro (deux structures peuvent avoir le même libellé)
+uksort($clubs, function ($a, $b) use ($clubs) {
+    return strnatcasecmp($clubs[$a], $clubs[$b]) ?: strcmp((string)$a, (string)$b);
+});
+
+// Filtre Club : un numéro de structure. Un ancien filtre gardé en session
+// (libellé du club, versions précédentes) est converti, sinon remis à « Tous les clubs »
+$filters['club'] = is_string($filters['club']) ? trim($filters['club']) : 'all';
+
+if ($filters['club'] !== 'all' && !isset($clubs[$filters['club']])) {
+    $byLabel = array_keys($clubs, $filters['club'], true);
+    $filters['club'] = count($byLabel) === 1 ? (string)$byLabel[0] : 'all';
+    $_SESSION[$filtersKey]['club'] = $filters['club'];
+}
 
 $categories = array_keys($categories);
 sort($categories, SORT_NATURAL | SORT_FLAG_CASE);
@@ -353,7 +370,7 @@ $displayEngagements = [];
 $searchTerms = array_values(array_filter(array_map('trim', explode(';', mb_strtolower($filters['search']))), 'strlen'));
 
 foreach ($engagementsData as $e) {
-    if ($filters['club'] !== 'all' && $filters['club'] !== '' && stripos((string)$e['club'], $filters['club']) === false) {
+    if ($filters['club'] !== 'all' && trim((string)$e['country_code']) !== $filters['club']) {
         continue;
     }
 
@@ -437,6 +454,9 @@ usort($displayEngagements, function($a, $b) use ($sortColumn, $sortDirection) {
 
         case 'cible':
             return $dir * strcmp((string)$a['target_no'], (string)$b['target_no']);
+
+        case 'tarif':
+            return $dir * strcmp(mb_strtolower((string)$a['tarif_rule_label']), mb_strtolower((string)$b['tarif_rule_label']));
 
         case 'montant':
             return $dir * ($a['montant'] <=> $b['montant']);
@@ -587,10 +607,12 @@ $categoryHtml = function (array $e) {
                 <div class="filter-group">
                     <label for="club_filter">Club</label>
                     <select name="club_filter" id="club_filter">
+                        <!-- Liste personnalisable (Chrome, Edge) : le club choisi s'affiche avec son numéro en petit -->
+                        <button type="button"><selectedcontent></selectedcontent></button>
                         <option value="all">Tous les clubs</option>
-                        <?php foreach ($clubs as $club): ?>
-                            <option value="<?php echo htmlspecialchars($club); ?>" <?php echo ($filters['club'] === $club ? 'selected' : ''); ?>>
-                                <?php echo htmlspecialchars($club); ?>
+                        <?php foreach ($clubs as $clubCode => $clubName): ?>
+                            <option value="<?php echo htmlspecialchars((string)$clubCode); ?>" <?php echo ($filters['club'] === (string)$clubCode ? 'selected' : ''); ?>>
+                                <?php echo htmlspecialchars($clubName); ?> <span class="club-code"><?php echo htmlspecialchars((string)$clubCode); ?></span>
                             </option>
                         <?php endforeach; ?>
                     </select>
@@ -653,7 +675,6 @@ $categoryHtml = function (array $e) {
         <form method="POST" id="bulkForm">
             <?php echo registrarc_form_fields($TourId); ?>
             <input type="hidden" name="create_cheque_group_after_payment" id="create_cheque_group_after_payment" value="0">
-            <input type="hidden" name="refund_reason" id="bulk_refund_reason" value="">
 
             <div class="filters-row bulk-row">
                 <div class="filter-group">
@@ -675,7 +696,7 @@ $categoryHtml = function (array $e) {
                         <!-- Valider, Supprimer le paiement, Rembourser : actifs à partir de 2 engagements cochés (un seul : boutons de la ligne) -->
                         <button type="submit" name="bulk_action" value="validate" class="btn-success" data-bulk-min="2" data-title="Valider le paiement des engagements cochés" disabled onclick="return confirmBulkAction('validate');">Valider</button>
                         <button type="submit" name="bulk_action" value="unvalidate" class="btn-danger" data-bulk-min="2" data-title="Supprimer le paiement des engagements cochés" disabled onclick="return confirmBulkAction('unvalidate');">Supprimer le paiement</button>
-                        <button type="submit" name="bulk_action" value="refund" class="btn-ghost" data-bulk-min="2" data-title="Rembourser les engagements cochés" disabled onclick="return confirmBulkAction('refund');">Rembourser</button>
+                        <button type="button" class="btn-ghost" data-bulk-min="2" data-title="Rembourser les engagements cochés" disabled onclick="return openBulkRefundDialog();">Rembourser</button>
                     <?php endif; ?>
 
                     <button type="button" id="bulk_invoice_btn" class="btn-invoice bulk-invoice-button" onclick="return factureGroupePrompt();">Facture groupée</button>
@@ -683,7 +704,8 @@ $categoryHtml = function (array $e) {
 
                 <div class="filter-actions bulk-tools">
                     <button type="button" class="btn-cheque" onclick="return openChequeDeposit();">Remise de chèque</button>
-                    <button type="button" class="btn-print-list" onclick="return printGreffeList();">Liste Greffe</button>
+                    <!-- Feuille d'accueil du greffe en PDF (accueil.php) : départ choisi dans le filtre Départ, ou tous -->
+                    <button type="button" class="btn-print-list" title="Feuille d'accueil du greffe (PDF) : le départ choisi dans le filtre Départ, ou tous les départs" onclick="return printGreffeList();">Accueil greffe</button>
                 </div>
             </div>
 
@@ -1003,7 +1025,7 @@ $categoryHtml = function (array $e) {
     <?php else: ?>
     <div class="table-wrapper">
         <div class="table-responsive">
-            <table>
+            <table class="engagement-view">
                 <thead>
                     <tr>
                         <th class="col-check">
@@ -1017,6 +1039,7 @@ $categoryHtml = function (array $e) {
                         <th><?php echo $sortLink('categorie', 'Catégorie'); ?></th>
                         <th><?php echo $sortLink('depart', 'Départ'); ?></th>
                         <th><?php echo $sortLink('cible', 'Cible'); ?></th>
+                        <th class="col-tarif"><?php echo $sortLink('tarif', 'Tarif'); ?></th>
                         <th style="text-align:right;"><?php echo $sortLink('montant', 'Montant'); ?></th>
                         <th><?php echo $sortLink('statut', 'Statut'); ?></th>
                         <th><?php echo $sortLink('paiement', 'Paiement / Actions'); ?></th>
@@ -1042,6 +1065,7 @@ $categoryHtml = function (array $e) {
                                     value="<?php echo intval($e['engagement_id']); ?>"
                                     class="engagement-checkbox"
                                     form="bulkForm"
+                                    data-refund="<?php echo ($state === 'paid' && registrarc_payment_refundable($e['montant'], $e['payment_method'])) ? htmlspecialchars((string)round((float)$e['montant'], 2)) : ''; ?>"
                                     onchange="updateBulkInvoiceButton();"
                                 >
                             </td>
@@ -1071,9 +1095,6 @@ $categoryHtml = function (array $e) {
                             <td><?php echo htmlspecialchars(trim($e['country_code'] . ' - ' . $e['club'])); ?></td>
                             <td>
                                 <?php echo $categoryHtml($e); ?>
-                                <?php if (!empty($e['tarif_rule_label'])): ?>
-                                    <span class="chip chip-rule" title="Prix spécial appliqué"><?php echo htmlspecialchars($e['tarif_rule_label']); ?></span>
-                                <?php endif; ?>
                             </td>
                             <td><?php echo ($e['session'] !== '') ? 'Départ ' . htmlspecialchars($e['session']) : '—'; ?></td>
                             <td>
@@ -1081,6 +1102,14 @@ $categoryHtml = function (array $e) {
                                     <span class="target-unassigned"><?php echo htmlspecialchars($e['target_label']); ?></span>
                                 <?php else: ?>
                                     <?php echo htmlspecialchars($e['target_label']); ?>
+                                <?php endif; ?>
+                            </td>
+                            <!-- Tarif : « Standard », ou le libellé de la règle personnalisée et des ajustements -->
+                            <td class="col-tarif">
+                                <?php if (!empty($e['tarif_rule_label'])): ?>
+                                    <span class="chip chip-rule" title="Prix spécial appliqué"><?php echo htmlspecialchars($e['tarif_rule_label']); ?></span>
+                                <?php else: ?>
+                                    <span class="tarif-standard">Standard</span>
                                 <?php endif; ?>
                             </td>
                             <td class="num" style="text-align:right;"><?php echo registrarc_format_montant($e['montant']); ?> €</td>
@@ -1113,7 +1142,8 @@ $categoryHtml = function (array $e) {
                                             </form>
                                         <?php endif; ?>
 
-                                        <?php if ($canWrite): ?>
+                                        <?php // Rembourser : seulement un paiement supérieur à 0 €, hors mode Gratuit ?>
+                                        <?php if ($canWrite && registrarc_payment_refundable($e['montant'], $e['payment_method'])): ?>
                                             <button type="button" class="btn-small" data-id="<?php echo intval($e['engagement_id']); ?>" data-archer="<?php echo htmlspecialchars($archerLabel); ?>" data-amount="<?php echo htmlspecialchars(registrarc_format_montant($e['montant'])); ?>" onclick="openRefundDialog(this);">Rembourser</button>
                                         <?php endif; ?>
                                     <?php elseif ($state === 'refunded'): ?>
@@ -1165,7 +1195,7 @@ $categoryHtml = function (array $e) {
                     <?php if ($displayCount === 0): ?>
                         <tr>
                             <td class="col-check"></td>
-                            <td colspan="11" style="text-align:center;padding:20px;color:var(--muted);">Aucun engagement trouvé.</td>
+                            <td colspan="12" style="text-align:center;padding:20px;color:var(--muted);">Aucun engagement trouvé.</td>
                         </tr>
                     <?php endif; ?>
                 </tbody>
@@ -1174,7 +1204,7 @@ $categoryHtml = function (array $e) {
                     <tfoot>
                         <tr>
                             <td class="col-check"></td>
-                            <td colspan="8" style="text-align:right;font-weight:600;">Total affiché :</td>
+                            <td colspan="9" style="text-align:right;font-weight:600;">Total affiché :</td>
                             <td class="num" style="text-align:right;font-weight:600;"><?php echo registrarc_format_montant($total); ?> €</td>
                             <td colspan="2"></td>
                         </tr>
@@ -1214,10 +1244,13 @@ $categoryHtml = function (array $e) {
 <dialog class="rg-dialog" id="refundDialog">
     <form method="POST">
         <?php echo registrarc_form_fields($TourId); ?>
-        <input type="hidden" name="validate_payment" value="refund">
+        <!-- Un engagement (bouton de la ligne) ou plusieurs (engagements cochés) : voir openRefundDialog() -->
+        <input type="hidden" name="validate_payment" id="refundSingleAction" value="refund">
         <input type="hidden" name="engagement_id" id="refundEngagementId" value="">
+        <input type="hidden" name="bulk_action" id="refundBulkAction" value="refund" disabled>
         <h3>Rembourser</h3>
         <p class="dialog-sub" id="refundArcher"></p>
+        <p class="dialog-sub" id="refundNote" hidden></p>
         <label>
             Remboursé en
             <select name="refund_method">
