@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/module-I%40nseo-14336b" alt="Module I@nseo">
-  <img src="https://img.shields.io/badge/version-1.2.8-14336b" alt="Version 1.2.8">
+  <img src="https://img.shields.io/badge/version-1.3.0-14336b" alt="Version 1.3.0">
   <img src="https://img.shields.io/badge/langue-fran%C3%A7ais-14336b" alt="En français">
   <img src="https://img.shields.io/badge/tir%20%C3%A0%20l'arc-greffe-e3242b" alt="Tir à l'arc, greffe">
 </p>
@@ -25,32 +25,7 @@
 
 <br>
 
-## Aperçu
-
-<p align="center">
-  <img src="docs/images/liste-engagements.png" alt="La liste des engagements" width="100%"><br>
-  <strong>La liste des engagements : encaisser, rembourser, facturer, pointer</strong>
-</p>
-
-<table>
-  <tr>
-    <td align="center" valign="top" width="28%">
-      <img src="docs/images/kiosk-encaissement.png" alt="Encaisser sur téléphone" width="100%"><br>
-      <strong>Encaisser sur téléphone</strong>
-    </td>
-    <td align="center" valign="top" width="36%">
-      <img src="docs/images/tableau-de-bord.png" alt="Tableau de bord" width="100%"><br>
-      <strong>Suivre le concours</strong>
-    </td>
-    <td align="center" valign="top" width="36%">
-      <img src="docs/images/caisse.png" alt="Caisse" width="100%"><br>
-      <strong>Tenir la caisse</strong>
-      <br><br>
-      <img src="docs/images/facture.png" alt="Facture" width="100%"><br>
-      <strong>Faire les factures</strong>
-    </td>
-  </tr>
-</table>
+## Ce que fait RegistrArc
 
 <table>
   <tr>
@@ -66,11 +41,11 @@
   <tr>
     <td valign="top">
       <strong>Le passage au greffe</strong><br>
-      Chaque archer pointé départ par départ, avec sa cible et son blason ; les absents signalés depuis le téléphone ; les feuilles de marque imprimées avec les scores.
+      Chaque archer pointé départ par départ, avec sa cible et son blason ; les absents signalés depuis le téléphone ; la feuille d'accueil à imprimer ; les feuilles de marque imprimées avec les scores.
     </td>
     <td valign="top">
       <strong>La caisse et la banque</strong><br>
-      Chaque opération notée (qui, quand, sur quel appareil), fond de caisse et clôture, bordereau de remise de chèques, factures numérotées, bilan financier imprimable.
+      Chaque opération notée (qui, quand, sur quel appareil), fond de caisse et clôture, bordereau de remise de chèques, factures numérotées pour chaque concours, bilan financier imprimable.
     </td>
   </tr>
   <tr>
@@ -234,7 +209,9 @@ Les fichiers `.json` des versions précédentes (paramètres, paiements, sauvega
 
 ### La liste des engagements
 
-C'est l'écran principal (voir l'[aperçu](#aperçu)). Chaque ligne est un départ d'un archer : licence, nom, club, catégorie, départ, cible, montant et état du paiement.
+<img src="docs/images/liste-engagements.png" alt="La liste des engagements : filtres, actions sur les lignes cochées, archers absents, une ligne par départ" width="100%">
+
+C'est l'écran principal. Chaque ligne est un départ d'un archer : licence, nom, club, catégorie, départ, cible, tarif, montant et état du paiement.
 
 - **Chercher** : par club (repéré par son numéro de structure, affiché en petit après le nom : deux clubs au même nom restent distincts), catégorie, départ, statut (payés, non payés, gratuits, remboursés, absents) ou en tapant un nom, une licence, un club. La liste suit la frappe. Pour **plusieurs archers à la fois**, séparez les recherches par un point-virgule : `terrieur ; 812137B ; dupont`. La **croix rouge** ✕ remet tous les filtres à zéro.
 - **Trier** : cliquez sur le titre d'une colonne, puis à nouveau pour inverser l'ordre.
@@ -260,7 +237,7 @@ Les autres boutons : **Facture** et **Facture groupée** ([les factures](#les-fa
 
 ### Rembourser, corriger, noter
 
-<img src="docs/images/liste-rembourser.png" alt="Rembourser un archer : mode et motif" width="60%">
+<img src="docs/images/liste-rembourser.png" alt="Rembourser un archer : mode et motif" width="480">
 
 - **Rembourser** : sur la ligne d'un archer payé, choisissez comment il est remboursé et indiquez le **motif**, obligatoire (blessure, désistement…). Le motif s'affiche sous « Remboursé » et dans la caisse. Le bouton n'apparaît que si l'archer a payé plus de 0 € dans un autre mode que Gratuit : il n'y a rien à rembourser sinon. Pour **plusieurs archers**, cochez leurs lignes puis **Rembourser** en haut de la liste : la même fenêtre s'ouvre, avec le nombre d'engagements et le total, un mode et un motif pour tous ; les engagements cochés sans paiement à rembourser sont laissés de côté, et la fenêtre l'indique.
 - **Annuler** (archer payé) ou **Supprimer le paiement** (archer remboursé) corrige une erreur : l'archer redevient « Non payé » et n'est plus pointé au greffe pour ce départ ; un remboursement est annulé en même temps. La caisse garde les opérations. Un chèque déjà déposé à la banque ne peut plus être annulé, seulement remboursé.
@@ -282,6 +259,8 @@ Choisissez la vue **Par archer** : une ligne par archer et une colonne par dépa
 Sous chaque départ, une pastille compte les **archers encore attendus** (par exemple **8/23**), puis **✓ 23** quand tout le monde est passé. Ces chiffres suivent les filtres et la recherche.
 
 ### La feuille d'accueil du greffe
+
+<img src="docs/images/accueil-greffe.png" alt="Feuille d'accueil du greffe : un bandeau par lettre, tarif appliqué, prix, paiement, cases Prés. et Reçu" width="100%">
 
 Pour tenir le greffe sur papier : choisissez le départ dans le filtre **Départ**, puis cliquez **Accueil greffe**. Le PDF s'ouvre dans un nouvel onglet ; avec « Tous les départs », chaque départ commence sur une nouvelle page.
 
@@ -411,7 +390,7 @@ En haut, choisissez la **vue** de votre rôle, **Greffe** ou **Trésorier**, et 
 
 <br>
 
-<img src="docs/images/carte-clubs.jpg" alt="Carte des clubs par département" width="100%">
+<img src="docs/images/carte-clubs.jpg" alt="Carte des clubs : une bulle par club sur sa ville" width="100%">
 
 La carte place une bulle par club, sur sa ville. I@nseo ne connaissant pas la ville des clubs, RegistrArc la cherche dans le nom du club, parmi les communes de son département (3e et 4e chiffres du numéro de club FFTA). La taille de la bulle suit le nombre d'archers ; le survol donne le club, ses archers, ses engagements, son reste dû et sa ville. Une bulle **pâle en pointillé** signale un club dont la ville n'a pas été trouvée : il est placé au centre de son département.
 
@@ -450,7 +429,7 @@ Une fois déposés, **Enregistrer comme déposée** : la remise reçoit un numé
 - **Pour un archer** : bouton **Facture** sur sa ligne.
 - **Pour plusieurs** (par exemple tout un club) : cochez leurs lignes, puis **Facture groupée**.
 
-La facture s'ouvre en **aperçu** dans un nouvel onglet : concours, archers regroupés par club, détail de chaque départ et total. **Émettre la facture** lui donne un numéro définitif, propre au concours : code du concours, numéro d'ordre qui repart à 001 pour chaque concours, puis date et heure d'émission (par exemple `26-0042-003-20261213-0745`) ; elle se réimprime ensuite à l'identique depuis le tableau de bord. Les factures émises avec une version précédente gardent leur numéro (2026-0012). **Imprimer / Enregistrer en PDF** pour l'imprimer ou l'envoyer par e-mail.
+La facture s'ouvre en **aperçu** dans un nouvel onglet : concours, archers regroupés par club, détail de chaque départ et total. **Émettre la facture** lui donne un numéro définitif, propre au concours : code du concours, numéro d'ordre qui repart à 001 pour chaque concours, puis date et heure d'émission (par exemple `DEMO26-003-20261212-1405` : 3e facture du concours DEMO26, émise le 12/12/2026 à 14 h 05) ; elle se réimprime ensuite à l'identique depuis le tableau de bord. Les factures émises avec une version précédente gardent leur numéro (2026-0012). **Imprimer / Enregistrer en PDF** pour l'imprimer ou l'envoyer par e-mail.
 
 ### Le bilan financier
 
@@ -619,7 +598,7 @@ Le bouton ouvre une page avec la version installée, la nouvelle version et ses 
 
 <br>
 
-La version est indiquée en petit en bas de la page **⚙ Paramètres** (par exemple « RegistrArc 1.2.8 ») et dans le sous-titre de l'aide. Le bouton de mise à jour n'apparaît que pour l'administrateur d'I@nseo, quand l'ordinateur a accès à internet et qu'une nouvelle version existe.
+La version est indiquée en petit en bas de la page **⚙ Paramètres** (par exemple « RegistrArc 1.3.0 ») et dans le sous-titre de l'aide. Le bouton de mise à jour n'apparaît que pour l'administrateur d'I@nseo, quand l'ordinateur a accès à internet et qu'une nouvelle version existe.
 
 </details>
 
@@ -627,7 +606,31 @@ La version est indiquée en petit en bas de la page **⚙ Paramètres** (par exe
 
 Ce qui change pour vous à chaque nouvelle version. La version installée est écrite en petit, en bas de la page **⚙ Paramètres**.
 
-### Version 1.2.9
+### Version 1.3.0
+
+**Au greffe**
+
+- **Feuille d'accueil du greffe** : le bouton **Accueil greffe** de la liste (à la place de « Liste Greffe ») ouvre un PDF par départ, rangé par lettre comme la liste alphabétique d'I@nseo : licence, club, cible, catégorie, blason, **tarif appliqué**, prix, paiement, et deux cases à cocher, **Prés.** et **Reçu**. Voir [la feuille d'accueil du greffe](#la-feuille-daccueil-du-greffe).
+
+**Dans la liste des engagements**
+
+- **Colonne Tarif** : « Standard », ou le libellé de la règle personnalisée appliquée à l'archer.
+- **Filtre Club par numéro de structure** : le numéro s'affiche en petit, en italique gris, après le nom ; deux clubs au même nom restent distincts.
+- **Rembourser** n'est proposé que si l'archer a payé plus de 0 € dans un autre mode que Gratuit. **En masse**, la même fenêtre qu'à l'unité (mode et motif), avec le nombre d'engagements et le total. Voir [rembourser, corriger, noter](#rembourser-corriger-noter).
+- **Petit écran** : colonnes Catégorie et Statut resserrées ; si la fenêtre est trop étroite, seul le tableau défile de gauche à droite, avec une barre collée en bas de l'écran. Dans les trois vues.
+
+**Factures**
+
+- **Un numéro propre à chaque concours** : code du concours, numéro d'ordre qui repart à 001 pour chaque concours, puis date et heure d'émission, par exemple `DEMO26-003-20261212-1405`. Les factures déjà émises gardent leur numéro ; l'export / import du concours reprend le compteur. Voir [les factures](#les-factures).
+
+**Dans l'aide**
+
+- **Captures d'écran refaites**, chacune dans la partie du mode d'emploi qu'elle illustre.
+
+<details>
+<summary><strong>Version 1.2.9</strong></summary>
+
+<br>
 
 **Fin du concours**
 
@@ -648,6 +651,8 @@ Ce qui change pour vous à chaque nouvelle version. La version installée est é
 **Dans l'aide**
 
 - **Sommaire repliable** : à droite, chaque partie se replie ou se déplie d'un clic sur son chevron ; la partie en cours de lecture s'ouvre toute seule.
+
+</details>
 
 <details>
 <summary><strong>Version 1.2.8</strong></summary>
