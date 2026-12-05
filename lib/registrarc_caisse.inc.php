@@ -195,6 +195,11 @@ function registrarc_apply_payment_changes($TourId, array $changes, $source) {
                     continue;
                 }
 
+                if (!registrarc_payment_refundable($prevAmount, $prevMethod)) {
+                    $skipped[$id] = "rien à rembourser (gratuit ou 0 €)";
+                    continue;
+                }
+
                 $reason = isset($change['reason']) ? mb_substr(trim((string)$change['reason']), 0, 200) : '';
 
                 if ($reason === '') {
@@ -262,7 +267,14 @@ function registrarc_cancel_payments($TourId, array $ids, $source) {
     return $result;
 }
 
+// Un paiement se rembourse seulement s'il a rapporté quelque chose :
+// montant supérieur à 0 et mode autre que Gratuit
+function registrarc_payment_refundable($amount, $method) {
+    return round((float)$amount, 2) > 0 && !registrarc_is_free_method($method);
+}
+
 // $reason : motif du remboursement, obligatoire (sans motif, rien n'est remboursé)
+// Un engagement gratuit ou payé 0 € n'est pas remboursé (voir registrarc_payment_refundable())
 function registrarc_refund_payments($TourId, array $ids, $refundMethod, $source, $reason = '') {
     $changes = [];
 
@@ -290,7 +302,7 @@ function registrarc_report_absent($TourId, array $ids, $refund, $refundMethod, $
     $groups = [];
 
     foreach ($ids as $id) {
-        if (!isset($engagements[$id]) || $engagements[$id]['state'] !== 'paid' || (float)$engagements[$id]['amount'] <= 0) {
+        if (!isset($engagements[$id]) || $engagements[$id]['state'] !== 'paid' || !registrarc_payment_refundable($engagements[$id]['amount'], $engagements[$id]['payment_method'])) {
             continue;
         }
 

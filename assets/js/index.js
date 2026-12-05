@@ -67,31 +67,12 @@ function confirmBulkAction(type) {
         return false;
     }
 
+    // Rembourser : fenêtre de remboursement (openBulkRefundDialog), pas ici
     const actionTexts = {
         validate: 'valider le paiement',
-        unvalidate: 'supprimer le paiement (le pointage au greffe est retiré, et le remboursement annulé si besoin)',
-        refund: 'enregistrer le remboursement'
+        unvalidate: 'supprimer le paiement (le pointage au greffe est retiré, et le remboursement annulé si besoin)'
     };
     const actionText = actionTexts[type] || type;
-
-    // Remboursement : motif obligatoire
-    if (type === 'refund') {
-        const reason = window.prompt('Motif du remboursement pour ' + count + ' engagement(s) (obligatoire) :', '');
-        const reasonInput = document.getElementById('bulk_refund_reason');
-
-        if (reason === null) {
-            return false;
-        }
-
-        if (!reason.trim()) {
-            alert('Le motif du remboursement est obligatoire.');
-            return false;
-        }
-
-        if (reasonInput) {
-            reasonInput.value = reason.trim();
-        }
-    }
 
     if (type !== 'validate') {
         return confirm(
@@ -146,11 +127,78 @@ function openNoteDialog(btn) {
     document.getElementById('noteDialog').showModal();
 }
 
-function openRefundDialog(btn) {
-    document.getElementById('refundEngagementId').value = btn.dataset.id;
-    document.getElementById('refundArcher').textContent = btn.dataset.archer + ' · ' + btn.dataset.amount + ' €';
+// Fenêtre Rembourser (mode et motif), la même pour un engagement et pour
+// plusieurs : $ids vide = un seul engagement (champ engagement_id)
+function showRefundDialog(engagementId, ids, subtitle, note) {
+    const dialog = document.getElementById('refundDialog');
+    const form = dialog.querySelector('form');
+    const bulk = ids.length > 0;
+    const noteEl = document.getElementById('refundNote');
+
+    form.querySelectorAll('.refund-bulk-id').forEach(input => input.remove());
+
+    document.getElementById('refundSingleAction').disabled = bulk;
+    document.getElementById('refundEngagementId').disabled = bulk;
+    document.getElementById('refundEngagementId').value = bulk ? '' : engagementId;
+    document.getElementById('refundBulkAction').disabled = !bulk;
+
+    ids.forEach(id => {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'engagements[]';
+        input.value = id;
+        input.className = 'refund-bulk-id';
+        form.appendChild(input);
+    });
+
+    document.getElementById('refundArcher').textContent = subtitle;
+    noteEl.textContent = note || '';
+    noteEl.hidden = !note;
     document.getElementById('refundReason').value = '';
-    document.getElementById('refundDialog').showModal();
+    dialog.showModal();
+}
+
+function openRefundDialog(btn) {
+    showRefundDialog(btn.dataset.id, [], btn.dataset.archer + ' · ' + btn.dataset.amount + ' €', '');
+}
+
+// Engagements cochés : seuls ceux payés plus de 0 € (hors Gratuit) sont envoyés
+function openBulkRefundDialog() {
+    const seen = new Set();
+    const ids = [];
+    let total = 0;
+    let skipped = 0;
+
+    document.querySelectorAll('.engagement-checkbox:checked').forEach(cb => {
+        if (cb.value === '' || seen.has(cb.value)) {
+            return;
+        }
+
+        seen.add(cb.value);
+
+        if (cb.dataset.refund) {
+            ids.push(cb.value);
+            total += Number(cb.dataset.refund);
+        } else {
+            skipped++;
+        }
+    });
+
+    if (ids.length === 0) {
+        alert(seen.size === 0 ? 'Aucun engagement sélectionné.' : 'Aucun engagement payé à rembourser parmi les engagements cochés.');
+        return false;
+    }
+
+    const amount = total.toLocaleString('fr-FR', { minimumFractionDigits: Number.isInteger(total) ? 0 : 2, maximumFractionDigits: 2 });
+
+    showRefundDialog(
+        '',
+        ids,
+        ids.length + ' engagement' + (ids.length > 1 ? 's' : '') + ' · ' + amount + ' €',
+        skipped ? skipped + ' engagement' + (skipped > 1 ? 's' : '') + ' coché' + (skipped > 1 ? 's' : '') + ' sans paiement à rembourser (non payé, gratuit ou 0 €) : laissé' + (skipped > 1 ? 's' : '') + ' de côté.' : ''
+    );
+
+    return false;
 }
 
 // Opérateur : prénom mémorisé sur ce poste et joint à chaque envoi de formulaire
@@ -232,392 +280,13 @@ function openChequeDeposit() {
     return false;
 }
 
+// Feuille d'accueil du greffe (PDF, accueil.php) : le départ choisi dans le
+// filtre « Départ », ou tous les départs (un départ par feuille)
 function printGreffeList() {
-    const table = document.querySelector('.table-wrapper table');
+    const select = document.getElementById('session_filter');
+    const session = select && select.value !== 'all' ? select.value : '';
 
-    if (!table) {
-        alert('Aucune liste à imprimer.');
-        return false;
-    }
-
-    const clonedTable = table.cloneNode(true);
-
-    clonedTable.querySelectorAll('tfoot').forEach(tfoot => {
-        tfoot.remove();
-    });
-
-    clonedTable.querySelectorAll('tr').forEach(row => {
-        let cells = row.querySelectorAll('th, td');
-
-        if (cells.length > 0) {
-            cells[0].remove();
-        }
-
-        cells = row.querySelectorAll('th, td');
-
-        if (cells.length > 0) {
-            cells[cells.length - 1].remove();
-        }
-
-        cells = row.querySelectorAll('th, td');
-
-        if (cells.length >= 8) {
-            const departCell = cells[6];
-            const cibleCell = cells[7];
-
-            if (departCell && cibleCell) {
-                const departText = departCell.textContent.trim();
-                const cibleText = cibleCell.textContent.trim();
-
-                if (departText !== '' && departText !== '—' && cibleText !== '') {
-                    cibleCell.textContent = departText + ' - ' + cibleText;
-                } else if (cibleText !== '') {
-                    cibleCell.textContent = cibleText;
-                } else {
-                    cibleCell.textContent = departText;
-                }
-            }
-
-            cells[6].remove();
-        }
-
-        cells = row.querySelectorAll('th, td');
-
-        if (cells.length >= 10) {
-            cells[8].remove();
-        }
-    });
-
-    clonedTable.querySelectorAll('thead tr').forEach(row => {
-        const cells = row.querySelectorAll('th');
-
-        if (cells.length > 0) {
-            cells[0].textContent = 'Eng.';
-        }
-
-        if (cells.length > 6) {
-            cells[6].textContent = 'Départ - Cible';
-        }
-
-        const paiementTh = document.createElement('th');
-        paiementTh.textContent = 'Paiement';
-        row.appendChild(paiementTh);
-
-        const recuTh = document.createElement('th');
-        recuTh.textContent = 'Reçu';
-        row.appendChild(recuTh);
-    });
-
-    clonedTable.querySelectorAll('tbody tr').forEach(row => {
-        const cells = row.querySelectorAll('td');
-
-        if (cells.length <= 1) {
-            return;
-        }
-
-        const paiementTd = document.createElement('td');
-        paiementTd.className = 'manual-payment';
-        paiementTd.innerHTML = '<span class="manual-line"></span>';
-        row.appendChild(paiementTd);
-
-        const recuTd = document.createElement('td');
-        recuTd.className = 'manual-recu';
-        recuTd.innerHTML = '<span class="manual-checkbox"></span>';
-        row.appendChild(recuTd);
-    });
-
-    clonedTable.querySelectorAll('a').forEach(link => {
-        const span = document.createElement('span');
-        span.textContent = link.textContent.replace(/[▲▼]/g, '').trim();
-        link.replaceWith(span);
-    });
-
-    clonedTable.querySelectorAll('button, input, select, form').forEach(el => {
-        el.remove();
-    });
-
-    const tbody = clonedTable.querySelector('tbody');
-
-    if (tbody) {
-        let currentLetter = '';
-
-        Array.from(tbody.querySelectorAll('tr')).forEach(row => {
-            const cells = row.querySelectorAll('td');
-
-            if (cells.length <= 1) {
-                return;
-            }
-
-            const nomCell = cells[2];
-
-            if (!nomCell) {
-                return;
-            }
-
-            const rawName = nomCell.textContent.trim();
-
-            if (rawName === '') {
-                return;
-            }
-
-            let firstLetter = rawName.charAt(0).toUpperCase();
-
-            if (firstLetter.normalize) {
-                firstLetter = firstLetter
-                    .normalize('NFD')
-                    .replace(/[\u0300-\u036f]/g, '');
-            }
-
-            if (!/^[A-Z]$/.test(firstLetter)) {
-                firstLetter = '#';
-            }
-
-            if (firstLetter !== currentLetter) {
-                currentLetter = firstLetter;
-
-                const letterRow = document.createElement('tr');
-                letterRow.className = 'letter-separator-row';
-
-                const letterCell = document.createElement('td');
-                letterCell.colSpan = cells.length;
-                letterCell.textContent = currentLetter;
-
-                letterRow.appendChild(letterCell);
-                tbody.insertBefore(letterRow, row);
-            }
-        });
-    }
-
-    const printWindow = window.open('', '_blank', 'width=1200,height=900');
-
-    if (!printWindow) {
-        alert('La fenêtre d\'impression a été bloquée par le navigateur.');
-        return false;
-    }
-
-    const title = "Liste Greffe - Registr'Arc";
-
-    printWindow.document.open();
-    printWindow.document.write(`
-        <!DOCTYPE html>
-        <html lang="fr">
-        <head>
-            <meta charset="UTF-8">
-            <title>${title}</title>
-            <style>
-                @page {
-                    size: landscape;
-                    margin: 5mm;
-                }
-
-                * {
-                    box-sizing: border-box;
-                }
-
-                body {
-                    margin: 0;
-                    padding: 0;
-                    font-family: Arial, Helvetica, sans-serif;
-                    color: #000;
-                    background: #fff;
-                }
-
-                .print-title {
-                    font-size: 13px;
-                    font-weight: 700;
-                    margin-bottom: 2px;
-                }
-
-                .print-subtitle {
-                    font-size: 8px;
-                    margin-bottom: 5px;
-                    color: #333;
-                }
-
-                table {
-                    width: 100%;
-                    border-collapse: collapse;
-                    table-layout: fixed;
-                    font-size: 7px;
-                }
-
-                thead {
-                    display: table-header-group;
-                }
-
-                th,
-                td {
-                    border: 1px solid #999;
-                    border-bottom: 1.5px solid #555;
-                    padding: 2px 2px;
-                    text-align: left;
-                    vertical-align: top;
-                    line-height: 1.1;
-                    word-break: break-word;
-                    overflow-wrap: anywhere;
-                }
-
-                tbody tr {
-                    border-bottom: 2px solid #333;
-                }
-
-                tbody tr:nth-child(even) {
-                    background: #f7f7f7;
-                }
-
-                th {
-                    background: #e5e5e5;
-                    font-weight: 700;
-                    border-bottom: 2px solid #333;
-                }
-
-                .letter-separator-row td {
-                    background: #111827 !important;
-                    color: #fff;
-                    font-size: 10px;
-                    font-weight: 800;
-                    text-align: left;
-                    padding: 3px 2px;
-                    padding-left: 5px;
-                    border: 1px solid #111827;
-                    letter-spacing: 0.08em;
-                }
-
-                th:nth-child(1),
-                td:nth-child(1) {
-                    width: 3.5%;
-                    text-align: center;
-                    white-space: nowrap;
-                    word-break: normal;
-                    overflow-wrap: normal;
-                    padding-left: 1px;
-                    padding-right: 1px;
-                }
-
-                th:nth-child(2),
-                td:nth-child(2) {
-                    width: 8%;
-                }
-
-                th:nth-child(3),
-                td:nth-child(3) {
-                    width: 10%;
-                }
-
-                th:nth-child(4),
-                td:nth-child(4) {
-                    width: 9%;
-                }
-
-                th:nth-child(5),
-                td:nth-child(5) {
-                    width: 19%;
-                }
-
-                th:nth-child(6),
-                td:nth-child(6) {
-                    width: 7%;
-                }
-
-                th:nth-child(7),
-                td:nth-child(7) {
-                    width: 12%;
-                }
-
-                th:nth-child(8),
-                td:nth-child(8) {
-                    width: 6%;
-                    text-align: right;
-                    white-space: nowrap;
-                }
-
-                th:nth-child(9),
-                td:nth-child(9) {
-                    width: 7%;
-                }
-
-                th:nth-child(10),
-                td:nth-child(10) {
-                    width: 13%;
-                }
-
-                th:nth-child(11),
-                td:nth-child(11) {
-                    width: 5.5%;
-                    text-align: center;
-                }
-
-                .status-paid,
-                .status-unpaid,
-                .target-unassigned {
-                    color: #000;
-                    font-weight: 700;
-                }
-
-                .chip,
-                .chip-engagement,
-                .payment-method-label,
-                .payment-receipt-label {
-                    display: inline;
-                    padding: 0;
-                    background: transparent;
-                    color: #000;
-                    font-size: inherit;
-                    font-weight: inherit;
-                }
-
-                .manual-payment {
-                    background: #fff;
-                }
-
-                .manual-line {
-                    display: block;
-                    height: 10px;
-                    border-bottom: 1px solid #333;
-                }
-
-                .manual-recu {
-                    text-align: center;
-                    background: #fff;
-                }
-
-                .manual-checkbox {
-                    display: inline-block;
-                    width: 10px;
-                    height: 10px;
-                    border: 1.5px solid #000;
-                    vertical-align: middle;
-                }
-
-                .print-footer {
-                    margin-top: 4px;
-                    font-size: 7px;
-                    color: #333;
-                }
-            </style>
-        </head>
-        <body>
-            <div class="print-title">Gestion des engagements - Registr'Arc</div>
-            <div class="print-subtitle">Liste Greffe</div>
-
-            ${clonedTable.outerHTML}
-
-            <div class="print-footer">
-                Document généré depuis Registr'Arc.
-            </div>
-
-            <script>
-                window.onload = function() {
-                    window.focus();
-                    window.print();
-                };
-            <\/script>
-        </body>
-        </html>
-    `);
-
-    printWindow.document.close();
-
+    window.open('accueil.php' + (session !== '' ? '?session=' + encodeURIComponent(session) : ''), '_blank');
     return false;
 }
 
@@ -631,7 +300,67 @@ document.addEventListener('DOMContentLoaded', function() {
     initOperator();
     initLiveFilters();
     initFdm();
+    initHorizontalScrollbars();
 });
+
+// Tableau plus large que la fenêtre : sa barre de défilement horizontale est
+// remplacée par une copie collée en bas de l'écran, visible sans descendre
+// jusqu'au dernier archer. Les deux restent synchronisées. Rappelée après la
+// recherche en direct, qui remplace les tableaux.
+function initHorizontalScrollbars() {
+    document.querySelectorAll('.table-responsive:not(.has-hscroll)').forEach(box => {
+        const bar = document.createElement('div');
+        const inner = document.createElement('div');
+
+        bar.className = 'table-hscroll';
+        bar.setAttribute('aria-hidden', 'true');
+        bar.appendChild(inner);
+        box.after(bar);
+        box.classList.add('has-hscroll');
+
+        // Cadre défilant d'I@nseo (#Content) : sa marge basse est compensée
+        // pour que la barre touche le bas de l'écran
+        for (let el = box.parentElement; el; el = el.parentElement) {
+            const style = getComputedStyle(el);
+
+            if (style.overflowY === 'auto' || style.overflowY === 'scroll') {
+                bar.style.bottom = '-' + (parseFloat(style.paddingBottom) || 0) + 'px';
+                break;
+            }
+        }
+
+        const update = () => {
+            inner.style.width = box.scrollWidth + 'px';
+            bar.hidden = box.scrollWidth <= box.clientWidth + 1;
+            bar.scrollLeft = box.scrollLeft;
+        };
+
+        bar.addEventListener('scroll', () => {
+            if (box.scrollLeft !== bar.scrollLeft) {
+                box.scrollLeft = bar.scrollLeft;
+            }
+        });
+
+        box.addEventListener('scroll', () => {
+            if (bar.scrollLeft !== box.scrollLeft) {
+                bar.scrollLeft = box.scrollLeft;
+            }
+        });
+
+        if (window.ResizeObserver) {
+            const observer = new ResizeObserver(update);
+            observer.observe(box);
+
+            if (box.firstElementChild) {
+                observer.observe(box.firstElementChild);
+            }
+        } else {
+            window.addEventListener('resize', update);
+        }
+
+        update();
+    });
+}
 
 // Feuilles de marque (vue FdM) : cases à cocher et impression de la sélection.
 // Écoute au niveau du document : la liste est remplacée par la recherche en direct.
@@ -735,6 +464,7 @@ function initLiveFilters() {
                     cb.checked = checked.has(cb.value);
                 });
                 updateFdmSelection();
+                initHorizontalScrollbars();
 
                 history.replaceState(null, '', url);
                 updateBulkInvoiceButton();

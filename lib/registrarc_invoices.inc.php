@@ -1,12 +1,17 @@
 <?php
 // ============================================================================
 // RegistrArc - lib/registrarc_invoices.inc.php
-// Factures émises : numérotation continue par année (2026-0001, 2026-0002…),
-// commune à tous les concours, et copie figée de chaque facture pour la
-// réimprimer à l'identique.
+// Factures émises : numérotation propre à chaque concours, qui repart à 001,
+// et copie figée de chaque facture pour la réimprimer à l'identique.
+//
+// Numéro : {code du concours}-{n° d'ordre}-{AAAAMMJJ}-{HHMM}
+//          ex. 26-0042-003-20261213-0745
+// Les factures émises avant ce format gardent leur numéro (2026-0012).
 //
 // Fichier : data/invoices.json
-// { "counters": { "2026": 12 }, "invoices": { "2026-0012": { … } } }
+// { "sequences": { "26-0042": 3 }, "counters": { "2026": 12 },
+//   "invoices": { "26-0042-003-20261213-0745": { … } } }
+// "counters" : ancien compteur par année, gardé pour les anciennes factures.
 // ============================================================================
 
 function registrarc_invoices_file_path() {
@@ -17,39 +22,71 @@ function registrarc_load_invoice_registry() {
     $data = registrarc_load_json_file(registrarc_invoices_file_path());
 
     return [
+        'sequences' => isset($data['sequences']) && is_array($data['sequences']) ? $data['sequences'] : [],
         'counters' => isset($data['counters']) && is_array($data['counters']) ? $data['counters'] : [],
         'invoices' => isset($data['invoices']) && is_array($data['invoices']) ? $data['invoices'] : [],
     ];
+}
+
+// Série d'un concours : son code I@nseo réduit aux caractères sûrs, T{id} à défaut
+function registrarc_invoice_series($TourId) {
+    $code = registrarc_safe_filename_part(registrarc_current_tournament_code());
+
+    return $code !== '' ? $code : 'T' . intval($TourId);
+}
+
+function registrarc_invoice_number($series, $sequence, $timestamp) {
+    return $series . '-' . str_pad((string)intval($sequence), 3, '0', STR_PAD_LEFT) . '-' . date('Ymd-Hi', $timestamp);
+}
+
+// Série et n° d'ordre d'une facture : champs enregistrés, sinon lus dans le numéro.
+// null pour un ancien numéro (2026-0012) ou un numéro illisible.
+function registrarc_invoice_sequence_of($number, array $invoice = []) {
+    if (isset($invoice['series'], $invoice['sequence']) && (string)$invoice['series'] !== '') {
+        return ['series' => (string)$invoice['series'], 'sequence' => intval($invoice['sequence'])];
+    }
+
+    if (preg_match('/^(.+)-(\d{3,})-\d{8}-\d{4}$/', (string)$number, $m)) {
+        return ['series' => $m[1], 'sequence' => intval($m[2])];
+    }
+
+    return null;
 }
 
 // $snapshot : contenu figé (lignes, total, destinataires, concours)
 // Retourne le numéro attribué, ou '' en cas d'échec
 function registrarc_issue_invoice($TourId, array $ids, array $snapshot) {
     $number = '';
-    $year = date('Y');
+    $series = registrarc_invoice_series($TourId);
+    $now = time();
 
-    $saved = registrarc_update_json_file(registrarc_invoices_file_path(), function (array &$registry) use ($TourId, $ids, $snapshot, $year, &$number) {
-        if (!isset($registry['counters']) || !is_array($registry['counters'])) {
-            $registry['counters'] = [];
+    $saved = registrarc_update_json_file(registrarc_invoices_file_path(), function (array &$registry) use ($TourId, $ids, $snapshot, $series, $now, &$number) {
+        foreach (['sequences', 'invoices'] as $key) {
+            if (!isset($registry[$key]) || !is_array($registry[$key])) {
+                $registry[$key] = [];
+            }
         }
 
-        if (!isset($registry['invoices']) || !is_array($registry['invoices'])) {
-            $registry['invoices'] = [];
-        }
+        $next = isset($registry['sequences'][$series]) ? intval($registry['sequences'][$series]) : 0;
 
-        $next = (isset($registry['counters'][$year]) ? intval($registry['counters'][$year]) : 0) + 1;
-        $number = $year . '-' . str_pad((string)$next, 4, '0', STR_PAD_LEFT);
-        $registry['counters'][$year] = $next;
+        do {
+            $next++;
+            $number = registrarc_invoice_number($series, $next, $now);
+        } while (isset($registry['invoices'][$number]));
+
+        $registry['sequences'][$series] = $next;
 
         $ids = array_values(array_unique(array_map('intval', $ids)));
         sort($ids);
 
         $registry['invoices'][$number] = [
             'number' => $number,
+            'series' => $series,
+            'sequence' => $next,
             'tour_id' => intval($TourId),
             'tour_code' => registrarc_current_tournament_code(),
             'engagement_ids' => $ids,
-            'issued_at' => date('Y-m-d H:i:s'),
+            'issued_at' => date('Y-m-d H:i:s', $now),
             'operator' => registrarc_operator_name(),
             'snapshot' => $snapshot,
         ];
@@ -74,7 +111,16 @@ function registrarc_invoices_for_tour($TourId) {
         }
     }
 
-    krsort($out);
+    uksort($out, function ($a, $b) use ($out) {
+        $da = isset($out[$a]['issued_at']) ? (string)$out[$a]['issued_at'] : '';
+        $db = isset($out[$b]['issued_at']) ? (string)$out[$b]['issued_at'] : '';
+        $sa = registrarc_invoice_sequence_of($a, $out[$a]);
+        $sb = registrarc_invoice_sequence_of($b, $out[$b]);
+
+        return strcmp($db, $da)
+            ?: (($sb ? $sb['sequence'] : 0) <=> ($sa ? $sa['sequence'] : 0))
+            ?: strnatcmp((string)$b, (string)$a);
+    });
 
     return $out;
 }
