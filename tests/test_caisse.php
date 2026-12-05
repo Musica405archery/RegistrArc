@@ -95,6 +95,28 @@ test('opérations refusées : rien à annuler ou à rembourser, engagement incon
     assert_same([], registrarc_load_journal(1));
 });
 
+test('remboursement : seulement un paiement supérieur à 0 €, hors mode Gratuit', function () {
+    assert_same(true, registrarc_payment_refundable(10, 'ESP'));
+    assert_same(true, registrarc_payment_refundable(0.5, 'CB'));
+    assert_same(false, registrarc_payment_refundable(0, 'ESP'), '0 € : rien à rembourser');
+    assert_same(false, registrarc_payment_refundable(10, 'GRA'), 'mode Gratuit');
+
+    test_settings(['tarifs' => ['clubs_autres' => ['jeunes' => [1 => 8], 'adultes' => [1 => 10]], 'organizer' => ['jeunes' => [1 => 0], 'adultes' => [1 => 0]]]]);
+    $free =test_add_entry('A1', 'CLS1H', '1099000');
+    $zero = test_add_entry('B1', 'CLS1H', '1034000');
+    $paid = test_add_entry('C1', 'CLS1H', '1099000');
+    registrarc_record_payments(1, [$free], 'GRA', false, 'liste');
+    registrarc_record_payments(1, [$zero, $paid], 'ESP', false, 'liste');
+
+    $r = registrarc_refund_payments(1, [$free, $zero, $paid], 'ESP', 'liste', 'Désistement');
+    assert_same([$paid], $r['done']);
+    assert_same('rien à rembourser (gratuit ou 0 €)', $r['skipped'][$free]);
+    assert_same('rien à rembourser (gratuit ou 0 €)', $r['skipped'][$zero], 'club organisateur payé 0 €');
+
+    $e = registrarc_load_engagements(1, true);
+    assert_same(['paid', 'paid', 'refunded'], [$e[$free]['state'], $e[$zero]['state'], $e[$paid]['state']]);
+});
+
 test('remise de chèques : chèque déposé verrouillé sauf remboursement', function () {
     $chq = test_add_entry('A1', 'CLS1H', '1099000');
     $esp = test_add_entry('B1', 'CLS1H', '1099000');

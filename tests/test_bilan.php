@@ -82,3 +82,47 @@ test('bilan : engagement supprimé d\'I@nseo, absent, remboursement annulé', fu
     assert_amount(-10, $r['journal']['ESP']['refund']);
     assert_amount(20, $r['journal_net']);
 });
+
+test('facture : numéro avec le code du concours, repart à 001 pour chaque concours, horodaté', function () {
+    $a = test_add_entry('A1', 'CLS1H', '1099000');
+    $b = test_add_entry('B1', 'CLS1H', '1099000');
+    $snap = ['rows' => [['nom' => 'NOM1', 'prenom' => 'Prénom1']], 'total' => 10];
+
+    $_SESSION['TourCode'] = '26-0042';
+    $n1 = registrarc_issue_invoice(1, [$a], $snap);
+    $n2 = registrarc_issue_invoice(1, [$b], $snap);
+
+    assert_true((bool)preg_match('/^26-0042-001-\d{8}-\d{4}$/', $n1), 'numéro : ' . $n1);
+    assert_true((bool)preg_match('/^26-0042-002-\d{8}-\d{4}$/', $n2), 'numéro : ' . $n2);
+    assert_same(substr($n1, -13), date('Ymd-Hi', strtotime(registrarc_find_invoice($n1)['issued_at'])), 'horodatage = date d\'émission');
+    assert_same([$n2, $n1], array_keys(registrarc_invoices_for_tour(1)), 'plus récente en premier');
+
+    // Autre concours : la numérotation repart à 001
+    $_SESSION['TourCode'] = 'Salle Ville 2026';
+    $n3 = registrarc_issue_invoice(2, [$a], $snap);
+    assert_true((bool)preg_match('/^Salle_Ville_2026-001-\d{8}-\d{4}$/', $n3), 'numéro : ' . $n3);
+
+    // Sans code de concours : T{id}
+    unset($_SESSION['TourCode']);
+    assert_true(strpos(registrarc_issue_invoice(3, [$a], $snap), 'T3-001-') === 0);
+});
+
+test('facture : la restauration reprend le compteur du concours et les anciens numéros', function () {
+    $a = test_add_entry('A1', 'CLS1H', '1099000');
+    $b = test_add_entry('B1', 'CLS1H', '1099000');
+    $snap = ['rows' => [['nom' => 'NOM1', 'prenom' => 'Prénom1']], 'total' => 10];
+
+    $_SESSION['TourCode'] = '26-0042';
+    $n1 = registrarc_issue_invoice(1, [$a], $snap);
+    $n2 = registrarc_issue_invoice(1, [$b], $snap);
+    $backup = registrarc_build_backup(1);
+    $backup['invoices']['2025-0007'] = ['number' => '2025-0007', 'tour_id' => 1, 'engagement_ids' => [], 'issued_at' => '2025-03-01 10:00:00', 'snapshot' => $snap];
+
+    // Autre poste : registre vide, puis restauration
+    unlink(registrarc_invoices_file_path());
+    registrarc_restore_backup(1, $backup);
+
+    assert_true(registrarc_find_invoice($n2) !== null && registrarc_find_invoice('2025-0007') !== null);
+    $n3 = registrarc_issue_invoice(1, [$a, $b], $snap);
+    assert_true(strpos($n3, '26-0042-003-') === 0, 'suite après la restauration : ' . $n3);
+});

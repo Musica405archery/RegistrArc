@@ -211,6 +211,70 @@ body {
     min-width: 150px;
 }
 
+/* Filtre Club : numéro de structure en petit, italique gris. Liste
+   personnalisable (appearance: base-select, Chrome et Edge 135 et plus) ;
+   les autres navigateurs affichent le nom et le numéro en texte simple */
+.club-code {
+    margin-left: 4px;
+    color: var(--muted);
+    font-size: 0.72em;
+    font-style: italic;
+}
+
+@supports (appearance: base-select) {
+    #club_filter,
+    #club_filter::picker(select) {
+        appearance: base-select;
+    }
+
+    #club_filter {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    #club_filter > button {
+        all: unset;
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    /* Flèche comme celle des autres listes */
+    #club_filter::picker-icon {
+        content: '';
+        width: 6px;
+        height: 6px;
+        margin-right: 2px;
+        border-right: 1.5px solid currentColor;
+        border-bottom: 1.5px solid currentColor;
+        transform: translateY(-2px) rotate(45deg);
+    }
+
+    #club_filter:open::picker-icon {
+        transform: translateY(2px) rotate(225deg);
+    }
+
+    #club_filter::picker(select) {
+        max-height: 60vh;
+        padding: 4px 0;
+        border: 1px solid var(--line-strong);
+        border-radius: var(--radius);
+        background: var(--surface);
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
+    }
+
+    #club_filter option {
+        padding: 4px 10px;
+    }
+
+    #club_filter option::checkmark {
+        display: none;
+    }
+}
+
 .filter-actions {
     display: flex;
     flex-wrap: wrap;
@@ -397,8 +461,42 @@ button.checkin-btn:disabled { opacity: .5; cursor: wait; }
     box-shadow: 0 1px 2px rgba(20, 51, 107, 0.12);
 }
 
+/* Les trois vues (Par engagement, Par archer, FdM) : seul le tableau défile
+   en largeur quand la fenêtre est trop étroite ; la page ne s'élargit pas et
+   les boutons restent à l'écran. Pas de défilement vertical propre au
+   tableau : c'est la page qui défile */
 .table-responsive {
     overflow-x: auto;
+}
+
+/* Copie de la barre horizontale (assets/js/index.js), collée en bas de
+   l'écran tant que le tableau est affiché ; la barre d'origine, tout en bas
+   du tableau, est masquée */
+.table-responsive.has-hscroll {
+    scrollbar-width: none;
+}
+
+.table-responsive.has-hscroll::-webkit-scrollbar {
+    display: none;
+}
+
+.table-hscroll {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    overflow-x: auto;
+    overflow-y: hidden;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.table-hscroll > div {
+    height: 1px;
+}
+
+.table-hscroll[hidden] {
+    display: none;
 }
 
 .table-wrapper table {
@@ -409,6 +507,7 @@ button.checkin-btn:disabled { opacity: .5; cursor: wait; }
 .table-wrapper th {
     position: sticky;
     top: 0;
+    z-index: 1;
     background: #f6f8fb;
     text-align: left;
     font-size: 12px;
@@ -456,13 +555,78 @@ button.checkin-btn:disabled { opacity: .5; cursor: wait; }
     min-width: 290px;
 }
 
+/* Liste par engagement, avec la colonne Tarif (10e) : Montant 11e, Statut 12e,
+   Paiement / Actions 13e. Le Tarif peut passer à la ligne, le Statut reste étroit.
+   Catégorie (7e) : le code seul (le prix spécial est dans la colonne Tarif), colonne étroite */
+.table-wrapper .engagement-view td:nth-child(7) {
+    min-width: 0;
+    white-space: nowrap;
+}
+
+.table-wrapper .engagement-view td:nth-child(10) {
+    white-space: normal;
+}
+
+.table-wrapper .engagement-view td:nth-child(12) {
+    min-width: 0;
+    white-space: nowrap;
+}
+
+.table-wrapper .engagement-view td:nth-child(13) {
+    min-width: 290px;
+}
+
 .table-wrapper tbody tr:hover td {
     background: #fafbfd;
 }
 
 .table-wrapper tfoot td {
+    border-top: 1px solid var(--line-strong);
     border-bottom: none;
     background: #f6f8fb;
+}
+
+/* Écran moyen (portable, tablette) : marges et cellules plus serrées */
+@media (max-width: 1100px) {
+    .registrarc-container {
+        padding: 0 10px 24px;
+    }
+
+    .registrarc-header {
+        margin: 0 -10px 12px;
+        padding: 12px 10px;
+    }
+
+    .card {
+        padding: 12px;
+    }
+
+    .table-wrapper th {
+        padding: 8px;
+    }
+
+    .table-wrapper td {
+        padding: 6px 8px;
+        font-size: 13px;
+    }
+
+    .table-wrapper td:nth-child(6),
+    .table-wrapper .engagement-view td:nth-child(6) {
+        min-width: 140px;
+    }
+}
+
+/* Petit écran (téléphone) : filtres sur toute la largeur, deux par ligne */
+@media (max-width: 700px) {
+    .filters-row .filter-group {
+        flex: 1 1 140px;
+    }
+
+    .filter-group select,
+    .filter-group input[type="text"] {
+        width: 100%;
+        min-width: 0;
+    }
 }
 
 .col-check {
@@ -491,6 +655,20 @@ button.checkin-btn:disabled { opacity: .5; cursor: wait; }
     white-space: normal;
     border-radius: 8px;
     margin-top: 3px;
+}
+
+/* Colonne Tarif de la liste : étroite, texte petit */
+.col-tarif {
+    max-width: 130px;
+    font-size: 12px;
+}
+
+.col-tarif .chip-rule {
+    margin-top: 0;
+}
+
+.tarif-standard {
+    color: var(--muted);
 }
 
 .row-extra {
