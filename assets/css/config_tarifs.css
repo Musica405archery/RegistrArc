@@ -312,6 +312,31 @@ body {
 .greffe-option input { margin-top: 3px; }
 .greffe-option-help { color: var(--muted); font-size: 13px; line-height: 1.45; }
 
+/* Structure qui émet les factures : deux colonnes, une seule sur petit écran */
+.structure-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 16px;
+}
+
+.structure-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    min-width: 0;
+}
+
+.structure-field.is-wide { grid-column: 1 / -1; }
+.structure-field small { font-weight: 400; color: var(--muted); }
+.structure-field em { font-style: normal; font-weight: 400; color: var(--muted); }
+.registrarc-container .structure-field textarea { min-height: 58px; }
+
+@media (max-width: 640px) {
+    .structure-grid { grid-template-columns: 1fr; }
+}
+
 /* Tarif dégressif par départ */
 .tarif-scroll { overflow-x: auto; }
 .tarif-table th[hidden], .tarif-table td[hidden] { display: none; }

@@ -213,6 +213,9 @@ function registrarc_default_settings($TourId) {
         'rules' => [],
         'options' => registrarc_default_pricing_options(),
         'greffe' => registrarc_default_greffe_options(),
+        // Structure qui émet les factures : null tant qu'elle n'est pas enregistrée
+        // pour ce concours (registrarc_load_structure() propose alors une valeur)
+        'structure' => null,
     ];
 }
 
@@ -321,6 +324,7 @@ function registrarc_config_normalize_settings($TourId, $settings, array $allowed
     $out['rules'] = registrarc_normalize_rules(isset($settings['rules']) ? $settings['rules'] : [], $allowedRuleScopes);
     $out['options'] = registrarc_normalize_pricing_options(isset($settings['options']) ? $settings['options'] : null);
     $out['greffe'] = registrarc_normalize_greffe_options(isset($settings['greffe']) ? $settings['greffe'] : null);
+    $out['structure'] = isset($settings['structure']) && is_array($settings['structure']) ? registrarc_normalize_structure($settings['structure']) : null;
 
     return $out;
 }
@@ -662,6 +666,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'greffe' => [
                     'checkin_on_payment' => !empty($_POST['checkin_on_payment']),
                 ],
+                'structure' => [
+                    'name' => isset($_POST['structure_name']) ? $_POST['structure_name'] : '',
+                    'address' => isset($_POST['structure_address']) ? $_POST['structure_address'] : '',
+                    'phone' => isset($_POST['structure_phone']) ? $_POST['structure_phone'] : '',
+                    'email' => isset($_POST['structure_email']) ? $_POST['structure_email'] : '',
+                    'contact' => isset($_POST['structure_contact']) ? $_POST['structure_contact'] : '',
+                    'contact_phone' => isset($_POST['structure_contact_phone']) ? $_POST['structure_contact_phone'] : '',
+                ],
             ];
 
             $settings = registrarc_config_normalize_settings($TourId, $settings, $allowedRuleScopes);
@@ -687,6 +699,8 @@ $currentModes = $currentSettings['payment_modes'];
 $currentRules = $currentSettings['rules'];
 $currentOptions = registrarc_normalize_pricing_options(isset($currentSettings['options']) ? $currentSettings['options'] : null);
 $currentGreffe = registrarc_normalize_greffe_options(isset($currentSettings['greffe']) ? $currentSettings['greffe'] : null);
+// Enregistrée pour ce concours, sinon proposée (dernier concours de ce poste, ou organisateur I@nseo)
+$currentStructure = registrarc_load_structure($TourId);
 
 // Fichier d'un autre concours en attente de confirmation (partie 4)
 $exchangePending = $canWrite ? registrarc_exchange_pending($TourId) : null;
@@ -1052,8 +1066,8 @@ include('Common/Templates/head.php');
         <div class="settings-banner" id="paiements" role="button" tabindex="0" aria-expanded="true" title="Replier / déplier cette partie">
             <span class="settings-banner-num">3</span>
             <div>
-                <div class="settings-banner-title">Paiements</div>
-                <div class="settings-banner-sub">Les moyens de paiement acceptés et ce que fait la validation d'un paiement</div>
+                <div class="settings-banner-title">Paiements et factures</div>
+                <div class="settings-banner-sub">Les moyens de paiement acceptés, ce que fait la validation d'un paiement et la structure qui émet les factures</div>
             </div>
             <span class="settings-banner-chevron" aria-hidden="true"></span>
         </div>
@@ -1152,6 +1166,42 @@ include('Common/Templates/head.php');
                     Un paiement importé (HelloAsso, autre poste) ne pointe personne : l'archer n'est pas forcément venu. Supprimer le paiement retire aussi le pointage.</span>
                 </span>
             </label>
+        </div>
+
+        <?php // Structure qui émet les factures : registrarc_load_structure(), reprise par invoice.php ?>
+        <div class="card" id="structure">
+            <div class="card-title">Structure qui émet les factures</div>
+            <div class="card-help">
+                Reprise en haut de chaque facture, avant le concours et le client. Ce qui reste vide n'apparaît pas.
+            </div>
+
+            <div class="structure-grid">
+                <label class="structure-field is-wide">
+                    <span>Nom de la structure</span>
+                    <input type="text" name="structure_name" maxlength="120" value="<?php echo htmlspecialchars($currentStructure['name']); ?>" placeholder="Arc Club…">
+                    <small>Pré-rempli avec celui du dernier concours, ou l'organisateur saisi dans I@nseo ; modifiable. Vide : l'organisateur d'I@nseo.</small>
+                </label>
+                <label class="structure-field is-wide">
+                    <span>Adresse</span>
+                    <textarea name="structure_address" rows="2" maxlength="300" placeholder="Rue&#10;Code postal Ville"><?php echo htmlspecialchars($currentStructure['address']); ?></textarea>
+                </label>
+                <label class="structure-field">
+                    <span>Téléphone</span>
+                    <input type="text" inputmode="tel" name="structure_phone" maxlength="40" value="<?php echo htmlspecialchars($currentStructure['phone']); ?>">
+                </label>
+                <label class="structure-field">
+                    <span>Email</span>
+                    <input type="text" inputmode="email" name="structure_email" maxlength="120" value="<?php echo htmlspecialchars($currentStructure['email']); ?>">
+                </label>
+                <label class="structure-field">
+                    <span>Contact (nom, fonction)</span>
+                    <input type="text" name="structure_contact" maxlength="120" value="<?php echo htmlspecialchars($currentStructure['contact']); ?>" placeholder="Nom, trésorier">
+                </label>
+                <label class="structure-field">
+                    <span>Téléphone du contact <em>(si différent)</em></span>
+                    <input type="text" inputmode="tel" name="structure_contact_phone" maxlength="40" value="<?php echo htmlspecialchars($currentStructure['contact_phone']); ?>">
+                </label>
+            </div>
         </div>
 
         </div>
