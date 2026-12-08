@@ -134,8 +134,9 @@ function StrSafe_DB($value) {
     return "'" . addslashes((string)$value) . "'";
 }
 
+// Paramètres de modules d'I@nseo : $GLOBALS['test_module_params'][module][nom], sinon la valeur par défaut
 function getModuleParameter($module, $name, $default = '') {
-    return $default;
+    return isset($GLOBALS['test_module_params'][$module][$name]) ? $GLOBALS['test_module_params'][$module][$name] : $default;
 }
 
 function hasACL($feature, $level) {
@@ -162,6 +163,7 @@ function test_reset() {
     }
 
     $GLOBALS['test_db'] = ['tournament' => null, 'entries' => [], 'targetfaces' => [], 'defaultfaces' => [], 'sessions' => []];
+    $GLOBALS['test_module_params'] = [];
     $_POST = ['operator' => 'Testeur'];
     $_SESSION = [];
     test_set_tournament('1034000');

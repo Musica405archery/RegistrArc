@@ -9,6 +9,8 @@
 //   pour les données, ScorePDF::DrawScoreNew() pour le dessin), une page par
 //   archer dans un seul PDF, placées comme le fait CreateSessionScorecard().
 // Lecture seule : rien n'est écrit dans I@nseo.
+// Module SupervisionCibles installé et concours en ISK-NG Lite : renvoi vers
+// son impression (print.php?id= ou ?ids=), qui fait sa propre feuille.
 //
 // fdm.php?ids=12,15,40 : numéros d'engagement (EnId), dans l'ordre d'impression
 // ============================================================================
@@ -48,6 +50,16 @@ $ids = array_slice($ids, 0, 300);
 
 if (empty($ids)) {
     $message("Aucune feuille de marque à imprimer : choisissez des archers placés sur un départ.");
+}
+
+// Module SupervisionCibles installé et concours en ISK-NG Lite : sa feuille de marque
+// (feuille d'I@nseo, courbe des points, récap du tir), dans le même ordre ; sinon,
+// sans message, celle d'I@nseo ci-dessous (registrarc_sc_scorecards_url())
+$scUrl = registrarc_sc_scorecards_url($TourId, $ids);
+
+if ($scUrl !== '') {
+    header('Location: ' . $scUrl);
+    exit();
 }
 
 // Toutes les distances du concours sur la même feuille
