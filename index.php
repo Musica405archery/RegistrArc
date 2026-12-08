@@ -223,17 +223,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $reportPayment(registrarc_refund_payments($TourId, [$engagementId], $method, 'liste', $reason), 'Remboursement enregistré.');
                 }
             } elseif ($action === 'change_mode') {
-                // Gratuit saisi par erreur : nouveau mode (l'archer a payé) ou non payé (il paiera plus tard)
+                // Paiement gratuit (Gratuit ou 0 €) saisi par erreur : nouveau mode (l'archer a
+                // payé) ou non payé (il paiera plus tard)
                 $before = registrarc_load_engagements($TourId);
                 $archer = isset($before[$engagementId]) ? trim($before[$engagementId]['nom'] . ' ' . $before[$engagementId]['prenom']) : '';
+                $prevCode = isset($before[$engagementId]) ? $before[$engagementId]['payment_method'] : '';
+                $from = registrarc_is_free_method($prevCode) ? 'Gratuit'
+                    : (isset($paymentModes[$prevCode]) ? $paymentModes[$prevCode] : $prevCode) . ' à 0 €';
                 $unpaid = isset($_POST['change_choice']) && $_POST['change_choice'] === 'unpaid';
                 $method = $unpaid ? '' : registrarc_clean_payment_method(isset($_POST['change_method']) ? $_POST['change_method'] : '', $paymentModes);
+                $amount = isset($before[$engagementId]) ? $before[$engagementId]['amount_due'] : 0;
 
                 if ($unpaid) {
-                    $okMessage = 'Paiement Gratuit retiré pour ' . $archer . ' : de nouveau à payer, plus pointé au greffe.';
+                    $okMessage = 'Paiement ' . $from . ' retiré pour ' . $archer . ' : '
+                        . (registrarc_nothing_due($amount) ? 'de nouveau à valider (rien à payer)' : 'de nouveau à payer') . ', plus pointé au greffe.';
                 } else {
-                    $amount = isset($before[$engagementId]) ? $before[$engagementId]['amount_due'] : 0;
-                    $okMessage = 'Mode de paiement changé pour ' . $archer . ' : Gratuit → '
+                    $okMessage = 'Mode de paiement changé pour ' . $archer . ' : ' . $from . ' → '
                         . (isset($paymentModes[$method]) ? $paymentModes[$method] : $method) . ', '
                         . registrarc_format_montant($amount) . ' € encaissés.';
                 }
@@ -317,6 +322,8 @@ foreach (registrarc_load_engagements($TourId) as $engagement) {
         'numero_engagement'    => $engagement['numero'],
         'montant_base'         => $engagement['amount_due'],
         'montant'              => $engagement['amount'],
+        // Montant encaissé (caisse) : décide Rembourser, Annuler et Changer le mode
+        'paid_amount'          => $engagement['is_paid'] ? registrarc_paid_amount($engagement) : 0.0,
         'tarif_rule_label'     => registrarc_engagement_special_label($engagement),
         'state'                => $engagement['state'],
         'is_free'              => registrarc_nothing_due($engagement['amount_due']),
@@ -1102,7 +1109,7 @@ $categoryHtml = function (array $e) {
                                     value="<?php echo intval($e['engagement_id']); ?>"
                                     class="engagement-checkbox"
                                     form="bulkForm"
-                                    data-refund="<?php echo ($state === 'paid' && registrarc_payment_refundable($e['montant'], $e['payment_method'])) ? htmlspecialchars((string)round((float)$e['montant'], 2)) : ''; ?>"
+                                    data-refund="<?php echo ($state === 'paid' && registrarc_payment_refundable($e['paid_amount'], $e['payment_method'])) ? htmlspecialchars((string)round((float)$e['paid_amount'], 2)) : ''; ?>"
                                     onchange="updateBulkInvoiceButton();"
                                 >
                             </td>
@@ -1165,13 +1172,16 @@ $categoryHtml = function (array $e) {
                                 // Payé en mode Gratuit ou à 0 € : rien à rembourser ni à annuler, le menu
                                 // ne propose que Facture et Note (sauf engagement supprimé d'I@nseo, qu'on
                                 // retire de la liste en supprimant son paiement)
-                                $isFreePayment = $isPaid && !registrarc_payment_refundable($e['montant'], $e['payment_method']);
+                                // (montant encaissé, celui que la caisse rembourserait ou annulerait)
+                                $isFreePayment = $isPaid && !registrarc_payment_refundable($e['paid_amount'], $e['payment_method']);
                                 $canRefund = $canWrite && $isPaid && !$isFreePayment;
                                 // Annuler (payé) ou Supprimer le paiement (remboursé, ou engagement supprimé d'I@nseo)
                                 $hasCancel = $canWrite && ($isRefunded || ($isPaid && (!$isFreePayment || $e['removed'])));
                                 $cancelLabel = ($isRefunded || $e['removed']) ? 'Supprimer le paiement' : 'Annuler le paiement';
-                                // Gratuit saisi par erreur : changer de mode, ou repasser en non payé
-                                $canChangeMode = $canWrite && $isPaid && registrarc_is_free_method($e['payment_method']);
+                                // Paiement gratuit (Gratuit ou 0 €) saisi par erreur : changer de mode,
+                                // ou repasser en non payé
+                                $canChangeMode = $canWrite && $isFreePayment;
+                                $changeFrom = registrarc_is_free_method($e['payment_method']) ? 'Gratuit' : $methodLabel . ' à 0 €';
 
                                 if ($isRefunded) {
                                     $cancelConfirm = 'Supprimer le paiement et le remboursement de ' . $archerLabel . ' ?';
@@ -1248,14 +1258,14 @@ $categoryHtml = function (array $e) {
                                             <?php endif; ?>
 
                                             <?php if ($canChangeMode): ?>
-                                                <button type="button" role="menuitem" class="row-menu-item icon-swap" data-id="<?php echo $engagementId; ?>" data-archer="<?php echo htmlspecialchars($archerLabel); ?>" data-where="<?php echo htmlspecialchars('Départ ' . $e['session'] . (!empty($e['target_is_unassigned']) ? ' · sans cible' : ' · cible ' . $e['target_label'])); ?>" data-amount="<?php echo htmlspecialchars(registrarc_format_montant($e['montant_base'])); ?>" onclick="closeRowMenus(); openChangeModeDialog(this);">
+                                                <button type="button" role="menuitem" class="row-menu-item icon-swap" data-id="<?php echo $engagementId; ?>" data-archer="<?php echo htmlspecialchars($archerLabel); ?>" data-where="<?php echo htmlspecialchars('Départ ' . $e['session'] . (!empty($e['target_is_unassigned']) ? ' · sans cible' : ' · cible ' . $e['target_label'])); ?>" data-amount="<?php echo htmlspecialchars(registrarc_format_montant($e['montant_base'])); ?>" data-method="<?php echo htmlspecialchars($e['payment_method']); ?>" data-from="<?php echo htmlspecialchars($changeFrom); ?>" onclick="closeRowMenus(); openChangeModeDialog(this);">
                                                     Changer le mode de paiement…
                                                 </button>
                                             <?php endif; ?>
 
                                             <?php // Rembourser : seulement un paiement supérieur à 0 €, hors mode Gratuit ?>
                                             <?php if ($canRefund): ?>
-                                                <button type="button" role="menuitem" class="row-menu-item icon-refund" data-id="<?php echo $engagementId; ?>" data-archer="<?php echo htmlspecialchars($archerLabel); ?>" data-amount="<?php echo htmlspecialchars(registrarc_format_montant($e['montant'])); ?>" onclick="closeRowMenus(); openRefundDialog(this);">
+                                                <button type="button" role="menuitem" class="row-menu-item icon-refund" data-id="<?php echo $engagementId; ?>" data-archer="<?php echo htmlspecialchars($archerLabel); ?>" data-amount="<?php echo htmlspecialchars(registrarc_format_montant($e['paid_amount'])); ?>" onclick="closeRowMenus(); openRefundDialog(this);">
                                                     Rembourser…
                                                 </button>
                                             <?php endif; ?>
@@ -1381,7 +1391,7 @@ $categoryHtml = function (array $e) {
     </form>
 </dialog>
 
-<?php // Gratuit saisi par erreur : voir openChangeModeDialog() et registrarc_change_free_payment() ?>
+<?php // Paiement gratuit (Gratuit ou 0 €) saisi par erreur : voir openChangeModeDialog() et registrarc_change_free_payment() ?>
 <dialog class="rg-dialog" id="changeModeDialog">
     <form method="POST">
         <?php echo registrarc_form_fields($TourId); ?>
@@ -1389,13 +1399,13 @@ $categoryHtml = function (array $e) {
         <input type="hidden" name="engagement_id" id="changeModeId" value="">
         <h3>Changer le mode de paiement</h3>
         <p class="dialog-sub" id="changeModeArcher"></p>
-        <p class="dialog-sub">Validé en <strong>Gratuit</strong> (0 €). Tarif de l'archer : <strong id="changeModeTarif"></strong>.</p>
+        <p class="dialog-sub">Validé en <strong id="changeModeFrom">Gratuit</strong>. Tarif de l'archer : <strong id="changeModeTarif"></strong>.</p>
         <label class="mode-choice is-on">
             <input type="radio" name="change_choice" value="paid" checked onchange="syncChangeModeDialog();">
             <span class="mode-choice-body">
                 L'archer a payé : nouveau mode
                 <select name="change_method" id="changeModeMethod" aria-label="Nouveau mode de paiement">
-                    <?php // Le but est de quitter le mode Gratuit : il n'est pas proposé ?>
+                    <?php // Pas de mode Gratuit : la correction en sort. Le mode d'un paiement à 0 € reste proposé (tarif réencaissé) ?>
                     <?php foreach ($paymentModes as $code => $label): ?>
                         <?php if (!registrarc_is_free_method($code)): ?>
                             <option value="<?php echo htmlspecialchars($code); ?>"><?php echo htmlspecialchars($label); ?></option>

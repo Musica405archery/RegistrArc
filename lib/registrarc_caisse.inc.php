@@ -179,8 +179,8 @@ function registrarc_apply_payment_changes($TourId, array $changes, $source) {
                 // Un paiement gratuit (mode Gratuit ou 0 €) ne se supprime pas au comptoir, à
                 // l'unité comme en masse ; sauf un engagement supprimé d'I@nseo, un import,
                 // qui reprend l'état de l'autre poste, et un Gratuit saisi par erreur
-                // (registrarc_change_free_payment(), 'free_fix')
-                $freeFix = !empty($change['free_fix']) && registrarc_is_free_method($prevMethod);
+                // ou à 0 € (registrarc_change_free_payment(), 'free_fix')
+                $freeFix = !empty($change['free_fix']);
 
                 if ($prevStatus === 'PAYE' && $source !== 'import' && empty($e['removed']) && !$freeFix
                     && !registrarc_payment_refundable($prevAmount, $prevMethod)) {
@@ -369,6 +369,19 @@ function registrarc_payment_refundable($amount, $method) {
     return round((float)$amount, 2) > 0 && !registrarc_is_free_method($method);
 }
 
+// Montant réellement encaissé pour un engagement payé (celui de la caisse), qui peut
+// différer du tarif du moment si le tarif a changé depuis ; même règle que
+// registrarc_apply_payment_changes() pour un paiement sans montant enregistré
+function registrarc_paid_amount(array $e) {
+    $payment = isset($e['payment']) && is_array($e['payment']) ? $e['payment'] : [];
+
+    if (isset($payment['amount'])) {
+        return (float)$payment['amount'];
+    }
+
+    return registrarc_is_free_method(isset($e['payment_method']) ? $e['payment_method'] : '') ? 0.0 : (float)$e['amount_due'];
+}
+
 // $reason : motif du remboursement, obligatoire (sans motif, rien n'est remboursé)
 // Un engagement gratuit ou payé 0 € n'est pas remboursé (voir registrarc_payment_refundable())
 function registrarc_refund_payments($TourId, array $ids, $refundMethod, $source, $reason = '') {
@@ -381,13 +394,15 @@ function registrarc_refund_payments($TourId, array $ids, $refundMethod, $source,
     return registrarc_apply_payment_changes($TourId, $changes, $source);
 }
 
-// Gratuit saisi par erreur (liste, Actions, « Changer le mode de paiement… ») :
-// seulement pour un engagement payé en mode Gratuit.
-// $method : nouveau mode (pas Gratuit) : l'archer a payé, son tarif est encaissé
-// (la caisse note Gratuit annulé puis le nouveau mode ; pointage et demande de
-// reçu gardés). '' : il n'a pas encore payé, l'engagement redevient non payé,
-// comme « Annuler le paiement » (pointage au greffe retiré) : c'est le seul cas où
-// un paiement Gratuit s'annule.
+// Paiement gratuit saisi par erreur (liste, Actions, « Changer le mode de paiement… ») :
+// seulement pour un engagement payé en mode Gratuit ou à 0 € (tarif du club
+// organisateur, par exemple), celui qu'« Annuler le paiement » refuse.
+// $method : nouveau mode (pas Gratuit) : l'archer a payé, son tarif du moment est
+// encaissé (la caisse note l'ancien paiement annulé puis le nouveau ; pointage et
+// demande de reçu gardés). Le même mode qu'un paiement à 0 € réencaisse le tarif,
+// s'il y a quelque chose à payer. '' : il n'a pas encore payé, l'engagement redevient
+// non payé, comme « Annuler le paiement » (pointage au greffe retiré) : c'est le
+// seul cas où un paiement gratuit s'annule.
 // Retourne ['ok', 'done' => [ids], 'skipped' => [id => raison]]
 function registrarc_change_free_payment($TourId, $id, $method, $source) {
     $id = intval($id);
@@ -399,13 +414,16 @@ function registrarc_change_free_payment($TourId, $id, $method, $source) {
     }
 
     $e = $engagements[$id];
+    $prevMethod = registrarc_normalize_payment_code($e['payment_method']);
 
-    if ($e['state'] !== 'paid' || !registrarc_is_free_method($e['payment_method'])) {
-        return ['ok' => true, 'done' => [], 'skipped' => [$id => "pas un paiement en mode Gratuit"]];
+    if ($e['state'] !== 'paid' || registrarc_payment_refundable(registrarc_paid_amount($e), $prevMethod)) {
+        return ['ok' => true, 'done' => [], 'skipped' => [$id => "pas un paiement gratuit (mode Gratuit ou 0 €)"]];
     }
 
+    $label = registrarc_is_free_method($prevMethod) ? 'Gratuit saisi par erreur' : 'Paiement à 0 € saisi par erreur';
+
     if ($method === '') {
-        $result = registrarc_apply_payment_changes($TourId, [['id' => $id, 'action' => 'cancel', 'free_fix' => true, 'label' => 'Gratuit saisi par erreur']], $source);
+        $result = registrarc_apply_payment_changes($TourId, [['id' => $id, 'action' => 'cancel', 'free_fix' => true, 'label' => $label]], $source);
 
         if ($result['ok'] && !empty($result['done']) && in_array($source, ['liste', 'kiosque'], true)) {
             registrarc_clear_checked_in($TourId, $result['done']);
@@ -418,7 +436,23 @@ function registrarc_change_free_payment($TourId, $id, $method, $source) {
         return ['ok' => true, 'done' => [], 'skipped' => [$id => "choisir un autre mode que Gratuit"]];
     }
 
-    return registrarc_record_payments($TourId, [$id], $method, false, $source);
+    if ($method !== $prevMethod) {
+        return registrarc_record_payments($TourId, [$id], $method, false, $source);
+    }
+
+    // Même mode qu'un paiement à 0 € : un paiement dans le même mode ne change que le
+    // reçu, d'où l'annulation puis le nouveau paiement, au tarif du moment
+    if (registrarc_nothing_due($e['amount_due'])) {
+        return ['ok' => true, 'done' => [], 'skipped' => [$id => "même mode et rien à payer : rien à changer"]];
+    }
+
+    $result = registrarc_apply_payment_changes($TourId, [
+        ['id' => $id, 'action' => 'cancel', 'free_fix' => true, 'label' => $label],
+        ['id' => $id, 'action' => 'pay', 'method' => $method, 'receipt' => !empty($e['receipt_required'])],
+    ], $source);
+    $result['done'] = array_values(array_unique($result['done']));
+
+    return $result;
 }
 
 // Archers signalés absents (Kiosk) et, si on le demande, départs déjà payés

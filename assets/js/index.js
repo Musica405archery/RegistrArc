@@ -167,7 +167,8 @@ function openRefundDialog(btn) {
     showRefundDialog(btn.dataset.id, [], btn.dataset.archer + ' · ' + btn.dataset.amount + ' €', '');
 }
 
-// Gratuit saisi par erreur (menu Actions) : nouveau mode, ou retour en non payé
+// Paiement gratuit (Gratuit ou 0 €) saisi par erreur (menu Actions) : nouveau mode,
+// ou retour en non payé. data-from : « Gratuit » ou « Espèces à 0 € »
 function openChangeModeDialog(btn) {
     const dialog = document.getElementById('changeModeDialog');
 
@@ -176,11 +177,17 @@ function openChangeModeDialog(btn) {
     }
 
     const amount = (btn.dataset.amount || '0') + ' €';
+    const method = document.getElementById('changeModeMethod');
 
+    dialog.dataset.from = btn.dataset.from || 'Gratuit';
     document.getElementById('changeModeId').value = btn.dataset.id || '';
     document.getElementById('changeModeArcher').textContent = (btn.dataset.archer || '') + ' · ' + (btn.dataset.where || '');
+    document.getElementById('changeModeFrom').textContent = dialog.dataset.from;
     document.getElementById('changeModeTarif').textContent = amount;
     document.getElementById('changeModeAmount').textContent = amount;
+    // Paiement à 0 € : son mode d'abord (le tarif y est réencaissé) ; Gratuit n'est pas dans la liste
+    const current = Array.from(method.options).findIndex(option => option.value === (btn.dataset.method || ''));
+    method.selectedIndex = current >= 0 ? current : 0;
     dialog.querySelector('input[name="change_choice"][value="paid"]').checked = true;
     syncChangeModeDialog();
     dialog.showModal();
@@ -190,6 +197,7 @@ function syncChangeModeDialog() {
     const dialog = document.getElementById('changeModeDialog');
     const unpaid = dialog.querySelector('input[name="change_choice"][value="unpaid"]').checked;
     const method = document.getElementById('changeModeMethod');
+    const from = dialog.dataset.from || 'Gratuit';
 
     dialog.querySelectorAll('.mode-choice').forEach(choice => {
         choice.classList.toggle('is-on', choice.querySelector('input').checked);
@@ -197,8 +205,8 @@ function syncChangeModeDialog() {
 
     method.disabled = unpaid;
     document.getElementById('changeModeCaisse').textContent = unpaid
-        ? 'La caisse note le paiement Gratuit annulé (0 €).'
-        : 'La caisse note les deux opérations : Gratuit 0 € annulé, puis le nouveau mode.';
+        ? 'La caisse note le paiement ' + from + ' annulé.'
+        : 'La caisse note les deux opérations : ' + from + ' annulé, puis le nouveau paiement.';
 }
 
 // Menu « Actions » de fin de ligne (facture, note, rembourser, annuler). Ouvert en position

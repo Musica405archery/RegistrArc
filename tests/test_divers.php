@@ -129,3 +129,36 @@ test('mise à jour : "latest" par défaut, même sans la ligne dans module.json'
     $defaults = registrarc_update_config();
     assert_same('latest', $defaults['github_ref']);
 });
+
+test('structure des factures : nettoyée, enregistrée, sinon dernier concours, sinon organisateur', function () {
+    $s = registrarc_normalize_structure([
+        'name' => "  Arc   Club\tdes Tilleuls ",
+        'address' => "12 rue des Archers  \r\n\r\n 44000   Nantes \n l2\n l3\n l4",
+        'phone' => ['pas un texte'],
+        'email' => ' contact@club-exemple.fr ',
+        'autre' => 'ignoré',
+    ]);
+    assert_same('Arc Club des Tilleuls', $s['name']);
+    assert_same("12 rue des Archers\n44000 Nantes\nl2\nl3", $s['address'], '4 lignes au plus');
+    assert_same(['', 'contact@club-exemple.fr', '', ''], [$s['phone'], $s['email'], $s['contact'], $s['contact_phone']]);
+    assert_same(['name', 'address', 'phone', 'email', 'contact', 'contact_phone'], array_keys($s));
+    assert_same(120, strlen(registrarc_normalize_structure(['name' => str_repeat('a', 300)])['name']));
+
+    // Rien d'enregistré nulle part : le nom de l'organisateur d'I@nseo
+    test_set_tournament('1034000', 'Arc Club des Tilleuls');
+    test_settings(['tarifs' => []], 1);
+    assert_same(registrarc_normalize_structure(['name' => 'Arc Club des Tilleuls']), registrarc_load_structure(1));
+
+    // Un autre concours de ce poste en a une : elle est reprise (la plus récente)
+    test_settings(['saved_at' => '2026-10-01 10:00:00', 'structure' => ['name' => 'Ancienne', 'phone' => '01 23 45 67 89']], 2);
+    test_settings(['saved_at' => '2026-11-01 10:00:00', 'structure' => ['name' => 'Récente', 'contact' => 'Alain TERRIEUR']], 3);
+    test_settings(['saved_at' => '2026-12-01 10:00:00', 'structure' => ['name' => '']], 4);
+    $s = registrarc_load_structure(1);
+    assert_same(['Récente', 'Alain TERRIEUR'], [$s['name'], $s['contact']], 'structure vide ignorée');
+
+    // Enregistrée pour ce concours, même vide : c'est elle
+    test_settings(['structure' => ['name' => 'Mon club', 'contact_phone' => '06 12 34 56 78']], 1);
+    assert_same(['Mon club', '06 12 34 56 78'], [registrarc_load_structure(1)['name'], registrarc_load_structure(1)['contact_phone']]);
+    test_settings(['structure' => []], 1);
+    assert_true(registrarc_structure_is_empty(registrarc_load_structure(1)), 'vidée volontairement');
+});

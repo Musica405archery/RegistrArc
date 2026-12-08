@@ -843,6 +843,95 @@ function registrarc_load_settings($TourId) {
 }
 
 // ---------------------------------------------------------------------------
+// Structure qui émet les factures (Paramètres, partie 3) : reprise en haut de
+// chaque facture. Rangée avec les paramètres du concours (clé 'structure'),
+// exportée et importée avec eux.
+// ---------------------------------------------------------------------------
+
+// Champ => longueur maximale
+function registrarc_structure_fields() {
+    return ['name' => 120, 'address' => 300, 'phone' => 40, 'email' => 120, 'contact' => 120, 'contact_phone' => 40];
+}
+
+// Texte nettoyé : l'adresse garde ses retours à la ligne (4 lignes au plus), les
+// autres champs tiennent sur une ligne
+function registrarc_normalize_structure($structure) {
+    $out = [];
+
+    foreach (registrarc_structure_fields() as $key => $max) {
+        $value = is_array($structure) && isset($structure[$key]) && is_scalar($structure[$key]) ? (string)$structure[$key] : '';
+        $value = str_replace(["\r\n", "\r"], "\n", $value);
+
+        if ($key === 'address') {
+            $lines = array_values(array_filter(array_map(function ($line) {
+                return trim(preg_replace('/[ \t]+/u', ' ', $line));
+            }, explode("\n", $value)), 'strlen'));
+            $value = implode("\n", array_slice($lines, 0, 4));
+        } else {
+            $value = trim(preg_replace('/\s+/u', ' ', $value));
+        }
+
+        $out[$key] = function_exists('mb_substr') ? mb_substr($value, 0, $max, 'UTF-8') : substr($value, 0, $max);
+    }
+
+    return $out;
+}
+
+function registrarc_structure_is_empty(array $structure) {
+    foreach (registrarc_structure_fields() as $key => $max) {
+        if (isset($structure[$key]) && $structure[$key] !== '') {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+// Structure du concours : celle enregistrée dans ses paramètres ; sinon celle du
+// dernier concours de ce poste qui en a une (pour ne pas la retaper) ; sinon le
+// nom de l'organisateur saisi dans I@nseo. C'est ce que la page Paramètres
+// affiche et ce que la facture reprend.
+function registrarc_load_structure($TourId) {
+    $data = registrarc_storage_read(registrarc_settings_file_path($TourId));
+
+    if (is_array($data) && isset($data['structure']) && is_array($data['structure'])) {
+        return registrarc_normalize_structure($data['structure']);
+    }
+
+    $latest = null;
+    $latestAt = '';
+    $files = glob(registrarc_data_dir() . '/settings_*.json');
+
+    foreach ($files ? $files : [] as $file) {
+        if (realpath($file) === realpath(registrarc_settings_file_path($TourId))) {
+            continue;
+        }
+
+        $other = registrarc_storage_read($file);
+
+        if (!is_array($other) || !isset($other['structure']) || !is_array($other['structure'])) {
+            continue;
+        }
+
+        $structure = registrarc_normalize_structure($other['structure']);
+        $at = isset($other['saved_at']) ? (string)$other['saved_at'] : '';
+
+        if (!registrarc_structure_is_empty($structure) && ($latest === null || strcmp($at, $latestAt) > 0)) {
+            $latest = $structure;
+            $latestAt = $at;
+        }
+    }
+
+    if ($latest !== null) {
+        return $latest;
+    }
+
+    $tournament = registrarc_get_tournament_info($TourId);
+
+    return registrarc_normalize_structure(['name' => $tournament['organizer_name'] !== '' ? $tournament['organizer_name'] : $tournament['organizer_code']]);
+}
+
+// ---------------------------------------------------------------------------
 // Paramètres : accès
 // ---------------------------------------------------------------------------
 function registrarc_load_tarifs($TourId, $organizerClubCode, $organizerClubName) {

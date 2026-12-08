@@ -311,6 +311,13 @@ $tournament = registrarc_get_tournament_info($TourId);
 $competitionVisuals = registrarc_get_competition_visuals($tournament);
 $paymentModes = registrarc_load_payment_modes($TourId);
 
+// Structure qui émet la facture (Paramètres, partie 3) ; sans nom, l'organisateur d'I@nseo
+$structure = registrarc_load_structure($TourId);
+if ($structure['name'] === '') {
+    $structure['name'] = $tournament['organizer_name'] !== '' ? $tournament['organizer_name'] : $tournament['organizer_code'];
+}
+$structureLine = implode(' · ', array_filter([$structure['phone'] !== '' ? 'Tél. ' . $structure['phone'] : '', $structure['email']], 'strlen'));
+
 $canWrite = registrarc_can_write($TourId);
 
 if ($issuedInvoice) {
@@ -476,8 +483,32 @@ if ($issuedInvoice) {
         <div class="invoice-header">
             <div>
                 <div class="brand-title">Facture</div>
-                <div class="brand-subtitle">Gestion des engagements - Registr'Arc</div>
-                <div class="brand-subtitle">Le module de Greffe pour I@nseo</div>
+
+                <div class="issuer">
+                    <?php if ($structure['name'] !== ''): ?>
+                        <div class="issuer-name"><?php echo htmlspecialchars($structure['name']); ?></div>
+                    <?php endif; ?>
+
+                    <?php if ($structure['address'] !== ''): ?>
+                        <div class="issuer-line"><?php echo nl2br(htmlspecialchars($structure['address']), false); ?></div>
+                    <?php endif; ?>
+
+                    <?php if ($structureLine !== ''): ?>
+                        <div class="issuer-line"><?php echo htmlspecialchars($structureLine); ?></div>
+                    <?php endif; ?>
+
+                    <?php if ($structure['contact'] !== '' || $structure['contact_phone'] !== ''): ?>
+                        <div class="issuer-contact">
+                            Contact :
+                            <?php if ($structure['contact'] !== ''): ?>
+                                <?php // Nom en gras, fonction après la virgule en texte normal ?>
+                                <?php $contactParts = array_map('trim', explode(',', $structure['contact'], 2)); ?>
+                                <strong><?php echo htmlspecialchars($contactParts[0]); ?></strong><?php echo isset($contactParts[1]) && $contactParts[1] !== '' ? ', ' . htmlspecialchars($contactParts[1]) : ''; ?><?php echo $structure['contact_phone'] !== '' ? ' ·' : ''; ?>
+                            <?php endif; ?>
+                            <?php echo htmlspecialchars($structure['contact_phone']); ?>
+                        </div>
+                    <?php endif; ?>
+                </div>
             </div>
 
             <div class="invoice-meta">
@@ -587,6 +618,8 @@ Date : <?php echo htmlspecialchars($tournament['when_label']); ?>
                 <img src="<?php echo htmlspecialchars($competitionVisuals['bottom_image_src']); ?>" alt="Logo / sponsors" class="bottom-image">
             </div>
         <?php endif; ?>
+
+        <div class="invoice-foot">Facture éditée avec Registr'Arc, le module de greffe pour I@nseo</div>
     </div>
 
     <div class="actions">
