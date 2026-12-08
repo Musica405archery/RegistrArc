@@ -61,6 +61,57 @@ test('même mode une seconde fois : seul le reçu change, rien au journal', func
     assert_true(registrarc_load_engagements(1, true)[$id]['receipt_required']);
 });
 
+test('un paiement n\'efface jamais une demande de reçu en attente', function () {
+    $id = test_add_entry('A1', 'CLS1H', '1099000');
+    registrarc_record_payments(1, [$id], 'ESP', true, 'liste');
+
+    // Validation en lot de la liste, case Reçu non cochée : même mode, puis autre mode
+    registrarc_record_payments(1, [$id], 'ESP', false, 'liste');
+    assert_true(registrarc_load_engagements(1, true)[$id]['receipt_required'], 'même mode');
+
+    registrarc_record_payments(1, [$id], 'CB', false, 'liste');
+    assert_true(registrarc_load_engagements(1, true)[$id]['receipt_required'], 'changement de mode');
+});
+
+test('reçu demandé après coup : hors caisse, possible sur un chèque déposé, retiré au besoin', function () {
+    $chq = test_add_entry('A1', 'CLS1H', '1099000');
+    $due = test_add_entry('B1', 'CLS1H', '1099000');
+    registrarc_record_payments(1, [$chq], 'CHQ', false, 'kiosque');
+    registrarc_create_deposit(1, [['group_id' => '', 'engagement_ids' => [$chq]]]);
+    $journalBefore = count(registrarc_load_journal(1));
+
+    $r = registrarc_set_receipt_requests(1, [$chq, $due], true);
+    assert_true($r['ok']);
+    assert_same([$chq], $r['done']);
+    assert_true(isset($r['skipped'][$due]), 'non payé : pas de reçu');
+
+    $payment = registrarc_load_payments(1)[(string)$chq];
+    assert_true($payment['receipt_required'], 'chèque déjà remis en banque');
+    assert_same('Testeur', $payment['receipt_requested_by']);
+    assert_same($journalBefore, count(registrarc_load_journal(1)), 'rien au journal de caisse');
+    assert_same('R1', registrarc_load_engagements(1, true)[$chq]['deposit_id'], 'la remise ne bouge pas');
+
+    registrarc_set_receipt_requests(1, [$chq], false);
+    $payment = registrarc_load_payments(1)[(string)$chq];
+    assert_same(false, $payment['receipt_required']);
+    assert_true(!isset($payment['receipt_requested_at']), 'demande retirée');
+});
+
+test('facture émise : la demande de reçu s\'efface et garde le numéro de la facture', function () {
+    $a = test_add_entry('A1', 'CLS1H', '1099000');
+    $b = test_add_entry('B1', 'CLS1H', '1099000');
+    registrarc_record_payments(1, [$a, $b], 'ESP', false, 'kiosque');
+    registrarc_set_receipt_requests(1, [$a], true);
+
+    assert_true(registrarc_mark_receipts_issued(1, [$a, $b], 'T-001'));
+
+    $payments = registrarc_load_payments(1);
+    assert_same(false, $payments[(string)$a]['receipt_required']);
+    assert_same('T-001', $payments[(string)$a]['receipt_invoice']);
+    assert_true(!isset($payments[(string)$b]['receipt_invoice']), 'pas de reçu demandé : rien noté');
+    assert_same(false, registrarc_load_engagements(1, true)[$a]['receipt_required']);
+});
+
 test('annulation et remboursement', function () {
     $a = test_add_entry('A1', 'CLS1H', '1099000');
     $b = test_add_entry('B1', 'CLS1H', '1099000');
@@ -115,6 +166,68 @@ test('remboursement : seulement un paiement supérieur à 0 €, hors mode Gratu
 
     $e = registrarc_load_engagements(1, true);
     assert_same(['paid', 'paid', 'refunded'], [$e[$free]['state'], $e[$zero]['state'], $e[$paid]['state']]);
+});
+
+test('remboursement : jamais en mode Gratuit, d\'où que vienne la demande', function () {
+    $a = test_add_entry('A1', 'CLS1H', '1099000');
+    $b = test_add_entry('B1', 'CLS1H', '1099000');
+    $c = test_add_entry('C1', 'CLS1H', '1099000');
+    registrarc_record_payments(1, [$a, $b, $c], 'ESP', false, 'liste');
+
+    foreach (['liste' => $a, 'kiosque' => $b, 'import' => $c] as $source => $id) {
+        $r = registrarc_refund_payments(1, [$id], 'GRA', $source, 'Désistement');
+        assert_same([], $r['done'], $source);
+        assert_same('un remboursement ne peut pas se faire en mode Gratuit', $r['skipped'][$id], $source);
+    }
+
+    $e = registrarc_load_engagements(1, true);
+    assert_same(['paid', 'paid', 'paid'], [$e[$a]['state'], $e[$b]['state'], $e[$c]['state']]);
+    assert_same([], array_filter(registrarc_load_journal(1), function ($line) { return $line['type'] === 'refund'; }));
+
+    // Archer absent remboursé : jamais en Gratuit non plus
+    $r = registrarc_report_absent(1, [$a], true, 'GRA', 'kiosque');
+    assert_same([], $r['refunded']);
+    assert_same('paid', registrarc_load_engagements(1, true)[$a]['state']);
+
+    // Fichier d'un poste d'une ancienne version, remboursé « en Gratuit » : repris
+    // dans le mode du paiement
+    $e = registrarc_load_engagements(1, true);
+    $key = registrarc_registration_key($e[$b]['licence'], $e[$b]['categorie'], $e[$b]['session'], $e[$b]['target'], $e[$b]['letter']);
+    $file = ['registrations' => [['key' => $key, 'payment' => ['status' => 'REMBOURSE', 'method' => 'ESP', 'refund_method' => 'GRA', 'refund_reason' => 'Forfait']]]];
+    $plan = registrarc_import_registrations_plan($file, [$key => $b], $e, registrarc_load_payment_modes(1));
+    assert_same('ESP', end($plan['changes'])['method']);
+    assert_true(registrarc_apply_payment_changes(1, $plan['changes'], 'import')['ok']);
+    $e = registrarc_load_engagements(1, true);
+    assert_same(['refunded', 'ESP', 'Forfait'], [$e[$b]['state'], $e[$b]['payment']['refund_method'], $e[$b]['payment']['refund_reason']]);
+});
+
+test('paiement gratuit : ne se supprime pas, à l\'unité comme en masse', function () {
+    test_settings(['tarifs' => ['clubs_autres' => ['jeunes' => [1 => 8], 'adultes' => [1 => 10]], 'organizer' => ['jeunes' => [1 => 0], 'adultes' => [1 => 0]]]]);
+    $free = test_add_entry('A1', 'CLS1H', '1099000');
+    $zero = test_add_entry('B1', 'CLS1H', '1034000');
+    $paid = test_add_entry('C1', 'CLS1H', '1099000');
+    $gone = test_add_entry('D1', 'CLS1H', '1099000');
+    $back = test_add_entry('E1', 'CLS1H', '1099000');
+    registrarc_record_payments(1, [$free, $gone, $back], 'GRA', false, 'liste');
+    registrarc_record_payments(1, [$zero, $paid], 'ESP', false, 'liste');
+
+    $r = registrarc_cancel_payments(1, [$free, $zero, $paid], 'liste');
+    assert_same([$paid], $r['done']);
+    assert_same('paiement gratuit : il ne se supprime pas', $r['skipped'][$free]);
+    assert_same('paiement gratuit : il ne se supprime pas', $r['skipped'][$zero], 'club organisateur payé 0 €');
+
+    // Un import reprend l'état de l'autre poste
+    assert_same([$back], registrarc_cancel_payments(1, [$back], 'import')['done']);
+
+    // Supprimé d'I@nseo : son paiement gratuit peut être supprimé
+    $GLOBALS['test_db']['entries'] = array_values(array_filter($GLOBALS['test_db']['entries'], function ($row) use ($gone) {
+        return $row->engagement_id !== $gone;
+    }));
+    assert_true(registrarc_load_engagements(1, true)[$gone]['removed']);
+    assert_same([$gone], registrarc_cancel_payments(1, [$gone], 'liste')['done']);
+
+    $e = registrarc_load_engagements(1, true);
+    assert_same(['paid', 'paid', 'due', 'due'], [$e[$free]['state'], $e[$zero]['state'], $e[$paid]['state'], $e[$back]['state']]);
 });
 
 test('remise de chèques : chèque déposé verrouillé sauf remboursement', function () {

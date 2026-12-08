@@ -8,24 +8,149 @@
 //          ex. 26-0042-003-20261213-0745
 // Les factures émises avant ce format gardent leur numéro (2026-0012).
 //
-// Fichier : data/invoices.json
-// { "sequences": { "26-0042": 3 }, "counters": { "2026": 12 },
+// Un fichier par concours : data/invoices_{TourId}.json
+// { "sequences": { "26-0042": 3 },
 //   "invoices": { "26-0042-003-20261213-0745": { … } } }
-// "counters" : ancien compteur par année, gardé pour les anciennes factures.
+// "sequences" : dernier n° d'ordre par code de concours (le code peut changer).
+//
+// Jusqu'à la version 1.3.0, un seul registre data/invoices.json servait à tous
+// les concours : il est réparti dans les fichiers par concours au premier accès,
+// puis gardé sous le nom invoices.json.migre.
 // ============================================================================
 
-function registrarc_invoices_file_path() {
+function registrarc_invoices_file_path($TourId) {
+    return registrarc_data_dir() . '/invoices_' . intval($TourId) . '.json';
+}
+
+function registrarc_invoices_legacy_path() {
     return registrarc_data_dir() . '/invoices.json';
 }
 
-function registrarc_load_invoice_registry() {
-    $data = registrarc_load_json_file(registrarc_invoices_file_path());
+function registrarc_load_invoice_registry($TourId) {
+    registrarc_invoices_migrate_legacy();
+
+    $data = registrarc_load_json_file(registrarc_invoices_file_path($TourId));
 
     return [
         'sequences' => isset($data['sequences']) && is_array($data['sequences']) ? $data['sequences'] : [],
-        'counters' => isset($data['counters']) && is_array($data['counters']) ? $data['counters'] : [],
         'invoices' => isset($data['invoices']) && is_array($data['invoices']) ? $data['invoices'] : [],
     ];
+}
+
+// Ajoute une facture au registre d'un concours si son numéro n'y est pas déjà.
+// Le compteur de sa série ne redescend jamais.
+function registrarc_invoice_merge(array &$registry, $number, array $invoice, $TourId) {
+    foreach (['sequences', 'invoices'] as $key) {
+        if (!isset($registry[$key]) || !is_array($registry[$key])) {
+            $registry[$key] = [];
+        }
+    }
+
+    $number = (string)$number;
+
+    if ($number === '' || isset($registry['invoices'][$number])) {
+        return false;
+    }
+
+    $seq = registrarc_invoice_sequence_of($number, $invoice);
+
+    if ($seq !== null) {
+        $current = isset($registry['sequences'][$seq['series']]) ? intval($registry['sequences'][$seq['series']]) : 0;
+        $registry['sequences'][$seq['series']] = max($current, $seq['sequence']);
+    }
+
+    $invoice['tour_id'] = intval($TourId);
+    $registry['invoices'][$number] = $invoice;
+
+    return true;
+}
+
+// Répartit l'ancien registre commun dans un fichier par concours, une seule fois.
+// Retourne false si l'ancien registre est illisible ou si une écriture échoue :
+// il reste alors en place et la reprise sera retentée au prochain accès.
+function registrarc_invoices_migrate_legacy() {
+    $legacy = registrarc_invoices_legacy_path();
+
+    if (!is_file($legacy)) {
+        return true;
+    }
+
+    $lock = @fopen($legacy . '.lock', 'c');
+
+    if ($lock === false || !flock($lock, LOCK_EX)) {
+        if ($lock !== false) {
+            fclose($lock);
+        }
+
+        registrarc_storage_error('Reprise de ' . basename($legacy) . ' impossible : verrouillage refusé.');
+        return false;
+    }
+
+    $ok = true;
+    $done = false;
+
+    try {
+        // Déjà réparti par une autre requête pendant l'attente du verrou
+        if (!is_file($legacy)) {
+            return true;
+        }
+
+        $data = registrarc_storage_read($legacy);
+
+        if ($data === null) {
+            registrarc_storage_error(basename($legacy) . ' est illisible : les factures ne sont pas réparties par concours.');
+            return false;
+        }
+
+        $sequences = isset($data['sequences']) && is_array($data['sequences']) ? $data['sequences'] : [];
+        $byTour = [];
+
+        foreach ((isset($data['invoices']) && is_array($data['invoices']) ? $data['invoices'] : []) as $number => $invoice) {
+            if (is_array($invoice)) {
+                $byTour[isset($invoice['tour_id']) ? intval($invoice['tour_id']) : 0][(string)$number] = $invoice;
+            }
+        }
+
+        foreach ($byTour as $tourId => $invoices) {
+            $ok = registrarc_update_json_file(registrarc_invoices_file_path($tourId), function (array &$registry) use ($invoices, $sequences, $tourId) {
+                foreach ($invoices as $number => $invoice) {
+                    registrarc_invoice_merge($registry, $number, $invoice, $tourId);
+
+                    // Compteur de l'ancien registre pour cette série, s'il était plus haut
+                    $seq = registrarc_invoice_sequence_of($number, $invoice);
+
+                    if ($seq !== null && isset($sequences[$seq['series']])) {
+                        $registry['sequences'][$seq['series']] = max(intval($registry['sequences'][$seq['series']]), intval($sequences[$seq['series']]));
+                    }
+                }
+            }) && $ok;
+        }
+
+        if ($ok) {
+            $kept = $legacy . '.migre';
+
+            if (file_exists($kept)) {
+                $kept .= '-' . date('Ymd-His');
+            }
+
+            $done = @rename($legacy, $kept);
+
+            if ($done) {
+                @unlink($legacy . '.bak');
+            } else {
+                registrarc_storage_error('Factures réparties par concours, mais ' . basename($legacy) . ' n\'a pas pu être renommé.');
+            }
+        }
+    } finally {
+        flock($lock, LOCK_UN);
+        fclose($lock);
+    }
+
+    if ($done) {
+        @unlink($legacy . '.lock');
+    }
+
+    return $ok;
 }
 
 // Série d'un concours : son code I@nseo réduit aux caractères sûrs, T{id} à défaut
@@ -60,7 +185,12 @@ function registrarc_issue_invoice($TourId, array $ids, array $snapshot) {
     $series = registrarc_invoice_series($TourId);
     $now = time();
 
-    $saved = registrarc_update_json_file(registrarc_invoices_file_path(), function (array &$registry) use ($TourId, $ids, $snapshot, $series, $now, &$number) {
+    // Sans la reprise de l'ancien registre, le n° d'ordre repartirait à 001
+    if (!registrarc_invoices_migrate_legacy()) {
+        return '';
+    }
+
+    $saved = registrarc_update_json_file(registrarc_invoices_file_path($TourId), function (array &$registry) use ($TourId, $ids, $snapshot, $series, $now, &$number) {
         foreach (['sequences', 'invoices'] as $key) {
             if (!isset($registry[$key]) || !is_array($registry[$key])) {
                 $registry[$key] = [];
@@ -95,8 +225,9 @@ function registrarc_issue_invoice($TourId, array $ids, array $snapshot) {
     return $saved ? $number : '';
 }
 
-function registrarc_find_invoice($number) {
-    $registry = registrarc_load_invoice_registry();
+function registrarc_find_invoice($TourId, $number) {
+    $registry = registrarc_load_invoice_registry($TourId);
+    $number = (string)$number;
 
     return isset($registry['invoices'][$number]) ? $registry['invoices'][$number] : null;
 }
@@ -105,8 +236,8 @@ function registrarc_find_invoice($number) {
 function registrarc_invoices_for_tour($TourId) {
     $out = [];
 
-    foreach (registrarc_load_invoice_registry()['invoices'] as $number => $invoice) {
-        if (intval($invoice['tour_id']) === intval($TourId)) {
+    foreach (registrarc_load_invoice_registry($TourId)['invoices'] as $number => $invoice) {
+        if (is_array($invoice)) {
             $out[$number] = $invoice;
         }
     }

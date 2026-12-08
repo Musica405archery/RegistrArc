@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/module-I%40nseo-14336b" alt="Module I@nseo">
-  <img src="https://img.shields.io/badge/version-1.3.0-14336b" alt="Version 1.3.0">
+  <img src="https://img.shields.io/badge/version-1.4.0-14336b" alt="Version 1.4.0">
   <img src="https://img.shields.io/badge/langue-fran%C3%A7ais-14336b" alt="En français">
   <img src="https://img.shields.io/badge/tir%20%C3%A0%20l'arc-greffe-e3242b" alt="Tir à l'arc, greffe">
 </p>
@@ -35,13 +35,13 @@
     </td>
     <td width="50%" valign="top">
       <strong>L'encaissement</strong><br>
-      À l'ordinateur ou sur téléphone (mode Kiosk), en espèces, chèque, virement, carte… Remboursement avec son motif, chèque pour plusieurs archers.
+      À l'ordinateur ou sur téléphone (Kiosk), en espèces, chèque, virement, carte… Remboursement avec son motif, chèque pour plusieurs archers.
     </td>
   </tr>
   <tr>
     <td valign="top">
       <strong>Le passage au greffe</strong><br>
-      Chaque archer pointé départ par départ, avec sa cible et son blason ; les absents signalés depuis le téléphone ; la feuille d'accueil à imprimer ; les feuilles de marque imprimées avec les scores.
+      Chaque archer pointé départ par départ, avec sa cible et son blason ; les absents signalés depuis le téléphone ; les places libres de chaque départ, avec les blasons disponibles quand il en reste peu ; la feuille d'accueil à imprimer ; les feuilles de marque imprimées avec les scores.
     </td>
     <td valign="top">
       <strong>La caisse et la banque</strong><br>
@@ -69,7 +69,7 @@ RegistrArc ne modifie jamais les inscriptions dans I@nseo : il les lit et garde 
 | **Une fois pour toutes** | [Installer le module](#1-installer-le-module) | dossier `Modules/Custom` d'I@nseo |
 | **Avant le concours** | [Ranger les catégories](#jeunes-et-adultes), [régler les prix](#le-prix-des-inscriptions) et [les moyens de paiement](#les-moyens-de-paiement) | **⚙ Paramètres** |
 | | Reprendre les réglages d'un autre concours ou les paiements d'un autre ordinateur | [**⚙ Paramètres**, partie 4](#sauvegarder-recopier-sur-un-autre-ordinateur) |
-| **Le jour du concours** | [Encaisser à l'ordinateur](#encaisser-à-lordinateur) ou [sur un téléphone](#encaisser-sur-un-téléphone-mode-kiosk) | liste des engagements, **Mode Kiosk** |
+| **Le jour du concours** | [Encaisser à l'ordinateur](#encaisser-à-lordinateur) ou [sur un téléphone](#encaisser-sur-un-téléphone-kiosk) | liste des engagements, **Kiosk** |
 | | [Pointer les archers au greffe](#pointer-le-passage-au-greffe), [suivre les absents](#les-archers-absents) | liste, vue **Par archer** |
 | | [Imprimer les feuilles de marque](#imprimer-les-feuilles-de-marque) | liste, vue **FdM** |
 | **Pendant et après** | [Clôturer la caisse](#la-caisse), [déposer les chèques](#la-remise-de-chèques), [faire les factures](#les-factures) | **Tableau de bord**, liste |
@@ -178,7 +178,7 @@ Les **tarifs personnalisés** donnent un prix spécial à certains archers : tar
 - **Gratuit, c'est 0 €** : un départ à 0 € (club organisateur, règle à 0 €) n'a rien à payer et n'est pas compté parmi les archers à encaisser ; un départ validé en mode Gratuit est aussi à 0 €.
 
 > [!TIP]
-> **Pointer en encaissant** : l'option « Valider un paiement pointe aussi l'archer au greffe » est cochée par défaut. Chaque paiement validé depuis la liste ou le mode Kiosk pointe alors l'archer pour ce départ, sans clic de plus. Décochez-la pour pointer à part.
+> **Pointer en encaissant** : l'option « Valider un paiement pointe aussi l'archer au greffe » est cochée par défaut. Chaque paiement validé depuis la liste ou le Kiosk pointe alors l'archer pour ce départ, sans clic de plus. Décochez-la pour pointer à part.
 
 ### Sauvegarder, recopier sur un autre ordinateur
 
@@ -229,7 +229,15 @@ C'est l'écran principal. Chaque ligne est un départ d'un archer : licence, nom
 
 ### Encaisser à l'ordinateur
 
-- **Un archer** : sur sa ligne, choisissez le mode de paiement puis **Valider**. La confirmation rappelle le montant (0 € en mode Gratuit).
+- **Un archer** : sur sa ligne, choisissez le mode de paiement puis **Valider** (vert). La confirmation rappelle le montant (0 € en mode Gratuit). Une fois payé, le mode s'affiche à la même place, dans un champ gris (avec « Déposé (R1) » pour un chèque remis en banque).
+
+Au bout de chaque ligne, toujours au même endroit :
+
+| Bouton | Pour |
+|---|---|
+| **Actions ▾** | un menu avec ce qui est possible pour la ligne : **Facture**, **Note pour le greffe**, puis, pour un archer payé, **Rembourser…** et **Annuler le paiement** (en rouge) ; pour un archer remboursé, **Supprimer le paiement**. Payé en mode Gratuit ou à 0 € : rien à rembourser ni à annuler, seulement **Facture** et **Note**. Sur un chèque déjà déposé, « Annuler le paiement » est grisé : il ne peut plus qu'être remboursé. |
+| **Reçu demandé** | le tag orange d'un archer qui attend un reçu : il ouvre sa facture (voir [les factures](#les-factures)) |
+
 - **Plusieurs archers** : cochez leurs lignes, choisissez le mode de paiement en haut de la liste, puis **Valider**. Le nombre de lignes cochées s'affiche devant les boutons. **Valider**, **Supprimer le paiement** et **Rembourser** s'activent à partir de 2 engagements cochés ; pour un seul, utilisez les boutons de sa ligne.
 - **Un chèque pour plusieurs archers** : en validant au moins 2 archers par chèque, RegistrArc propose un **chèque groupé** ; ils iront ensemble sur la remise de chèques.
 
@@ -239,9 +247,11 @@ Les autres boutons : **Facture** et **Facture groupée** ([les factures](#les-fa
 
 <img src="docs/images/liste-rembourser.png" alt="Rembourser un archer : mode et motif" width="480">
 
-- **Rembourser** : sur la ligne d'un archer payé, choisissez comment il est remboursé et indiquez le **motif**, obligatoire (blessure, désistement…). Le motif s'affiche sous « Remboursé » et dans la caisse. Le bouton n'apparaît que si l'archer a payé plus de 0 € dans un autre mode que Gratuit : il n'y a rien à rembourser sinon. Pour **plusieurs archers**, cochez leurs lignes puis **Rembourser** en haut de la liste : la même fenêtre s'ouvre, avec le nombre d'engagements et le total, un mode et un motif pour tous ; les engagements cochés sans paiement à rembourser sont laissés de côté, et la fenêtre l'indique.
-- **Annuler** (archer payé) ou **Supprimer le paiement** (archer remboursé) corrige une erreur : l'archer redevient « Non payé » et n'est plus pointé au greffe pour ce départ ; un remboursement est annulé en même temps. La caisse garde les opérations. Un chèque déjà déposé à la banque ne peut plus être annulé, seulement remboursé.
-- **✎** ajoute une note visible par tout le greffe (« paiera dimanche », « chèque à l'ordre du club »…).
+- **Rembourser** : sur la ligne d'un archer payé, **Actions ▾** puis **Rembourser…** ; choisissez comment il est remboursé (tous les modes sauf Gratuit : on rend de l'argent) et indiquez le **motif**, obligatoire (blessure, désistement…). Le motif s'affiche sous « Remboursé » et dans la caisse. Le choix n'apparaît que si l'archer a payé plus de 0 € dans un autre mode que Gratuit : il n'y a rien à rembourser sinon. Pour **plusieurs archers**, cochez leurs lignes puis **Rembourser** en haut de la liste : la même fenêtre s'ouvre, avec le nombre d'engagements et le total, un mode et un motif pour tous ; les engagements cochés sans paiement à rembourser sont laissés de côté, et la fenêtre l'indique.
+- **Annuler le paiement** (archer payé) ou **Supprimer le paiement** (archer remboursé), dans **Actions ▾**, corrige une erreur : l'archer redevient « Non payé » et n'est plus pointé au greffe pour ce départ ; un remboursement est annulé en même temps. La caisse garde les opérations. Un chèque déjà déposé à la banque ne peut plus être annulé, seulement remboursé.
+- **Un paiement gratuit** (mode Gratuit, ou 0 € comme le club organisateur) ne se rembourse pas et ne s'annule pas, ni sur sa ligne ni en masse : **Supprimer le paiement**, en haut de la liste, le laisse tel quel et le message l'indique. Seule exception : un archer supprimé d'I@nseo, dont le paiement peut être retiré.
+- **Jamais de remboursement en mode Gratuit**, d'où qu'il soit fait : liste, Kiosk (archer absent), en masse. Rembourser, c'est rendre de l'argent : choisissez espèces, chèque, virement…
+- **Note pour le greffe**, dans **Actions ▾** (« Modifier la note » s'il y en a déjà une), ajoute une note visible par tout le greffe (« paiera dimanche », « chèque à l'ordre du club »…).
 
 ### Pointer le passage au greffe
 
@@ -254,7 +264,7 @@ Choisissez la vue **Par archer** : une ligne par archer et une colonne par dépa
 | **-** | l'archer ne tire pas ce départ | |
 | **✕** rouge | pas encore passé au greffe | le pointe |
 | **✓** vert | passé au greffe ; sa cible et son blason s'affichent dessous (blason en rouge s'il n'est pas celui de sa catégorie) | annule le pointage |
-| **girophare** et **ABSENT** | [signalé absent](#les-archers-absents) depuis le mode Kiosk | le pointe s'il arrive finalement |
+| **girophare** et **ABSENT** | [signalé absent](#les-archers-absents) depuis le Kiosk | le pointe s'il arrive finalement |
 
 Sous chaque départ, une pastille compte les **archers encore attendus** (par exemple **8/23**), puis **✓ 23** quand tout le monde est passé. Ces chiffres suivent les filtres et la recherche.
 
@@ -280,7 +290,7 @@ Comme à l'écran, une catégorie en rouge signale un archer surclassé, un blas
 
 <img src="docs/images/liste-absents.png" alt="Archers signalés absents" width="100%">
 
-Un archer manque à l'appel ? Signalez-le depuis le [mode Kiosk](#encaisser-sur-un-téléphone-mode-kiosk) avec le bouton **Absent**. Dans la liste des engagements :
+Un archer manque à l'appel ? Signalez-le depuis le [Kiosk](#encaisser-sur-un-téléphone-kiosk) avec le bouton **Absent**. Dans la liste des engagements :
 
 - **en haut de la liste**, quelle que soit la vue : un bouton par archer absent, avec un petit girophare, **ABSENT**, son nom et sa cible. Un clic l'affiche dans la liste ;
 - son **nom est barré** ;
@@ -292,13 +302,13 @@ Pointer l'archer retire aussi le signalement. Le tableau de bord compte les abse
 > [!NOTE]
 > Un archer **payé puis supprimé d'I@nseo** n'est plus affiché dans la liste, mais RegistrArc garde son engagement et son paiement : l'argent encaissé ne disparaît pas. Il apparaît avec le statut **Absents**, marqué « Absent · supprimé d'I@nseo », pour être remboursé si besoin.
 
-### Encaisser sur un téléphone (mode Kiosk)
+### Encaisser sur un téléphone (Kiosk)
 
-Le bouton **Mode Kiosk** ouvre un écran fait pour encaisser debout, avec un téléphone ou une tablette connecté au même réseau que l'ordinateur I@nseo.
+Le bouton **Kiosk** ouvre un écran fait pour encaisser debout, avec un téléphone ou une tablette connecté au même réseau que l'ordinateur I@nseo.
 
 <table>
   <tr>
-    <td align="center" width="33%"><img src="docs/images/kiosk.png" alt="Mode Kiosk" width="100%"></td>
+    <td align="center" width="33%"><img src="docs/images/kiosk.png" alt="Kiosk : places libres par départ, blasons libres quand il en reste peu" width="100%"></td>
     <td align="center" width="33%"><img src="docs/images/kiosk-encaissement.png" alt="Encaissement" width="100%"></td>
     <td align="center" width="33%"><img src="docs/images/kiosk-absent.png" alt="Signaler un absent" width="100%"></td>
   </tr>
@@ -309,13 +319,27 @@ Le bouton **Mode Kiosk** ouvre un écran fait pour encaisser debout, avec un té
   </tr>
 </table>
 
-1. **Trouvez l'archer** : nom, licence, club ou blason, ou choix du départ. Seuls les archers qui doivent encore payer sont affichés ; **Afficher payés et gratuits** montre tout le monde.
-2. **Touchez sa ligne**, ou plusieurs. **Tout sélectionner** coche toutes les lignes affichées. Le total apparaît en bas.
+1. **Trouvez l'archer** : nom, licence ou club dans la recherche, ou choix du départ. Seuls les archers qui doivent encore payer sont affichés ; l'interrupteur **payés / gratuits**, en haut, montre tout le monde.
+2. **Touchez sa ligne**, ou plusieurs. **Tout sélectionner**, à côté de la recherche, coche toutes les lignes affichées (le nombre est écrit dessous). Le total apparaît en bas.
 3. **Choisissez le mode de paiement**, cochez **Reçu demandé** si besoin, puis **Encaisser**. En mode **Gratuit**, le total et le bouton indiquent **0 €**.
 
-**Absent** : touchez la ligne de l'archer puis **Absent** (le bouton au girophare). S'il a déjà payé, RegistrArc demande s'il faut **rembourser son départ**, dans le mode de son paiement ou dans un autre (virement, chèque…), avec le motif « Archer absent ». Quand tous les archers cochés sont déjà signalés, le bouton devient **Présent** et retire le signalement.
+**Un reçu après avoir payé** : affichez les payés (interrupteur en haut), cochez les archers. Quand tous les archers cochés ont déjà payé, la barre du bas affiche « déjà payé(s) · rien à encaisser » et propose **Demander un reçu** à la place des modes de paiement ; **Retirer le reçu** si tous l'ont déjà demandé. Rien ne bouge dans la caisse, même pour un chèque déjà remis en banque. Le trésorier voit la demande dans la [liste des engagements](#les-factures). Un archer déjà payé ou remboursé n'est jamais réencaissé : coché avec d'autres, il est laissé tel quel.
 
-En haut de l'écran : archers à encaisser, somme restante, payés, reçus demandés. Le champ **Opérateur** est retenu sur le téléphone. **Aide** ouvre ce mode d'emploi, **Version complète** revient à la liste.
+**En haut de l'écran** : **←** revient à la liste complète ; votre prénom, à droite, est retenu sur le téléphone et noté avec chaque paiement. Dessous, les archers à encaisser, la somme restante, les reçus demandés (pas encore faits), et les payés / gratuits avec leur interrupteur.
+
+**Places libres** : sous chaque départ, le nombre de places encore libres, en vert, en orange à 10 places ou moins, et « complet » en rouge. Les places d'un départ sont celles réglées dans I@nseo (nombre de cibles × archers par cible) ; un archer signalé absent libère la sienne. Au-delà de 4 départs, les flèches **‹ ›** font défiler la rangée.
+
+**La butte de tir**, au bout de la rangée des départs, ouvre ou referme la carte des places des départs choisis ; elle est repliée à l'ouverture du Kiosk. Une **pastille rouge** sur le bouton signale qu'une place s'est libérée sur un de ces départs : un archer signalé absent, ou un engagement supprimé d'I@nseo. La carte l'indique sous le départ concerné, par exemple « 2 places libérées : 1 absent, 1 supprimé d'I@nseo ». Ce signal ne concerne qu'un départ qui a **10 places libres ou moins** : au-delà, la place libérée s'ajoute simplement au nombre de places libres, sans pastille ni ligne rouge ; un départ complet n'en affiche pas non plus. Dans la carte :
+
+| Départ | Ce qui s'affiche |
+|---|---|
+| complet | une ligne rouge |
+| plus de 10 places | une ligne verte, « 14 places libres » |
+| 10 places ou moins | les cibles restantes et leur blason, pour placer un archer de dernière minute : « 2 × Trispot · 40 cm · cible 5 » |
+
+Le blason d'une place libre est celui de sa cible, c'est-à-dire celui des archers déjà placés dessus. Une cible sans aucun archer est indiquée « Cible vide, tout blason ». Les archers du départ qui n'ont pas encore de cible sont signalés sous la liste.
+
+**Absent** : touchez la ligne de l'archer puis **Absent** (le bouton au girophare). Sa place redevient libre. S'il a déjà payé, RegistrArc demande s'il faut **rembourser son départ**, dans le mode de son paiement ou dans un autre (virement, chèque… jamais Gratuit), avec le motif « Archer absent ». Quand tous les archers cochés sont déjà signalés, le bouton devient **Présent** et retire le signalement.
 
 <details>
 <summary><strong>Les repères en rouge : blason, surclassement</strong></summary>
@@ -337,7 +361,7 @@ Gardez le doigt appuyé (ou passez la souris) pour voir le détail. Taper **surc
 
 <img src="docs/images/qrcodes.png" alt="Planche de QR codes" width="80%">
 
-Dans le tableau de bord (vue Greffe, **Outils du greffe**), **Imprimer les QR codes** prépare une planche d'étiquettes, une par archer, à coller sur la feuille de marque ou la fiche d'inscription. Scanné avec l'appareil photo d'un téléphone connecté au même réseau, le QR code ouvre le mode Kiosk directement sur cet archer.
+Dans le tableau de bord (vue Greffe, **Outils du greffe**), **Imprimer les QR codes** prépare une planche d'étiquettes, une par archer, à coller sur la feuille de marque ou la fiche d'inscription. Scanné avec l'appareil photo d'un téléphone connecté au même réseau, le QR code ouvre le Kiosk directement sur cet archer.
 
 Si l'ordinateur du greffe ouvre I@nseo par une adresse « localhost », indiquez en haut de la page l'adresse du serveur sur le réseau (par exemple `http://192.168.1.10/…`), sinon les téléphones ne pourront pas l'ouvrir.
 
@@ -426,8 +450,9 @@ Une fois déposés, **Enregistrer comme déposée** : la remise reçoit un numé
 
 <img src="docs/images/facture.png" alt="Facture" width="100%">
 
-- **Pour un archer** : bouton **Facture** sur sa ligne.
+- **Pour un archer** : **Actions ▾** puis **Facture**, au bout de sa ligne.
 - **Pour plusieurs** (par exemple tout un club) : cochez leurs lignes, puis **Facture groupée**.
+- **Reçu demandé** : un archer a demandé un reçu, au paiement ou plus tard depuis le [Kiosk](#encaisser-sur-un-téléphone-kiosk). Le tag orange **Reçu demandé**, au bout de sa ligne, ouvre la facture de tous ses départs en attente de reçu. Dès que vous l'émettez, la demande s'efface : le tag disparaît de la liste et la mention du Kiosk aussi. Si une facture a déjà été émise pour ces départs, l'aperçu propose **Reçu remis** pour effacer la demande sans en émettre une autre.
 
 La facture s'ouvre en **aperçu** dans un nouvel onglet : concours, archers regroupés par club, détail de chaque départ et total. **Émettre la facture** lui donne un numéro définitif, propre au concours : code du concours, numéro d'ordre qui repart à 001 pour chaque concours, puis date et heure d'émission (par exemple `DEMO26-003-20261212-1405` : 3e facture du concours DEMO26, émise le 12/12/2026 à 14 h 05) ; elle se réimprime ensuite à l'identique depuis le tableau de bord. Les factures émises avec une version précédente gardent leur numéro (2026-0012). **Imprimer / Enregistrer en PDF** pour l'imprimer ou l'envoyer par e-mail.
 
@@ -491,12 +516,12 @@ Dans **⚙ Paramètres**, vérifiez que sa catégorie est dans la bonne colonne 
 
 <br>
 
-RegistrArc garde son engagement avec son paiement, tel qu'il était au dernier paiement enregistré : l'argent encaissé ne disparaît ni de la caisse ni du tableau de bord. Choisissez le statut **Absents** dans le filtre **Statut paiement** : il y est marqué « Absent · supprimé d'I@nseo ». **Rembourser** le rembourse ; **Supprimer le paiement** le retire définitivement. Il n'apparaît plus dans le mode Kiosk, la vue Par archer, les feuilles de marque, les QR codes ni la carte des clubs.
+RegistrArc garde son engagement avec son paiement, tel qu'il était au dernier paiement enregistré : l'argent encaissé ne disparaît ni de la caisse ni du tableau de bord. Choisissez le statut **Absents** dans le filtre **Statut paiement** : il y est marqué « Absent · supprimé d'I@nseo ». **Rembourser** le rembourse ; **Supprimer le paiement** le retire définitivement. Il n'apparaît plus dans le Kiosk, la vue Par archer, les feuilles de marque, les QR codes ni la carte des clubs.
 
 </details>
 
 <details>
-<summary>Un blason ou une catégorie est en rouge dans le mode Kiosk</summary>
+<summary>Un blason ou une catégorie est en rouge dans le Kiosk</summary>
 
 <br>
 
@@ -554,14 +579,14 @@ Sur l'ancien ordinateur : **⚙ Paramètres**, partie 4, **Exporter**. Sur le no
 
 ## Aide intégrée et suggestions
 
-Ce mode d'emploi est disponible dans RegistrArc, même sans internet : bouton **? Aide** en haut des pages (lien **Aide** dans le mode Kiosk).
+Ce mode d'emploi est disponible dans RegistrArc, même sans internet : bouton **? Aide** en haut des pages.
 
 <img src="docs/images/aide.png" alt="L'aide dans le module, avec son sommaire" width="100%">
 
 - Le **sommaire**, à droite, suit votre lecture ; sur téléphone, il s'ouvre avec le bouton **Sommaire**.
 - Ses parties se replient : la partie en cours de lecture s'ouvre toute seule, et le **chevron** devant chaque partie l'ouvre ou la ferme.
 - **Tout déplier**, **Tout replier** et **Imprimer** sont en haut de la page.
-- Depuis les paramètres ou le mode Kiosk, l'aide s'ouvre directement sur la partie qui les concerne.
+- Depuis les paramètres, l'aide s'ouvre directement sur la partie qui les concerne.
 
 ### Signaler un problème ou proposer une idée
 
@@ -598,7 +623,7 @@ Le bouton ouvre une page avec la version installée, la nouvelle version et ses 
 
 <br>
 
-La version est indiquée en petit en bas de la page **⚙ Paramètres** (par exemple « RegistrArc 1.3.0 ») et dans le sous-titre de l'aide. Le bouton de mise à jour n'apparaît que pour l'administrateur d'I@nseo, quand l'ordinateur a accès à internet et qu'une nouvelle version existe.
+La version est indiquée en petit en bas de la page **⚙ Paramètres** (par exemple « RegistrArc 1.4.0 ») et dans le sous-titre de l'aide. Le bouton de mise à jour n'apparaît que pour l'administrateur d'I@nseo, quand l'ordinateur a accès à internet et qu'une nouvelle version existe.
 
 </details>
 
@@ -606,7 +631,34 @@ La version est indiquée en petit en bas de la page **⚙ Paramètres** (par exe
 
 Ce qui change pour vous à chaque nouvelle version. La version installée est écrite en petit, en bas de la page **⚙ Paramètres**.
 
-### Version 1.3.0
+### Version 1.4.0
+
+**Dans le Kiosk** (le « mode Kiosk » s'appelle maintenant simplement **Kiosk**)
+
+- **Un écran refait** : en haut, **←** pour revenir à la liste et le prénom de l'opérateur, plus grands ; les chiffres en tuiles ; un interrupteur **payés / gratuits** pour afficher tout le monde ; **Tout sélectionner** à côté de la recherche. Voir [encaisser sur un téléphone](#encaisser-sur-un-téléphone-kiosk).
+- **Places libres de chaque départ**, sous son nom : en vert, en orange à 10 places ou moins, « complet » en rouge. Elles viennent des réglages d'I@nseo (cibles × archers par cible) ; un archer signalé absent libère la sienne. Au-delà de 4 départs, des flèches **‹ ›** font défiler la rangée.
+- **La butte de tir** ouvre la carte des places des départs choisis. À 10 places ou moins, elle donne les cibles restantes et leur blason, pour placer un archer de dernière minute (« 2 × Trispot · 40 cm · cible 5 »).
+- **Pastille rouge** sur la butte quand un archer absent, ou un engagement supprimé d'I@nseo, libère une place sur un départ qui en a 10 ou moins ; la carte le précise (« 1 place libérée : 1 absent »). Au-delà de 10 places, rien ne s'affiche : la place s'ajoute simplement aux places libres.
+- **Un reçu après avoir payé** : cochez des archers déjà payés, la barre du bas propose **Demander un reçu** (ou **Retirer le reçu**). La caisse ne bouge pas.
+- **Jamais encaissé deux fois** : un archer déjà payé ou remboursé, coché avec d'autres, est laissé tel quel.
+
+**Dans la liste des engagements**
+
+- **Fin de ligne refaite** : le mode de paiement et **Valider** en vert ; une fois payé, le mode reste à la même place dans un champ gris. Le reste est dans le menu **Actions ▾** : **Facture**, **Note pour le greffe**, **Rembourser…**, **Annuler le paiement** (en rouge). Voir [encaisser à l'ordinateur](#encaisser-à-lordinateur).
+- **Tag Reçu demandé** au bout de la ligne d'un archer qui attend un reçu : il ouvre sa facture.
+- **Paiement gratuit** (mode Gratuit ou 0 €) : ni remboursé, ni annulé, à l'unité comme en masse ; son menu ne propose que **Facture** et **Note**.
+- **Jamais de remboursement en mode Gratuit**, ni dans la liste, ni dans le Kiosk. Un fichier d'un autre poste encore en ancienne version, avec un remboursement « en Gratuit », est repris dans le mode du paiement. Voir [rembourser, corriger, noter](#rembourser-corriger-noter).
+
+**Factures**
+
+- **Reçu demandé** : émettre la facture efface la demande, dans la liste comme dans le Kiosk. Si une facture existe déjà pour ces départs, **Reçu remis** efface la demande sans en émettre une autre. Voir [les factures](#les-factures).
+- **Chaque concours range ses factures à part.** Les factures déjà émises y sont réparties toutes seules à la première ouverture, avec leur numéro ; la numérotation continue.
+
+<details>
+<summary><strong>Version 1.3.0</strong></summary>
+
+<br>
+
 
 **Au greffe**
 
@@ -626,6 +678,8 @@ Ce qui change pour vous à chaque nouvelle version. La version installée est é
 **Dans l'aide**
 
 - **Captures d'écran refaites**, chacune dans la partie du mode d'emploi qu'elle illustre.
+
+</details>
 
 <details>
 <summary><strong>Version 1.2.9</strong></summary>
@@ -679,10 +733,10 @@ Ce qui change pour vous à chaque nouvelle version. La version installée est é
 
 **Au greffe**
 
-- **Archer absent** : dans le mode Kiosk, le bouton **Absent** (au petit girophare) signale l'archer au greffe. S'il a déjà payé, RegistrArc demande s'il faut rembourser son départ (motif « Archer absent », dans le mode de son paiement ou le mode choisi). **Présent** retire le signalement. Voir [encaisser sur un téléphone](#encaisser-sur-un-téléphone-mode-kiosk).
+- **Archer absent** : dans le Kiosk, le bouton **Absent** (au petit girophare) signale l'archer au greffe. S'il a déjà payé, RegistrArc demande s'il faut rembourser son départ (motif « Archer absent », dans le mode de son paiement ou le mode choisi). **Présent** retire le signalement. Voir [encaisser sur un téléphone](#encaisser-sur-un-téléphone-kiosk).
 - **Les absents dans la liste** : un bouton par archer absent en haut de la liste (girophare, **ABSENT**, nom, prénom, cible), son nom barré, et le statut **Absents** dans le filtre pour les voir tous. Pointer l'archer qui arrive finalement retire le signalement. Le tableau de bord les compte dans « À vérifier ».
 - **Archer payé puis supprimé d'I@nseo** : son engagement et son paiement sont gardés, l'argent encaissé ne disparaît pas. Il n'est visible qu'avec le statut **Absents**, pour être remboursé si besoin.
-- **Gratuit, c'est 0 €** : un départ gratuit ou offert affiche 0 € dans le kiosque ; en mode Gratuit, le total, le bouton et les confirmations indiquent 0 €.
+- **Gratuit, c'est 0 €** : un départ gratuit ou offert affiche 0 € dans le Kiosk ; en mode Gratuit, le total, le bouton et les confirmations indiquent 0 €.
 
 **Imports**
 
@@ -698,7 +752,7 @@ Ce qui change pour vous à chaque nouvelle version. La version installée est é
 
 **Au greffe**
 
-- **Encaisser pointe l'archer** : valider un paiement depuis la liste ou le mode Kiosk note aussi l'archer comme passé au greffe pour ce départ. C'est réglé par défaut ; l'option se décoche dans **⚙ Paramètres**, partie **Paiements**.
+- **Encaisser pointe l'archer** : valider un paiement depuis la liste ou le Kiosk note aussi l'archer comme passé au greffe pour ce départ. C'est réglé par défaut ; l'option se décoche dans **⚙ Paramètres**, partie **Paiements**.
 - **Supprimer le paiement défait tout** : l'engagement redevient à payer, le remboursement éventuel est annulé, et l'archer n'est plus pointé au greffe.
 - **Un remboursement demande toujours un motif** (forfait, erreur d'inscription…), noté dans la caisse.
 - **Les boutons groupés** (Valider, Supprimer le paiement, Rembourser) ne s'activent qu'à partir de 2 engagements cochés ; pour un seul, utilisez les boutons de sa ligne. Le nombre d'engagements cochés s'affiche une fois, devant les boutons.
@@ -709,7 +763,7 @@ Ce qui change pour vous à chaque nouvelle version. La version installée est é
 
 - **Un tableau de bord plus clair**, en deux vues : **Greffe** (en bref, passage au greffe départ par départ, qui vient, outils) et **Trésorier** (en bref, caisse, recettes, banque et factures, sauvegarde et fin du concours). Chaque partie se replie d'un clic sur son bandeau. Voir [le tableau de bord](#le-tableau-de-bord).
 - **Clôture de caisse simplifiée** : à chaque clôture, comptez pièce par pièce ou tapez un seul montant, quel que soit le type du fond de caisse.
-- **Des logos pour les moyens de paiement** (pièces, chèque, carte, virement…), dans les paramètres et le mode Kiosk.
+- **Des logos pour les moyens de paiement** (pièces, chèque, carte, virement…), dans les paramètres et le Kiosk.
 
 **Dans les paramètres**
 
@@ -746,7 +800,7 @@ Ce qui change pour vous à chaque nouvelle version. La version installée est é
 - **Pointer les archers qui arrivent** : choisissez **Par archer** au-dessus du champ Opérateur. La liste montre une ligne par archer et une colonne par départ. Quand un archer se présente, cliquez sur la **croix rouge** : elle devient une **coche verte**, et sa cible et son blason s'affichent. Sous chaque départ, un petit compteur indique combien d'archers il reste à accueillir (par exemple **8/25**). Voir [le passage au greffe](#pointer-le-passage-au-greffe).
 - **Chercher plus vite** : la liste se met à jour pendant que vous tapez, sans bouton à cliquer. La **croix rouge** à côté de la recherche efface tous les filtres.
 - **Plusieurs archers d'un coup** : séparez les noms par un point-virgule, par exemple `terrieur ; dupont`.
-- **Archer surclassé** : quand un archer tire dans une catégorie plus âgée que la sienne, sa catégorie s'affiche en rouge, comme dans le kiosque.
+- **Archer surclassé** : quand un archer tire dans une catégorie plus âgée que la sienne, sa catégorie s'affiche en rouge, comme dans le Kiosk.
 
 **Pour le trésorier**
 
@@ -779,7 +833,7 @@ Ce qui change pour vous à chaque nouvelle version. La version installée est é
 - **L'aide dans le module** : ce mode d'emploi s'ouvre avec le bouton **? Aide**, même sans internet.
 - **Un tableau de bord en trois pages** (Greffe, Trésorier, Terrain), avec les chiffres utiles et des graphiques, et les points à vérifier signalés ⚠.
 - **La carte des clubs** montre d'où viennent les archers.
-- **Dans le kiosque** : le blason de chaque archer, et en rouge ce qui mérite un coup d'œil (blason inhabituel, archer surclassé). Un archer remboursé n'est plus compté dans ce qui reste à encaisser.
+- **Dans le Kiosk** : le blason de chaque archer, et en rouge ce qui mérite un coup d'œil (blason inhabituel, archer surclassé). Un archer remboursé n'est plus compté dans ce qui reste à encaisser.
 - **Des mises à jour plus sûres** : chaque fichier est vérifié avant d'être installé.
 - **Des exports pour tableur plus sûrs** : une valeur saisie ne peut plus être prise pour une formule par Excel ou LibreOffice.
 - La version installée s'affiche en bas de la page **⚙ Paramètres**.

@@ -69,30 +69,19 @@ function registrarc_restore_backup($TourId, $bundle, array $skip = []) {
         $restored++;
     }
 
-    // Factures : ajoutées au registre si leur numéro n'existe pas déjà
+    // Factures : ajoutées au fichier du concours si leur numéro n'y est pas déjà
+    // (une facture émise après la sauvegarde n'est jamais effacée)
     if (!empty($bundle['invoices']) && is_array($bundle['invoices'])) {
-        registrarc_update_json_file(registrarc_invoices_file_path(), function (array &$registry) use ($bundle, $TourId) {
-            $registry += ['sequences' => [], 'counters' => [], 'invoices' => []];
+        registrarc_invoices_migrate_legacy();
 
+        registrarc_update_json_file(registrarc_invoices_file_path($TourId), function (array &$registry) use ($bundle, $TourId) {
             foreach ($bundle['invoices'] as $number => $invoice) {
-                if (isset($registry['invoices'][$number]) || !is_array($invoice)) {
+                // Numéro par concours (DEMO26-003-20261212-1405) ou ancien numéro par année (2026-0012)
+                if (!is_array($invoice) || (registrarc_invoice_sequence_of($number, $invoice) === null && !preg_match('/^\d{4}-\d+$/', (string)$number))) {
                     continue;
                 }
 
-                // Numéro par concours : le compteur de sa série ne redescend jamais
-                $seq = registrarc_invoice_sequence_of($number, $invoice);
-
-                if ($seq !== null) {
-                    $registry['sequences'][$seq['series']] = max(isset($registry['sequences'][$seq['series']]) ? intval($registry['sequences'][$seq['series']]) : 0, $seq['sequence']);
-                } elseif (preg_match('/^(\d{4})-(\d+)$/', (string)$number, $m)) {
-                    // Ancien numéro par année
-                    $registry['counters'][$m[1]] = max(isset($registry['counters'][$m[1]]) ? intval($registry['counters'][$m[1]]) : 0, intval($m[2]));
-                } else {
-                    continue;
-                }
-
-                $invoice['tour_id'] = intval($TourId);
-                $registry['invoices'][$number] = $invoice;
+                registrarc_invoice_merge($registry, $number, $invoice, $TourId);
             }
         });
     }

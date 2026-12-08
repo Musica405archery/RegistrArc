@@ -143,11 +143,14 @@ function registrarc_apply_payment_changes($TourId, array $changes, $source) {
             if ($change['action'] === 'pay') {
                 $method = registrarc_normalize_payment_code($change['method']);
                 $amount = registrarc_is_free_method($method) ? 0.0 : (float)$e['amount_due'];
+                // Un paiement n'efface jamais une demande de reçu en attente : seule
+                // registrarc_set_receipt_requests() la retire, ou l'émission de la facture
+                $receipt = !empty($change['receipt']) || ($prevStatus === 'PAYE' && !empty($prev['receipt_required']));
 
                 if ($prevStatus === 'PAYE') {
                     if ($prevMethod === $method) {
                         // Déjà payé de la même façon : seul le reçu peut changer
-                        $payments[(string)$id]['receipt_required'] = !empty($change['receipt']);
+                        $payments[(string)$id]['receipt_required'] = $receipt;
                         $payments[(string)$id]['updated_at'] = $now;
                         $done[] = $id;
                         continue;
@@ -159,7 +162,7 @@ function registrarc_apply_payment_changes($TourId, array $changes, $source) {
                 $payments[(string)$id] = [
                     'status' => 'PAYE',
                     'method' => $method,
-                    'receipt_required' => !empty($change['receipt']),
+                    'receipt_required' => $receipt,
                     'amount' => $amount,
                     'paid_at' => $now,
                     'updated_at' => $now,
@@ -170,6 +173,15 @@ function registrarc_apply_payment_changes($TourId, array $changes, $source) {
             } elseif ($change['action'] === 'cancel') {
                 if ($prevStatus !== 'PAYE' && $prevStatus !== 'REMBOURSE') {
                     $skipped[$id] = "pas de paiement à supprimer";
+                    continue;
+                }
+
+                // Un paiement gratuit (mode Gratuit ou 0 €) ne se supprime pas au comptoir, à
+                // l'unité comme en masse ; sauf un engagement supprimé d'I@nseo, et sauf
+                // un import, qui reprend l'état de l'autre poste
+                if ($prevStatus === 'PAYE' && $source !== 'import' && empty($e['removed'])
+                    && !registrarc_payment_refundable($prevAmount, $prevMethod)) {
+                    $skipped[$id] = "paiement gratuit : il ne se supprime pas";
                     continue;
                 }
 
@@ -208,6 +220,15 @@ function registrarc_apply_payment_changes($TourId, array $changes, $source) {
                 }
 
                 $refundMethod = registrarc_normalize_payment_code($change['method']);
+
+                // On rend de l'argent : jamais « en Gratuit », d'où que vienne la demande
+                // (un import remplace un tel mode par celui du paiement, voir
+                // registrarc_import_registrations_plan())
+                if (registrarc_is_free_method($refundMethod)) {
+                    $skipped[$id] = "un remboursement ne peut pas se faire en mode Gratuit";
+                    continue;
+                }
+
                 $payments[(string)$id] = $prev;
                 $payments[(string)$id]['status'] = 'REMBOURSE';
                 $payments[(string)$id]['refund_method'] = $refundMethod;
@@ -230,6 +251,77 @@ function registrarc_apply_payment_changes($TourId, array $changes, $source) {
     return ['ok' => $ok, 'done' => $done, 'skipped' => $skipped];
 }
 
+// Demande de reçu après coup, sur des engagements déjà payés (Kiosk) : $required vrai la
+// pose, faux la retire. Ne touche pas à la caisse (rien au journal) ; possible aussi pour
+// un chèque déjà remis en banque. Un engagement non payé est laissé de côté.
+// Retourne ['ok' => bool, 'done' => [ids], 'skipped' => [id => raison]]
+function registrarc_set_receipt_requests($TourId, array $ids, $required) {
+    $done = [];
+    $skipped = [];
+    $now = date('Y-m-d H:i:s');
+    $operator = registrarc_operator_name();
+
+    $ok = registrarc_update_payments($TourId, function (array &$payments) use ($ids, $required, $now, $operator, &$done, &$skipped) {
+        foreach (array_unique(array_map('intval', $ids)) as $id) {
+            $key = (string)$id;
+            $status = isset($payments[$key]['status']) ? strtoupper((string)$payments[$key]['status']) : 'NON_PAYE';
+
+            if ($status !== 'PAYE') {
+                $skipped[$id] = "pas de paiement : reçu impossible";
+                continue;
+            }
+
+            $payments[$key]['receipt_required'] = (bool)$required;
+
+            if ($required) {
+                $payments[$key]['receipt_requested_at'] = $now;
+                $payments[$key]['receipt_requested_by'] = $operator;
+            } else {
+                unset($payments[$key]['receipt_requested_at'], $payments[$key]['receipt_requested_by']);
+            }
+
+            $payments[$key]['updated_at'] = $now;
+            $done[] = $id;
+        }
+
+        return !empty($done);
+    });
+
+    registrarc_load_engagements($TourId, true);
+
+    return ['ok' => $ok, 'done' => $done, 'skipped' => $skipped];
+}
+
+// Reçu fait : la facture $number émise pour ces engagements efface leur demande de reçu
+// (« Reçu demandé » disparaît de la liste et du Kiosk) et garde le numéro de la facture.
+// Retourne vrai si rien n'était en attente ou si l'écriture a réussi.
+function registrarc_mark_receipts_issued($TourId, array $ids, $number) {
+    $now = date('Y-m-d H:i:s');
+
+    $ok = registrarc_update_payments($TourId, function (array &$payments) use ($ids, $number, $now) {
+        $changed = false;
+
+        foreach (array_unique(array_map('intval', $ids)) as $id) {
+            $key = (string)$id;
+
+            if (empty($payments[$key]['receipt_required'])) {
+                continue;
+            }
+
+            $payments[$key]['receipt_required'] = false;
+            $payments[$key]['receipt_invoice'] = (string)$number;
+            $payments[$key]['receipt_issued_at'] = $now;
+            $changed = true;
+        }
+
+        return $changed;
+    });
+
+    registrarc_load_engagements($TourId, true);
+
+    return $ok;
+}
+
 function registrarc_record_payments($TourId, array $ids, $method, $receipt, $source) {
     $changes = [];
 
@@ -239,7 +331,7 @@ function registrarc_record_payments($TourId, array $ids, $method, $receipt, $sou
 
     $result = registrarc_apply_payment_changes($TourId, $changes, $source);
 
-    // Paiement au comptoir (liste ou mode Kiosk) : l'archer est là, il est pointé
+    // Paiement au comptoir (liste ou Kiosk) : l'archer est là, il est pointé
     // au greffe si l'option est cochée. Pas pour un paiement en ligne ou importé.
     if ($result['ok'] && !empty($result['done']) && in_array($source, ['liste', 'kiosque'], true)
         && registrarc_load_greffe_options($TourId)['checkin_on_payment']) {
@@ -258,7 +350,7 @@ function registrarc_cancel_payments($TourId, array $ids, $source) {
 
     $result = registrarc_apply_payment_changes($TourId, $changes, $source);
 
-    // Supprimer le paiement au comptoir (liste ou mode Kiosk) défait tout :
+    // Supprimer le paiement au comptoir (liste ou Kiosk) défait tout :
     // l'engagement redevient à payer et l'archer n'est plus pointé au greffe
     if ($result['ok'] && !empty($result['done']) && in_array($source, ['liste', 'kiosque'], true)) {
         registrarc_clear_checked_in($TourId, $result['done']);
@@ -285,7 +377,7 @@ function registrarc_refund_payments($TourId, array $ids, $refundMethod, $source,
     return registrarc_apply_payment_changes($TourId, $changes, $source);
 }
 
-// Archers signalés absents (mode Kiosk) et, si on le demande, départs déjà payés
+// Archers signalés absents (Kiosk) et, si on le demande, départs déjà payés
 // remboursés, motif « Archer absent ». $refundMethod : mode du remboursement, ou ''
 // pour rembourser chacun dans le mode de son paiement. Un départ payé 0 € (Gratuit)
 // n'a rien à rembourser.
@@ -420,10 +512,18 @@ function registrarc_import_registrations_plan(array $data, array $localMap, arra
                 }
 
                 $reason = isset($payment['refund_reason']) ? trim((string)$payment['refund_reason']) : '';
+                $refundMethod = !empty($payment['refund_method']) ? registrarc_clean_payment_method($payment['refund_method'], $paymentModes) : $method;
+
+                // Remboursé « en Gratuit » sur un poste d'une ancienne version : jamais
+                // de remboursement en Gratuit, il est repris dans le mode du paiement
+                if (registrarc_is_free_method($refundMethod)) {
+                    $refundMethod = $method;
+                }
+
                 $plan['changes'][] = [
                     'id' => $id,
                     'action' => 'refund',
-                    'method' => !empty($payment['refund_method']) ? registrarc_clean_payment_method($payment['refund_method'], $paymentModes) : $method,
+                    'method' => $refundMethod,
                     'reason' => $reason !== '' ? $reason : 'Remboursement importé',
                 ];
             }

@@ -94,7 +94,7 @@ test('facture : numéro avec le code du concours, repart à 001 pour chaque conc
 
     assert_true((bool)preg_match('/^26-0042-001-\d{8}-\d{4}$/', $n1), 'numéro : ' . $n1);
     assert_true((bool)preg_match('/^26-0042-002-\d{8}-\d{4}$/', $n2), 'numéro : ' . $n2);
-    assert_same(substr($n1, -13), date('Ymd-Hi', strtotime(registrarc_find_invoice($n1)['issued_at'])), 'horodatage = date d\'émission');
+    assert_same(substr($n1, -13), date('Ymd-Hi', strtotime(registrarc_find_invoice(1, $n1)['issued_at'])), 'horodatage = date d\'émission');
     assert_same([$n2, $n1], array_keys(registrarc_invoices_for_tour(1)), 'plus récente en premier');
 
     // Autre concours : la numérotation repart à 001
@@ -105,6 +105,46 @@ test('facture : numéro avec le code du concours, repart à 001 pour chaque conc
     // Sans code de concours : T{id}
     unset($_SESSION['TourCode']);
     assert_true(strpos(registrarc_issue_invoice(3, [$a], $snap), 'T3-001-') === 0);
+
+    // Un fichier par concours, chacun avec ses seules factures
+    foreach ([1 => 2, 2 => 1, 3 => 1] as $tourId => $count) {
+        assert_true(is_file(registrarc_invoices_file_path($tourId)), 'fichier du concours ' . $tourId);
+        assert_same($count, count(registrarc_invoices_for_tour($tourId)), 'factures du concours ' . $tourId);
+    }
+
+    assert_true(!is_file(registrarc_invoices_legacy_path()), 'plus de registre commun');
+    assert_true(registrarc_find_invoice(2, $n1) === null, 'facture d\'un autre concours introuvable');
+});
+
+test('facture : l\'ancien registre commun est réparti dans un fichier par concours', function () {
+    $snap = ['rows' => [['nom' => 'NOM1', 'prenom' => 'Prénom1']], 'total' => 10];
+    $legacy = [
+        'sequences' => ['26-0042' => 2, 'SALLE25' => 5],
+        'counters' => ['2025' => 7],
+        'invoices' => [
+            '2025-0007' => ['number' => '2025-0007', 'tour_id' => 1, 'engagement_ids' => [1], 'issued_at' => '2025-03-01 10:00:00', 'snapshot' => $snap],
+            '26-0042-001-20261212-0912' => ['number' => '26-0042-001-20261212-0912', 'series' => '26-0042', 'sequence' => 1, 'tour_id' => 1, 'engagement_ids' => [2], 'issued_at' => '2026-12-12 09:12:00', 'snapshot' => $snap],
+            '26-0042-002-20261212-1047' => ['number' => '26-0042-002-20261212-1047', 'series' => '26-0042', 'sequence' => 2, 'tour_id' => 1, 'engagement_ids' => [3], 'issued_at' => '2026-12-12 10:47:00', 'snapshot' => $snap],
+            'SALLE25-005-20251115-1600' => ['number' => 'SALLE25-005-20251115-1600', 'series' => 'SALLE25', 'sequence' => 5, 'tour_id' => 2, 'engagement_ids' => [4], 'issued_at' => '2025-11-15 16:00:00', 'snapshot' => $snap],
+        ],
+    ];
+    @mkdir(REGISTRARC_DATA_DIR, 0775, true);
+    file_put_contents(registrarc_invoices_legacy_path(), json_encode($legacy));
+
+    // Premier accès : répartition, l'ancien fichier est gardé à part
+    assert_same(['26-0042-002-20261212-1047', '26-0042-001-20261212-0912', '2025-0007'], array_keys(registrarc_invoices_for_tour(1)));
+    assert_same(['SALLE25-005-20251115-1600'], array_keys(registrarc_invoices_for_tour(2)));
+    assert_true(!is_file(registrarc_invoices_legacy_path()), 'ancien registre renommé');
+    assert_true(is_file(registrarc_invoices_legacy_path() . '.migre'), 'ancien registre gardé');
+    assert_same(2, registrarc_find_invoice(2, 'SALLE25-005-20251115-1600')['tour_id']);
+
+    // La numérotation continue dans chaque concours
+    $_SESSION['TourCode'] = '26-0042';
+    assert_true(strpos(registrarc_issue_invoice(1, [5], $snap), '26-0042-003-') === 0);
+    $_SESSION['TourCode'] = 'SALLE25';
+    assert_true(strpos(registrarc_issue_invoice(2, [6], $snap), 'SALLE25-006-') === 0);
+    assert_same(4, count(registrarc_invoices_for_tour(1)), 'concours 1 : trois anciennes factures et une nouvelle');
+    assert_same(2, count(registrarc_invoices_for_tour(2)), 'concours 2 : une ancienne facture et une nouvelle');
 });
 
 test('facture : la restauration reprend le compteur du concours et les anciens numéros', function () {
@@ -119,10 +159,10 @@ test('facture : la restauration reprend le compteur du concours et les anciens n
     $backup['invoices']['2025-0007'] = ['number' => '2025-0007', 'tour_id' => 1, 'engagement_ids' => [], 'issued_at' => '2025-03-01 10:00:00', 'snapshot' => $snap];
 
     // Autre poste : registre vide, puis restauration
-    unlink(registrarc_invoices_file_path());
+    unlink(registrarc_invoices_file_path(1));
     registrarc_restore_backup(1, $backup);
 
-    assert_true(registrarc_find_invoice($n2) !== null && registrarc_find_invoice('2025-0007') !== null);
+    assert_true(registrarc_find_invoice(1, $n2) !== null && registrarc_find_invoice(1, '2025-0007') !== null);
     $n3 = registrarc_issue_invoice(1, [$a, $b], $snap);
     assert_true(strpos($n3, '26-0042-003-') === 0, 'suite après la restauration : ' . $n3);
 });

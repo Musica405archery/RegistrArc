@@ -75,8 +75,13 @@ function confirmBulkAction(type) {
     const actionText = actionTexts[type] || type;
 
     if (type !== 'validate') {
+        // Un paiement gratuit ne se supprime pas : le serveur le laisse tel quel
+        const freeNote = type === 'unvalidate'
+            ? '\n\nLes paiements gratuits (mode Gratuit ou 0 €) sont gardés.'
+            : '';
+
         return confirm(
-            'Vous allez ' + actionText + ' pour ' + count + ' engagement(s).\n\nConfirmer ?'
+            'Vous allez ' + actionText + ' pour ' + count + ' engagement(s).' + freeNote + '\n\nConfirmer ?'
         );
     }
 
@@ -160,6 +165,67 @@ function showRefundDialog(engagementId, ids, subtitle, note) {
 
 function openRefundDialog(btn) {
     showRefundDialog(btn.dataset.id, [], btn.dataset.archer + ' · ' + btn.dataset.amount + ' €', '');
+}
+
+// Menu « Actions » de fin de ligne (facture, note, rembourser, annuler). Ouvert en position
+// fixe : le tableau défile en largeur et rognerait un menu placé dans la cellule ; vers le
+// haut quand la place manque en bas. Fermé au clic ailleurs, avec Échap ou au défilement.
+function toggleRowMenu(btn) {
+    const panel = btn.nextElementSibling;
+    const wasOpen = panel && !panel.hidden;
+
+    closeRowMenus();
+
+    if (!panel || wasOpen) {
+        return;
+    }
+
+    panel.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    btn.classList.add('is-open');
+
+    const r = btn.getBoundingClientRect();
+    const width = panel.offsetWidth;
+    const height = panel.offsetHeight;
+    let top = r.bottom + 4;
+
+    if (top + height > window.innerHeight - 8 && r.top - height - 4 > 8) {
+        top = r.top - height - 4;
+    }
+
+    panel.style.left = Math.max(8, Math.min(r.right - width, window.innerWidth - width - 8)) + 'px';
+    panel.style.top = top + 'px';
+}
+
+function closeRowMenus() {
+    document.querySelectorAll('.row-menu-panel:not([hidden])').forEach(panel => {
+        const btn = panel.previousElementSibling;
+
+        panel.hidden = true;
+
+        if (btn) {
+            btn.setAttribute('aria-expanded', 'false');
+            btn.classList.remove('is-open');
+        }
+    });
+}
+
+function initRowMenus() {
+    document.addEventListener('click', event => {
+        if (!event.target.closest('.row-menu')) {
+            closeRowMenus();
+        }
+    });
+
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            closeRowMenus();
+        }
+    });
+
+    // Défilement de la page ou du tableau (capture : les défilements internes aussi)
+    window.addEventListener('scroll', closeRowMenus, true);
+    window.addEventListener('resize', closeRowMenus);
 }
 
 // Engagements cochés : seuls ceux payés plus de 0 € (hors Gratuit) sont envoyés
@@ -299,6 +365,7 @@ document.addEventListener('DOMContentLoaded', function() {
     checkModuleUpdate();
     initOperator();
     initLiveFilters();
+    initRowMenus();
     initFdm();
     initHorizontalScrollbars();
 });

@@ -699,21 +699,35 @@ button.checkin-btn:disabled { opacity: .5; cursor: wait; }
 .status-refunded { color: var(--muted); font-weight: 600; }
 .refund-reason { display: block; width: 100%; color: var(--muted); font-size: 12px; font-style: italic; }
 
+/* Fin de ligne : mode de paiement + Valider (ou paiement fait dans un champ gris de même
+   largeur), menu Actions, tag Reçu demandé ; le bouton Actions est aligné d'une ligne à l'autre.
+   La colonne (min-width plus bas) garde toujours le mode et Actions côte à côte ; le tag
+   passe dessous si la place manque, plutôt que de faire défiler le tableau en largeur */
 .payment-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 4px 6px;
+    white-space: nowrap;
 }
 
-.payment-actions form {
+.payment-slot,
+.payment-static {
+    flex: none;
+    width: 176px;
+    box-sizing: border-box;
+}
+
+.payment-actions form.payment-slot {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     margin: 0;
 }
 
-.payment-actions select {
+.payment-slot select {
+    flex: 1;
+    min-width: 0;
     height: 28px;
     padding: 0 6px;
     border: 1px solid var(--line-strong);
@@ -722,19 +736,159 @@ button.checkin-btn:disabled { opacity: .5; cursor: wait; }
     font-size: 12px;
 }
 
-.payment-method-label {
-    font-weight: 600;
+.payment-static {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    padding: 0 10px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: #f8fafc;
+    font-size: 12.5px;
 }
 
-.payment-receipt-label,
+.payment-static.is-muted { color: var(--muted); font-weight: 600; }
+.payment-static.is-free { color: var(--paid); }
+
+.payment-method-label {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+}
+
 .payment-deposit-label {
-    font-size: 12px;
+    flex: none;
+    margin-left: auto;
+    font-size: 11.5px;
+    font-weight: 600;
     padding: 1px 6px;
     border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
 }
 
-.payment-receipt-label { background: var(--warn-soft); color: var(--warn); }
-.payment-deposit-label { background: var(--accent-soft); color: var(--accent); }
+/* Menu Actions (assets/js/index.js : toggleRowMenu) : position fixe, calculée à l'ouverture */
+.row-menu {
+    flex: none;
+}
+
+.row-menu-btn {
+    gap: 6px;
+}
+
+.row-menu-btn.is-open {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #fff;
+}
+
+.row-menu-panel {
+    position: fixed;
+    z-index: 60;
+    min-width: 220px;
+    padding: 5px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: var(--surface);
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.18);
+    text-align: left;
+    white-space: nowrap;
+}
+
+.row-menu-panel[hidden] { display: none; }
+
+.row-menu-form { margin: 0; }
+
+.row-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 7px;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+
+/* Icônes dessinées une seule fois ici (masque teinté), pas répétées dans chaque ligne */
+.row-menu-item::before {
+    content: "";
+    flex: none;
+    width: 15px;
+    height: 15px;
+    background-color: var(--muted);
+    -webkit-mask: var(--row-icon) center / contain no-repeat;
+    mask: var(--row-icon) center / contain no-repeat;
+}
+
+.row-menu-item.icon-invoice { --row-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M6 2.5h12v19l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z'/%3E%3Cpath d='M9 8h6M9 12h6M9 16h3.5'/%3E%3C/svg%3E"); }
+.row-menu-item.icon-note { --row-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M4 20h4L19 9l-4-4L4 16z'/%3E%3Cpath d='M13.5 6.5l4 4'/%3E%3C/svg%3E"); }
+.row-menu-item.icon-refund { --row-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M9 14L4 9l5-5'/%3E%3Cpath d='M4 9h10a6 6 0 0 1 0 12h-3'/%3E%3C/svg%3E"); }
+.row-menu-item.icon-cancel { --row-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E"); }
+
+.row-menu-item:hover,
+.row-menu-item:focus-visible {
+    background: var(--accent-soft);
+    outline: none;
+}
+
+.row-menu-item.is-danger { color: var(--unpaid); }
+.row-menu-item.is-danger::before { background-color: var(--unpaid); }
+
+.row-menu-item.is-danger:hover,
+.row-menu-item.is-danger:focus-visible { background: #fdecec; }
+
+.row-menu-item.is-off {
+    color: #9ca3af;
+    cursor: default;
+}
+
+.row-menu-item.is-off::before { background-color: #d1d5db; }
+.row-menu-item.is-off:hover { background: none; }
+
+.row-menu-item small {
+    margin-left: auto;
+    padding-left: 12px;
+    color: #9ca3af;
+    font-size: 11.5px;
+    font-weight: 400;
+}
+
+.row-menu-sep {
+    height: 1px;
+    margin: 4px 6px;
+    background: var(--line);
+}
+
+/* Reçu demandé : ouvre la facture de l'archer ; disparaît quand elle est émise */
+.btn-receipt {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 26px;
+    padding: 0 10px;
+    border: 1px solid #f2c47c;
+    border-radius: 999px;
+    background: var(--warn-soft);
+    color: var(--warn);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.btn-receipt:hover {
+    border-color: var(--warn);
+}
 
 .summary-footer {
     display: flex;
@@ -803,7 +957,7 @@ dialog.rg-dialog::backdrop {
     margin-top: 6px;
 }
 
-/* --- Signalement « absent » (mode Kiosk) : petit girophare ------------------- */
+/* --- Signalement « absent » (Kiosk) : petit girophare ------------------- */
 /* Dôme rouge qui clignote sur son socle (immobile si l'appareil limite les animations) */
 .beacon {
     position: relative;

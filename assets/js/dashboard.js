@@ -316,7 +316,7 @@
             modes: {},
             tarifs: {},
             checked: 0,           // engagements passés au greffe
-            absent: 0,            // engagements signalés absents (mode Kiosk)
+            absent: 0,            // engagements signalés absents (Kiosk)
             removed: 0,           // engagements supprimés d'I@nseo, gardés pour leur paiement
             unassigned: 0,
             upgraded: 0,

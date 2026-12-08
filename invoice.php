@@ -291,7 +291,7 @@ function registrarc_render_error($title, $message) {
 $issuedInvoice = null;
 
 if ($invoiceParam !== '') {
-    $issuedInvoice = registrarc_find_invoice($invoiceParam);
+    $issuedInvoice = registrarc_find_invoice($TourId, $invoiceParam);
 
     if (!$issuedInvoice || intval($issuedInvoice['tour_id']) !== $TourId) {
         registrarc_render_error('Facture introuvable', 'Aucune facture n° ' . $invoiceParam . ' pour ce concours.');
@@ -357,11 +357,45 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['issue_invoice']) && !
         registrarc_render_error('Facture non émise', "Erreur lors de l'enregistrement." . registrarc_storage_error_suffix());
     }
 
+    // Reçu fait : la demande de reçu de ces engagements s'efface de la liste et du Kiosk
+    registrarc_mark_receipts_issued($TourId, $engagementIds, $number);
+
     header('Location: invoice.php?num=' . rawurlencode($number));
     exit();
 }
 
 $existingInvoice = $issuedInvoice ? null : registrarc_invoice_for_ids($TourId, $engagementIds);
+
+// Facture déjà émise pour ces engagements, reçu encore demandé : « Reçu remis » indique que
+// cette facture sert de reçu et efface la demande
+$pendingReceipts = 0;
+
+if ($existingInvoice) {
+    $invoicePayments = registrarc_load_payments($TourId);
+
+    foreach ($engagementIds as $id) {
+        if (!empty($invoicePayments[(string)$id]['receipt_required'])) {
+            $pendingReceipts++;
+        }
+    }
+}
+
+if ($existingInvoice && $pendingReceipts > 0 && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['receipt_done'])) {
+    checkACL(AclParticipants, AclReadWrite);
+
+    $formError = registrarc_check_form($TourId);
+
+    if ($formError !== '') {
+        registrarc_render_error('Reçu non enregistré', $formError);
+    }
+
+    if (!registrarc_mark_receipts_issued($TourId, $engagementIds, $existingInvoice['number'])) {
+        registrarc_render_error('Reçu non enregistré', "Erreur lors de l'enregistrement." . registrarc_storage_error_suffix());
+    }
+
+    header('Location: invoice.php?num=' . rawurlencode($existingInvoice['number']));
+    exit();
+}
 
 if ($issuedInvoice) {
     $invoiceNumber = $issuedInvoice['number'];
@@ -390,6 +424,15 @@ if ($issuedInvoice) {
             <?php if ($existingInvoice): ?>
                 Une facture a déjà été émise pour ces engagements :
                 <a href="invoice.php?num=<?php echo rawurlencode($existingInvoice['number']); ?>">facture n° <?php echo htmlspecialchars($existingInvoice['number']); ?></a>.
+
+                <?php if ($pendingReceipts > 0 && $canWrite): ?>
+                    <form method="POST" class="notice-receipt">
+                        <?php echo registrarc_form_fields($TourId); ?>
+                        Reçu demandé : si cette facture sert de reçu,
+                        <button type="submit" name="receipt_done" value="1" class="btn btn-small">Reçu remis</button>
+                        efface la demande.
+                    </form>
+                <?php endif; ?>
             <?php else: ?>
                 Aperçu : cette facture n'a pas encore de numéro. « Émettre la facture » lui attribue un numéro définitif
                 et l'enregistre telle quelle, pour pouvoir la réimprimer à l'identique.
