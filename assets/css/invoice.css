@@ -290,6 +290,22 @@ th {
     font-weight: 700;
 }
 
+/* Facture déjà émise, reçu encore demandé : « Reçu remis » efface la demande */
+.notice-receipt {
+    margin: 8px 0 0;
+}
+
+.notice-receipt .btn {
+    padding: 3px 10px;
+    border: 1px solid #93c5fd;
+    border-radius: 6px;
+    background: #fff;
+    color: #14336b;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
 .btn-ghost {
     background: #fff;
     color: #374151;

@@ -65,62 +65,203 @@ select {
 }
 
 /* --- En-tête ---------------------------------------------------------- */
+/* Ligne 1 : retour, titre et concours, opérateur ; ligne 2 : chiffres en tuiles */
 .topbar {
     background: var(--accent);
     color: var(--on-accent);
-    padding: 12px 14px 14px;
+    padding: 8px 12px 10px;
 }
 
 .topbar-line {
     display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.topbar-title {
+    flex: 1;
+    min-width: 0;
+    display: flex;
     align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
+    gap: 6px;
 }
 
 .title {
-    font-size: 18px;
+    flex: none;
+    font-size: 17px;
     font-weight: 700;
 }
 
 .subtitle {
+    min-width: 0;
+    overflow: hidden;
     color: var(--on-accent-muted);
-    font-size: 13px;
-    margin-top: 1px;
-}
-
-.topbar a {
-    color: var(--on-accent);
-    font-size: 14px;
-    text-decoration: none;
+    font-size: 12px;
     white-space: nowrap;
+    text-overflow: ellipsis;
 }
 
-.topbar-links {
-    display: flex;
-    gap: 14px;
+/* Retour à la liste complète : plus long que haut, pour ne pas épaissir l'en-tête */
+.topbar .btn-back {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 32px;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: var(--radius);
+    color: var(--on-accent);
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1;
+    text-decoration: none;
+}
+
+.topbar .btn-back:hover,
+.topbar .btn-back:focus-visible {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+/* Opérateur : pastille avec le prénom, modifiable d'un toucher */
+.operator {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 14px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--on-accent);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: text;
+}
+
+.operator:focus-within {
+    border-color: rgba(255, 255, 255, 0.8);
+}
+
+.operator input {
+    width: 92px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--on-accent);
+    font: inherit;
+    outline: none;
+}
+
+.operator input::placeholder {
+    color: var(--on-accent-muted);
 }
 
 .summary {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 16px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 2fr;
+    gap: 4px;
     margin-top: 8px;
-    font-size: 13px;
+}
+
+.tile {
+    padding: 4px 2px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.08);
     color: var(--on-accent-muted);
+    text-align: center;
+    line-height: 1.1;
 }
 
-.summary strong {
+.tile strong {
+    display: block;
     color: var(--on-accent);
-    font-weight: 600;
+    font-size: 15px;
+    font-weight: 700;
 }
 
-.summary .is-unpaid strong {
+.tile span {
+    font-size: 10.5px;
+}
+
+.tile.is-unpaid strong {
     color: #ffb4b4;
 }
 
-.summary .is-paid strong {
+.tile .is-paid strong {
     color: #9ff0bd;
+}
+
+/* Payés et gratuits : l'interrupteur les affiche dans la liste */
+.tile-toggle {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px dashed rgba(255, 255, 255, 0.35);
+    cursor: pointer;
+    user-select: none;
+}
+
+.tile-toggle-text {
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+}
+
+.tile-toggle-text strong {
+    display: inline;
+    font-size: 14px;
+}
+
+.tile-toggle input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.toggle-track {
+    flex: none;
+    position: relative;
+    width: 30px;
+    height: 17px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.25);
+    transition: background 0.15s;
+}
+
+.toggle-track::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.15s;
+}
+
+.tile-toggle.is-on {
+    border-style: solid;
+    border-color: #9ff0bd;
+    background: rgba(159, 240, 189, 0.14);
+}
+
+.tile-toggle.is-on .toggle-track {
+    background: #22c55e;
+}
+
+.tile-toggle.is-on .toggle-track::after {
+    transform: translateX(13px);
+}
+
+.tile-toggle input:focus-visible + .toggle-track {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
 }
 
 /* --- Recherche et filtres --------------------------------------------- */
@@ -129,12 +270,21 @@ select {
     top: 0;
     z-index: 50;
     background: var(--bg);
-    padding: 10px 14px 8px;
+    padding: 8px 14px;
     border-bottom: 1px solid var(--line);
+}
+
+/* Recherche et « Tout sélectionner » sur une ligne */
+.search-row {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
 }
 
 .search-input-wrap {
     position: relative;
+    flex: 1;
+    min-width: 0;
 }
 
 .search-input-wrap input[type="text"] {
@@ -166,17 +316,84 @@ select {
     cursor: pointer;
 }
 
-.filters {
+/* Départs : défilent de gauche à droite (flèches au-delà de 4), bouton des places au bout */
+.sessions-row {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 8px 14px;
+    gap: 5px;
     margin-top: 8px;
 }
 
+.sessions-scroll {
+    min-width: 0;
+    overflow-x: auto;
+    border-radius: var(--radius);
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+}
+
+.sessions-scroll::-webkit-scrollbar {
+    display: none;
+}
+
+.sessions-arrow {
+    flex: none;
+    width: 22px;
+    height: 46px;
+    padding: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--accent);
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.sessions-arrow:disabled {
+    background: #f6f7f9;
+    color: #c5cbd3;
+    cursor: default;
+}
+
+.places-btn {
+    position: relative;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 46px;
+    margin-left: auto;
+    padding: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    cursor: pointer;
+}
+
+.places-btn[aria-expanded="true"] {
+    border-color: var(--accent);
+    background: var(--accent);
+}
+
+.places-dot {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    width: 11px;
+    height: 11px;
+    border: 2px solid var(--bg);
+    border-radius: 50%;
+    background: #dc2626;
+}
+
+.places-dot[hidden] { display: none; }
+
 .segmented {
     display: inline-flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 1px;
     background: var(--line-strong);
     border: 1px solid var(--line-strong);
@@ -203,6 +420,122 @@ select {
     position: absolute;
     opacity: 0;
     pointer-events: none;
+}
+
+/* Places libres sous le nom du départ : rouge complet, orange peu, vert sinon
+   (sur un départ sélectionné, mêmes teintes que le bandeau du haut) */
+.session-pill {
+    flex: none;
+    flex-direction: column;
+    padding: 0 9px;
+    font-size: 13px;
+    line-height: 1.15;
+    white-space: nowrap;
+}
+
+.session-pill.has-places {
+    min-height: 46px;
+    padding: 4px 7px;
+}
+
+.pill-free {
+    margin-top: 2px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.pill-free.is-full { color: var(--unpaid); }
+.pill-free.is-few { color: var(--warn); }
+.pill-free.is-ok { color: var(--paid); }
+
+.session-pill.is-on .pill-free.is-full { color: #ffb4b4; }
+.session-pill.is-on .pill-free.is-few { color: #fcd9a8; }
+.session-pill.is-on .pill-free.is-ok { color: #9ff0bd; }
+
+/* Carte des places (bouton butte) : une ligne par départ sélectionné ; complet en
+   rouge, beaucoup de places en vert, peu de places en orange avec les cibles restantes */
+.places-card {
+    margin-top: 8px;
+    overflow: hidden;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-size: 12.5px;
+    line-height: 1.35;
+}
+
+.places-card[hidden],
+.pc-sec[hidden] { display: none; }
+
+.pc-sec {
+    padding: 6px 10px;
+    border-top: 1px solid var(--line);
+}
+
+.pc-sec.is-first { border-top: 0; }
+
+.pc-sec.is-full { color: var(--unpaid); }
+.pc-free { color: var(--paid); font-weight: 600; }
+
+.pc-sec.is-few {
+    background: #fff7ed;
+    color: #7c2d12;
+}
+
+.pc-sec.is-few .pc-title {
+    margin-bottom: 2px;
+    color: #9a3412;
+}
+
+.pc-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 6px;
+    margin-top: 2px;
+    color: #374151;
+}
+
+.pc-img {
+    display: inline-flex;
+    gap: 2px;
+    min-width: 18px;
+}
+
+.pc-img img {
+    width: 18px;
+    height: 18px;
+}
+
+.pc-noimg {
+    width: 18px;
+    height: 18px;
+    border: 1.5px dashed #9ca3af;
+    border-radius: 50%;
+}
+
+.pc-n { min-width: 22px; font-weight: 700; }
+.pc-targets { color: var(--muted); }
+.pc-note { margin-top: 3px; font-style: italic; }
+
+/* Places libérées par un absent ou un engagement supprimé d'I@nseo (pastille rouge du bouton) */
+.pc-freed {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 1px 0 2px;
+    color: var(--unpaid);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.pc-freed::before {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #dc2626;
 }
 
 .session-pill.is-on,
@@ -272,28 +605,29 @@ select {
     accent-color: var(--accent);
 }
 
-.results {
-    margin-left: auto;
-    display: inline-flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.results-count {
-    color: var(--muted);
-    font-size: 13px;
-}
-
+/* « Tout sélectionner », avec le nombre d'archers affichés dessous */
 .select-all {
-    min-height: 36px;
-    padding: 0 12px;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 42px;
+    padding: 0 10px;
     border: 1px solid var(--accent);
     border-radius: var(--radius);
     background: var(--surface);
     color: var(--accent);
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
+    line-height: 1.1;
     cursor: pointer;
+}
+
+.select-all small {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 400;
 }
 
 .select-all:disabled {
@@ -410,31 +744,6 @@ select {
 .flag-tarif { color: var(--accent); }
 .flag-note { color: var(--muted); font-style: italic; }
 
-.operator {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-top: 8px;
-    font-size: 13px;
-    color: var(--on-accent-muted);
-}
-
-.operator input {
-    flex: 1;
-    max-width: 200px;
-    height: 28px;
-    padding: 0 8px;
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    border-radius: 6px;
-    background: rgba(255, 255, 255, 0.12);
-    color: var(--on-accent);
-    font: inherit;
-}
-
-.operator input::placeholder {
-    color: var(--on-accent-muted);
-}
-
 .row-amount {
     text-align: right;
     white-space: nowrap;
@@ -537,6 +846,31 @@ select {
     cursor: default;
 }
 
+/* Mode reçu : archers cochés tous déjà payés ; « Demander un reçu » remplace les modes
+   de paiement, la case Reçu demandé et le bouton Encaisser */
+.btn-receipt {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.bulk-nothing {
+    display: none;
+    color: var(--paid);
+    font-weight: 600;
+}
+
+.is-receipt-mode .pay-modes,
+.is-receipt-mode .pay-receipt,
+.is-receipt-mode #bulkSubmit,
+.is-receipt-mode .bulk-total {
+    display: none;
+}
+
+.is-receipt-mode .btn-receipt { display: inline-flex; }
+.is-receipt-mode .bulk-nothing { display: inline; }
+
 /* Blason de l'archer (images de cibles d'I@nseo) : logo puis libellé à sa droite,
    centré dans l'espace entre le nom et le prix */
 .row-face {
@@ -599,12 +933,6 @@ select {
 
     .list {
         border-radius: 0;
-    }
-
-    .results {
-        margin-left: 0;
-        width: 100%;
-        justify-content: space-between;
     }
 }
 

@@ -181,7 +181,7 @@ test('paiement au comptoir : pointe au greffe seulement si l\'option est cochée
     registrarc_record_payments(1, [$a], 'ESP', false, 'liste');
     assert_same('', registrarc_load_engagements(1, true)[$a]['checked_in']);
 
-    // Option cochée : liste et mode Kiosk pointent, pas un paiement en ligne
+    // Option cochée : liste et Kiosk pointent, pas un paiement en ligne
     test_settings(['greffe' => ['checkin_on_payment' => true]]);
     assert_same(true, registrarc_load_greffe_options(1)['checkin_on_payment']);
     registrarc_record_payments(1, [$b], 'CHQ', false, 'kiosque');
@@ -245,7 +245,7 @@ test('surclassé : catégorie d\'âge différente de la catégorie de classement
     assert_same(false, $e[$unknown]['is_upgraded'], 'date de naissance inconnue : pas signalé');
 });
 
-test('absent : signalé depuis le mode Kiosk, retiré au pointage ou à la demande', function () {
+test('absent : signalé depuis le Kiosk, retiré au pointage ou à la demande', function () {
     $a = test_add_entry('A1', 'CLS1H', '1099000', 1);
     $b = test_add_entry('B1', 'CLS1H', '1099000', 1);
     $c = test_add_entry('C1', 'CLS1H', '1099000', 2);

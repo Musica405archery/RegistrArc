@@ -726,7 +726,7 @@ include('Common/Templates/head.php');
         <div class="header-actions">
             <a href="index.php">Liste</a>
             <a href="dashboard.php">Tableau de bord</a>
-            <a href="kiosk.php">Mode Kiosk</a>
+            <a href="kiosk.php">Kiosk</a>
             <a href="config_tarifs.php" class="is-active">⚙ Paramètres</a>
             <a href="aide.php#2-préparer-le-concours">? Aide</a>
         </div>
@@ -1148,7 +1148,7 @@ include('Common/Templates/head.php');
                 <input type="checkbox" name="checkin_on_payment" value="1" <?php echo $currentGreffe['checkin_on_payment'] ? 'checked' : ''; ?>>
                 <span>
                     <strong>Valider un paiement pointe aussi l'archer au greffe</strong><br>
-                    <span class="greffe-option-help">Quand un paiement est validé depuis la liste ou le mode Kiosk, l'archer est noté comme présenté au greffe pour ce départ.
+                    <span class="greffe-option-help">Quand un paiement est validé depuis la liste ou le Kiosk, l'archer est noté comme présenté au greffe pour ce départ.
                     Un paiement importé (HelloAsso, autre poste) ne pointe personne : l'archer n'est pas forcément venu. Supprimer le paiement retire aussi le pointage.</span>
                 </span>
             </label>

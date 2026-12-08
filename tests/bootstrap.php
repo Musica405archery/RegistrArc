@@ -34,7 +34,7 @@ $LegacyModuleName = 'Greffe2';
 // ---------------------------------------------------------------------------
 // Base I@nseo simulée : tables Tournament et Entries (avec Countries / Qualifications)
 // ---------------------------------------------------------------------------
-$GLOBALS['test_db'] = ['tournament' => null, 'entries' => [], 'targetfaces' => [], 'defaultfaces' => []];
+$GLOBALS['test_db'] = ['tournament' => null, 'entries' => [], 'targetfaces' => [], 'defaultfaces' => [], 'sessions' => []];
 
 function test_set_tournament($organizerCode, $organizerName = 'Club organisateur', $name = 'Concours test') {
     $GLOBALS['test_db']['tournament'] = (object)[
@@ -77,7 +77,25 @@ function test_add_entry($licence, $categorie, $clubCode, $session = 1, $target =
     return $id;
 }
 
+// Départ réglé dans I@nseo (table Session) : nombre de cibles, archers par cible
+function test_set_session($order, $targets, $perTarget, $firstTarget = 1) {
+    $GLOBALS['test_db']['sessions'][$order] = (object)[
+        'SesOrder' => $order,
+        'SesTar4Session' => $targets,
+        'SesAth4Target' => $perTarget,
+        'SesFirstTarget' => $firstTarget,
+    ];
+}
+
 function safe_r_sql($query) {
+    // Départs : cibles et archers par cible
+    if (strpos($query, 'SesAth4Target') !== false) {
+        $rows = $GLOBALS['test_db']['sessions'];
+        ksort($rows);
+
+        return ['rows' => array_values($rows)];
+    }
+
     // Blasons : blasons possibles de la catégorie, triés comme I@nseo (premier = par défaut)
     if (strpos($query, 'TfDefault') !== false) {
         return ['rows' => $GLOBALS['test_db']['defaultfaces']];
@@ -142,7 +160,7 @@ function test_reset() {
         }
     }
 
-    $GLOBALS['test_db'] = ['tournament' => null, 'entries' => [], 'targetfaces' => [], 'defaultfaces' => []];
+    $GLOBALS['test_db'] = ['tournament' => null, 'entries' => [], 'targetfaces' => [], 'defaultfaces' => [], 'sessions' => []];
     $_POST = ['operator' => 'Testeur'];
     $_SESSION = [];
     test_set_tournament('1034000');

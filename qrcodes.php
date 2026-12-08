@@ -2,7 +2,7 @@
 // ============================================================================
 // RegistrArc - qrcodes.php
 // Étiquettes à imprimer (ordinateur du greffe) : un QR code par archer.
-// Scanné avec l'appareil photo d'un téléphone, il ouvre le mode Kiosk
+// Scanné avec l'appareil photo d'un téléphone, il ouvre le Kiosk
 // directement sur cet archer (kiosk.php?q=licence).
 // ============================================================================
 
@@ -83,13 +83,13 @@ $kioskUrl = ($https ? 'https' : 'http') . '://' . $host . $path . '/kiosk.php';
         <h1>QR codes des archers</h1>
         <p>
             Collez une étiquette sur la feuille de marque ou la fiche de l'archer. Scanné avec l'appareil photo d'un téléphone
-            connecté au même réseau, le QR code ouvre le mode Kiosk directement sur cet archer.
+            connecté au même réseau, le QR code ouvre le Kiosk directement sur cet archer.
             <?php echo htmlspecialchars($tournament['name']); ?> · <?php echo count($archers); ?> archer(s).
         </p>
 
         <div class="row">
             <div class="field">
-                <label for="kioskUrl">Adresse du kiosque depuis les téléphones</label>
+                <label for="kioskUrl">Adresse du Kiosk depuis les téléphones</label>
                 <input type="text" id="kioskUrl" value="<?php echo htmlspecialchars($kioskUrl); ?>">
             </div>
 
