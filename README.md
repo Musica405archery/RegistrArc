@@ -235,7 +235,7 @@ Au bout de chaque ligne, toujours au même endroit :
 
 | Bouton | Pour |
 |---|---|
-| **Actions ▾** | un menu avec ce qui est possible pour la ligne : **Facture**, **Note pour le greffe**, puis, pour un archer payé, **Rembourser…** et **Annuler le paiement** (en rouge) ; pour un archer remboursé, **Supprimer le paiement**. Payé en mode Gratuit ou à 0 € : rien à rembourser ni à annuler, seulement **Facture** et **Note** ; en mode Gratuit, **Changer le mode de paiement…** corrige une erreur de saisie (voir [rembourser, corriger, noter](#rembourser-corriger-noter)). Sur un chèque déjà déposé, « Annuler le paiement » est grisé : il ne peut plus qu'être remboursé. |
+| **Actions ▾** | un menu avec ce qui est possible pour la ligne : **Facture**, **Note pour le greffe**, **Présent : retirer l'absence** pour un archer [signalé absent](#les-archers-absents), puis, pour un archer payé, **Rembourser…** et **Annuler le paiement** (en rouge) ; pour un archer remboursé, **Supprimer le paiement**. Payé en mode Gratuit ou à 0 € : rien à rembourser ni à annuler, seulement **Facture** et **Note** ; en mode Gratuit, **Changer le mode de paiement…** corrige une erreur de saisie (voir [rembourser, corriger, noter](#rembourser-corriger-noter)). Sur un chèque déjà déposé, « Annuler le paiement » est grisé : il ne peut plus qu'être remboursé. |
 | **Reçu demandé** | le tag orange d'un archer qui attend un reçu : il ouvre sa facture (voir [les factures](#les-factures)) |
 
 - **Plusieurs archers** : cochez leurs lignes, choisissez le mode de paiement en haut de la liste, puis **Valider**. Le nombre de lignes cochées s'affiche devant les boutons. **Valider**, **Supprimer le paiement** et **Rembourser** s'activent à partir de 2 engagements cochés ; pour un seul, utilisez les boutons de sa ligne.
@@ -254,7 +254,7 @@ Les autres boutons : **Facture** et **Facture groupée** ([les factures](#les-fa
   - **L'archer a payé** : choisissez le mode (tous sauf Gratuit) ; son tarif est encaissé. La caisse note les deux opérations, Gratuit 0 € annulé puis le nouveau mode ; le pointage au greffe et une demande de reçu sont gardés.
   - **Il n'a pas encore payé** : la ligne repasse en « Non payé », il paiera plus tard, au Kiosk ou à l'ordinateur. Son pointage au greffe est retiré, comme pour « Annuler le paiement ». C'est le seul cas où un paiement Gratuit s'annule.
 - **Jamais de remboursement en mode Gratuit**, d'où qu'il soit fait : liste, Kiosk (archer absent), en masse. Rembourser, c'est rendre de l'argent : choisissez espèces, chèque, virement…
-- **Note pour le greffe**, dans **Actions ▾** (« Modifier la note » s'il y en a déjà une), ajoute une note visible par tout le greffe (« paiera dimanche », « chèque à l'ordre du club »…).
+- **Note pour le greffe**, dans **Actions ▾** (« Modifier la note » s'il y en a déjà une), ajoute une note visible par tout le greffe (« paiera dimanche », « chèque à l'ordre du club »…). Elle s'affiche en **étiquette jaune** avec un crayon : sous le nom de l'archer dans la liste, et sur toute la largeur de sa carte dans le Kiosk.
 
 ### Pointer le passage au greffe
 
@@ -298,9 +298,9 @@ Un archer manque à l'appel ? Signalez-le depuis le [Kiosk](#encaisser-sur-un-t�
 - **en haut de la liste**, quelle que soit la vue : un bouton par archer absent, avec un petit girophare, **ABSENT**, son nom et sa cible. Un clic l'affiche dans la liste ;
 - son **nom est barré** ;
 - le statut **Absents** du filtre **Statut paiement** les montre tous ensemble ;
-- dans la vue **Par engagement**, le badge **ABSENT** sous son nom retire le signalement (s'il était seulement en retard).
+- il est finalement là (en retard, erreur de signalement) : dans la vue **Par engagement**, **Actions ▾** puis **Présent : retirer l'absence**, sur sa ligne. Son nom n'est plus barré et sa place redevient occupée dans le Kiosk ; son paiement ne change pas (un remboursement « Archer absent » se défait avec **Supprimer le paiement**). Le badge **ABSENT** sous son nom fait la même chose.
 
-Pointer l'archer retire aussi le signalement. Le tableau de bord compte les absents dans « À vérifier ».
+Pointer l'archer, ou **Présent** dans le Kiosk, retire aussi le signalement. Le tableau de bord compte les absents dans « À vérifier ».
 
 > [!NOTE]
 > Un archer **payé puis supprimé d'I@nseo** n'est plus affiché dans la liste, mais RegistrArc garde son engagement et son paiement : l'argent encaissé ne disparaît pas. Il apparaît avec le statut **Absents**, marqué « Absent · supprimé d'I@nseo », pour être remboursé si besoin.
@@ -330,15 +330,11 @@ Le bouton **Kiosk** ouvre un écran fait pour encaisser debout, avec un téléph
 
 **En haut de l'écran** : **←** revient à la liste complète ; votre prénom, à droite, est retenu sur le téléphone et noté avec chaque paiement. Dessous, les archers à encaisser, la somme restante, les reçus demandés (pas encore faits), et les payés / gratuits avec leur interrupteur.
 
-**Places libres** : sous chaque départ, le nombre de places encore libres, en vert, en orange à 10 places ou moins, et « complet » en rouge. Les places d'un départ sont celles réglées dans I@nseo (nombre de cibles × archers par cible) ; un archer signalé absent libère la sienne. Au-delà de 4 départs, les flèches **‹ ›** font défiler la rangée.
+**Les départs** : chaque bouton porte le **nom du départ saisi dans I@nseo** (« Samedi - 14h », « Dimanche Matin - 9h »), sur deux ou trois lignes s'il est long ; « Départ 1 », « Départ 2 »… s'il n'a pas de nom. Chaque archer de la liste porte aussi le nom de son départ, sur sa propre ligne au-dessus de sa catégorie et de son club. Dessous chaque bouton, le nombre de places encore libres, en vert, en orange à 10 places ou moins, et « complet » en rouge. Les places d'un départ sont celles réglées dans I@nseo (nombre de cibles × archers par cible) ; un archer signalé absent libère la sienne. Quand les départs ne tiennent pas sur la largeur de l'écran, les flèches **‹ ›** font défiler la rangée.
 
-**La butte de tir**, au bout de la rangée des départs, ouvre ou referme la carte des places des départs choisis ; elle est repliée à l'ouverture du Kiosk. Une **pastille rouge** sur le bouton signale qu'une place s'est libérée sur un de ces départs : un archer signalé absent, ou un engagement supprimé d'I@nseo. La carte l'indique sous le départ concerné, par exemple « 2 places libérées : 1 absent, 1 supprimé d'I@nseo ». Ce signal ne concerne qu'un départ qui a **10 places libres ou moins** : au-delà, la place libérée s'ajoute simplement au nombre de places libres, sans pastille ni ligne rouge ; un départ complet n'en affiche pas non plus. Dans la carte :
+**La butte de tir**, au bout de la rangée des départs, ouvre ou referme la carte des places ; elle est repliée à l'ouverture du Kiosk. La carte ne montre que les départs choisis qui ont **10 places libres ou moins** : leurs cibles restantes et leur blason, pour placer un archer de dernière minute, par exemple « 2 × Trispot · 40 cm · cible 5 ». Un départ complet, ou avec plus de 10 places, n'y figure pas : le nombre sous son bouton suffit. Sans aucun départ à 10 places ou moins, la butte n'apparaît pas.
 
-| Départ | Ce qui s'affiche |
-|---|---|
-| complet | une ligne rouge |
-| plus de 10 places | une ligne verte, « 14 places libres » |
-| 10 places ou moins | les cibles restantes et leur blason, pour placer un archer de dernière minute : « 2 × Trispot · 40 cm · cible 5 » |
+Une **pastille rouge** sur la butte signale qu'une place s'est libérée sur un de ces départs à 10 places ou moins : un archer signalé absent, ou un engagement supprimé d'I@nseo. La carte l'indique sous le départ concerné, par exemple « 2 places libérées : 1 absent, 1 supprimé d'I@nseo ». Sur un départ qui a plus de places, la place libérée s'ajoute simplement au nombre de places libres.
 
 Le blason d'une place libre est celui de sa cible, c'est-à-dire celui des archers déjà placés dessus. Une cible sans aucun archer est indiquée « Cible vide, tout blason ». Les archers du départ qui n'ont pas encore de cible sont signalés sous la liste.
 
@@ -639,8 +635,8 @@ Ce qui change pour vous à chaque nouvelle version. La version installée est é
 **Dans le Kiosk** (le « mode Kiosk » s'appelle maintenant simplement **Kiosk**)
 
 - **Un écran refait** : en haut, **←** pour revenir à la liste et le prénom de l'opérateur, plus grands ; les chiffres en tuiles ; un interrupteur **payés / gratuits** pour afficher tout le monde ; **Tout sélectionner** à côté de la recherche. Voir [encaisser sur un téléphone](#encaisser-sur-un-téléphone-kiosk).
-- **Places libres de chaque départ**, sous son nom : en vert, en orange à 10 places ou moins, « complet » en rouge. Elles viennent des réglages d'I@nseo (cibles × archers par cible) ; un archer signalé absent libère la sienne. Au-delà de 4 départs, des flèches **‹ ›** font défiler la rangée.
-- **La butte de tir** ouvre la carte des places des départs choisis. À 10 places ou moins, elle donne les cibles restantes et leur blason, pour placer un archer de dernière minute (« 2 × Trispot · 40 cm · cible 5 »).
+- **Les départs par leur nom** : chaque bouton porte le nom saisi dans I@nseo (« Samedi - 14h »), ou « Départ 1 » s'il n'en a pas ; le même nom sur la ligne de chaque archer, au-dessus de sa catégorie. Dessous chaque bouton, les places libres : en vert, en orange à 10 places ou moins, « complet » en rouge. Elles viennent des réglages d'I@nseo (cibles × archers par cible) ; un archer signalé absent libère la sienne. Quand les départs ne tiennent pas sur l'écran, des flèches **‹ ›** font défiler la rangée.
+- **La butte de tir** ouvre la carte des places des départs choisis qui ont 10 places ou moins : les cibles restantes et leur blason, pour placer un archer de dernière minute (« 2 × Trispot · 40 cm · cible 5 »).
 - **Pastille rouge** sur la butte quand un archer absent, ou un engagement supprimé d'I@nseo, libère une place sur un départ qui en a 10 ou moins ; la carte le précise (« 1 place libérée : 1 absent »). Au-delà de 10 places, rien ne s'affiche : la place s'ajoute simplement aux places libres.
 - **Un reçu après avoir payé** : cochez des archers déjà payés, la barre du bas propose **Demander un reçu** (ou **Retirer le reçu**). La caisse ne bouge pas.
 - **Jamais encaissé deux fois** : un archer déjà payé ou remboursé, coché avec d'autres, est laissé tel quel.
@@ -649,6 +645,8 @@ Ce qui change pour vous à chaque nouvelle version. La version installée est é
 
 - **Fin de ligne refaite** : le mode de paiement et **Valider** en vert ; une fois payé, le mode reste à la même place dans un champ gris. Le reste est dans le menu **Actions ▾** : **Facture**, **Note pour le greffe**, **Rembourser…**, **Annuler le paiement** (en rouge). Voir [encaisser à l'ordinateur](#encaisser-à-lordinateur).
 - **Tag Reçu demandé** au bout de la ligne d'un archer qui attend un reçu : il ouvre sa facture.
+- **Note pour le greffe bien visible** : une étiquette jaune au crayon sous le nom de l'archer, au lieu du petit texte gris ; dans le Kiosk, sur toute la largeur de sa carte.
+- **Archer absent finalement là** : **Présent : retirer l'absence**, dans le menu **Actions ▾** de sa ligne. Voir [les archers absents](#les-archers-absents).
 - **Paiement gratuit** (mode Gratuit ou 0 €) : ni remboursé, ni annulé, à l'unité comme en masse ; son menu ne propose que **Facture** et **Note**.
 - **Gratuit saisi par erreur** : **Changer le mode de paiement…**, dans le menu **Actions ▾**, encaisse le tarif de l'archer dans le bon mode, ou repasse la ligne en « Non payé » s'il n'a pas encore payé.
 - **Jamais de remboursement en mode Gratuit**, ni dans la liste, ni dans le Kiosk. Un fichier d'un autre poste encore en ancienne version, avec un remboursement « en Gratuit », est repris dans le mode du paiement. Voir [rembourser, corriger, noter](#rembourser-corriger-noter).

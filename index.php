@@ -263,10 +263,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $redirect();
     }
 
-    // Signalement « absent » fait depuis le Kiosk : retiré depuis la liste
+    // Signalement « absent » fait depuis le Kiosk : retiré depuis la liste (menu Actions,
+    // « Présent : retirer l'absence », ou badge ABSENT)
     if (isset($_POST['clear_absent'])) {
-        if (!registrarc_set_absent($TourId, [intval($_POST['clear_absent'])], false)) {
+        $presentId = intval($_POST['clear_absent']);
+        $present = registrarc_load_engagements($TourId);
+
+        if (!registrarc_set_absent($TourId, [$presentId], false)) {
             $setMessage("Erreur : impossible de retirer le signalement." . registrarc_storage_error_suffix(), 'error');
+        } elseif (isset($present[$presentId])) {
+            $setMessage(trim($present[$presentId]['nom'] . ' ' . $present[$presentId]['prenom']) . ' est présent : signalement « absent » retiré.', 'success');
         }
 
         $redirect();
@@ -1228,6 +1234,13 @@ $categoryHtml = function (array $e) {
                                                 <button type="button" role="menuitem" class="row-menu-item icon-note" data-id="<?php echo $engagementId; ?>" data-archer="<?php echo htmlspecialchars($archerLabel); ?>" data-note="<?php echo htmlspecialchars($e['note']); ?>" onclick="closeRowMenus(); openNoteDialog(this);">
                                                     <?php echo $e['note'] !== '' ? 'Modifier la note' : 'Note pour le greffe'; ?>
                                                 </button>
+
+                                                <?php // Archer signalé absent (Kiosk) : il est finalement là ; le paiement ne change pas ?>
+                                                <?php if ($isAbsentRow): ?>
+                                                    <button type="submit" form="checkinForm" name="clear_absent" value="<?php echo $engagementId; ?>" role="menuitem" class="row-menu-item icon-present" onclick="closeRowMenus(); return confirm(<?php echo htmlspecialchars(json_encode($archerLabel . " est présent : retirer le signalement « absent » ? Son paiement ne change pas."), ENT_QUOTES); ?>);">
+                                                        Présent : retirer l'absence
+                                                    </button>
+                                                <?php endif; ?>
                                             <?php endif; ?>
 
                                             <?php if ($canRefund || $hasCancel || $canChangeMode): ?>

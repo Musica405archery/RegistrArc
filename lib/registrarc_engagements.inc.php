@@ -815,12 +815,13 @@ function registrarc_target_face_label($face) {
 // SesFirstTarget + SesTar4Session - 1, lettres A à SesAth4Target.
 // ---------------------------------------------------------------------------
 // Retourne [départ => ['targets' => nb de cibles, 'per_target' => archers par cible,
-//           'first_target' => n° de la première cible]], sans les départs non réglés
+//           'first_target' => n° de la première cible, 'name' => nom du départ ou '']],
+//           sans les départs non réglés
 function registrarc_load_session_layouts($TourId) {
     $TourId = intval($TourId);
 
     $rs = safe_r_sql("
-        SELECT SesOrder, SesTar4Session, SesAth4Target, SesFirstTarget
+        SELECT SesOrder, SesName, SesTar4Session, SesAth4Target, SesFirstTarget
         FROM Session
         WHERE SesTournament = $TourId
           AND SesType = 'Q'
@@ -841,6 +842,8 @@ function registrarc_load_session_layouts($TourId) {
             'targets' => $targets,
             'per_target' => $perTarget,
             'first_target' => max(1, intval($row->SesFirstTarget)),
+            // Nom du départ saisi dans I@nseo (« Samedi - 14h »), '' s'il n'y en a pas
+            'name' => isset($row->SesName) ? trim((string)$row->SesName) : '',
         ];
     }
 
