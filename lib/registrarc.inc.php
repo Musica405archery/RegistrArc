@@ -843,6 +843,36 @@ function registrarc_load_settings($TourId) {
 }
 
 // ---------------------------------------------------------------------------
+// Feuilles de marque (vue FdM) : celles du module SupervisionCibles quand il est
+// installé à côté de RegistrArc et que le concours est en ISK-NG Lite (le seul
+// cas où le module sert : paramètre « Mode » d'ISK-NG, lu comme le fait le
+// module) ; sinon celles d'I@nseo, sans rien dire. Lecture seule.
+// Retourne l'adresse de l'impression du module, relative à fdm.php, ou ''.
+// $scDir : dossier du module (pour les tests)
+// ---------------------------------------------------------------------------
+function registrarc_sc_scorecards_url($TourId, array $ids, $scDir = null) {
+    $ids = array_values(array_filter(array_map('intval', $ids)));
+    $print = ($scDir !== null ? $scDir : dirname(dirname(__DIR__)) . '/SupervisionCibles') . '/print.php';
+
+    if (!$ids || !is_file($print) || (string)getModuleParameter('ISK-NG', 'Mode', '', intval($TourId)) !== 'ng-lite') {
+        return '';
+    }
+
+    if (count($ids) === 1) {
+        return '../SupervisionCibles/print.php?id=' . $ids[0];
+    }
+
+    // Plusieurs archers : seulement si cette version du module imprime une liste (?ids=)
+    $code = @file_get_contents($print);
+
+    if ($code === false || strpos($code, "\$_GET['ids']") === false) {
+        return '';
+    }
+
+    return '../SupervisionCibles/print.php?ids=' . implode(',', $ids);
+}
+
+// ---------------------------------------------------------------------------
 // Structure qui émet les factures (Paramètres, partie 3) : reprise en haut de
 // chaque facture. Rangée avec les paramètres du concours (clé 'structure'),
 // exportée et importée avec eux.
