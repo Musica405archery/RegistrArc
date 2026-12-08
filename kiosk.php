@@ -250,6 +250,26 @@ $allEngagements = registrarc_load_engagements($TourId);
 $sessionLayouts = registrarc_load_session_layouts($TourId);
 $sessionPlaces = registrarc_session_places($sessionLayouts, $allEngagements, $targetFaces);
 
+// Nom du départ saisi dans I@nseo (« Samedi - 14h ») sur les boutons et dans la carte des
+// places ; « Départ N » s'il n'en a pas
+$sessionName = function ($session) use ($sessionLayouts) {
+    $name = isset($sessionLayouts[(string)$session]['name']) ? $sessionLayouts[(string)$session]['name'] : '';
+
+    return $name !== '' ? $name : 'Départ ' . $session;
+};
+
+// Carte des places (bouton butte) : seulement les départs à 10 places libres ou moins ;
+// pour les autres, le nombre sous le bouton du départ suffit
+$fewPlaces = function ($session) use ($sessionPlaces) {
+    return isset($sessionPlaces[$session]) && $sessionPlaces[$session]['free'] > 0
+        && $sessionPlaces[$session]['free'] <= REGISTRARC_KIOSK_FEW_PLACES;
+};
+$hasFewPlaces = false;
+
+foreach (array_keys($sessionPlaces) as $session) {
+    $hasFewPlaces = $hasFewPlaces || $fewPlaces((string)$session);
+}
+
 foreach (array_keys($sessionLayouts) as $session) {
     $sessions[(string)$session] = true;
 }
@@ -416,8 +436,9 @@ foreach ($rows as $r) {
 
             <?php if (!empty($sessions)): ?>
                 <div class="sessions-row">
-                    <?php if (count($sessions) > 4): ?>
-                        <button type="button" class="sessions-arrow" data-dir="-1" onclick="scrollSessions(-1);" aria-label="Départs précédents">‹</button>
+                    <?php if (count($sessions) > 1): ?>
+                        <?php // Flèches : affichées par updateSessionArrows() quand les départs débordent ?>
+                        <button type="button" class="sessions-arrow" hidden data-dir="-1" onclick="scrollSessions(-1);" aria-label="Départs précédents">‹</button>
                     <?php endif; ?>
 
                     <div class="sessions-scroll" id="sessionsScroll">
@@ -432,7 +453,7 @@ foreach ($rows as $r) {
                                         autocomplete="off"
                                         onchange="filterCards();"
                                     >
-                                    <span>Départ <?php echo htmlspecialchars($session); ?></span>
+                                    <span class="pill-name" title="<?php echo htmlspecialchars($sessionName($session)); ?>"><?php echo htmlspecialchars($sessionName($session)); ?></span>
                                     <?php if (isset($sessionPlaces[$session])): ?>
                                         <?php $free = $sessionPlaces[$session]['free']; ?>
                                         <span class="pill-free num <?php echo $free === 0 ? 'is-full' : ($free <= REGISTRARC_KIOSK_FEW_PLACES ? 'is-few' : 'is-ok'); ?>"
@@ -445,14 +466,14 @@ foreach ($rows as $r) {
                         </div>
                     </div>
 
-                    <?php if (count($sessions) > 4): ?>
-                        <button type="button" class="sessions-arrow" data-dir="1" onclick="scrollSessions(1);" aria-label="Départs suivants">›</button>
+                    <?php if (count($sessions) > 1): ?>
+                        <button type="button" class="sessions-arrow" hidden data-dir="1" onclick="scrollSessions(1);" aria-label="Départs suivants">›</button>
                     <?php endif; ?>
 
-                    <?php if (!empty($sessionPlaces)): ?>
-                        <!-- Carte des places libres : repliée à l'ouverture ; pastille rouge si un
-                             départ sélectionné, avec peu de places, a une place libérée (absent,
-                             supprimé d'I@nseo) -->
+                    <?php if ($hasFewPlaces): ?>
+                        <!-- Carte des places libres des départs qui en ont peu : repliée à
+                             l'ouverture ; pastille rouge si un de ces départs, sélectionné, a une
+                             place libérée (absent, supprimé d'I@nseo) -->
                         <button type="button" id="placesBtn" class="places-btn" onclick="togglePlacesCard();" aria-expanded="false" aria-controls="placesCard" title="Places libres par blason">
                             <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 L5.2 23 M16 16 L18.8 23 M12 18 L12 23" stroke="#8a6d3b" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="10" r="8.6" fill="#e8cf9f" stroke="#8a6d3b" stroke-width="1.3"/><path d="M5.4 7.2 A7 7 0 0 1 8.8 3.9" stroke="#c9a96a" stroke-width="1" fill="none"/><circle cx="12" cy="10" r="5" fill="#2563eb"/><circle cx="12" cy="10" r="3.35" fill="#dc2626"/><circle cx="12" cy="10" r="1.7" fill="#facc15"/></svg>
                             <?php // Pastille rouge : place libérée par un absent ou un engagement supprimé d'I@nseo, départ avec peu de places ?>
@@ -461,20 +482,20 @@ foreach ($rows as $r) {
                     <?php endif; ?>
                 </div>
 
-                <?php if (!empty($sessionPlaces)): ?>
+                <?php if ($hasFewPlaces): ?>
                     <div class="places-card" id="placesCard" hidden>
                         <?php foreach ($sessions as $session): ?>
                             <?php
-                            if (!isset($sessionPlaces[$session])) {
+                            // Complet ou plus de 10 places : rien dans la carte, le nombre est
+                            // sous le bouton du départ
+                            if (!$fewPlaces($session)) {
                                 continue;
                             }
 
                             $p = $sessionPlaces[$session];
-                            $level = $p['free'] === 0 ? 'is-full' : ($p['free'] <= REGISTRARC_KIOSK_FEW_PLACES ? 'is-few' : 'is-ok');
-                            // Places libérées (absents, supprimés d'I@nseo) : signalées (pastille rouge,
-                            // ligne rouge) seulement quand le départ a peu de places ; au-delà du seuil,
-                            // elles comptent juste dans les places libres
-                            $freed = $level === 'is-few' ? $p['absent'] + $p['removed'] : 0;
+                            // Places libérées (absents, supprimés d'I@nseo) : pastille rouge et ligne
+                            // rouge ; au-delà du seuil, elles comptent juste dans les places libres
+                            $freed = $p['absent'] + $p['removed'];
                             $freedWhy = [];
 
                             if ($p['absent'] > 0) {
@@ -485,46 +506,41 @@ foreach ($rows as $r) {
                                 $freedWhy[] = $p['removed'] . ($p['removed'] > 1 ? ' supprimés' : ' supprimé') . " d'I@nseo";
                             }
                             ?>
-                            <div class="pc-sec <?php echo $level; ?>" data-session="<?php echo htmlspecialchars($session); ?>" data-freed="<?php echo intval($freed); ?>">
+                            <div class="pc-sec is-few" data-session="<?php echo htmlspecialchars($session); ?>" data-freed="<?php echo intval($freed); ?>">
                                 <div class="pc-title">
-                                    <strong>Départ <?php echo htmlspecialchars($session); ?></strong> ·
-                                    <?php if ($p['free'] === 0): ?>
-                                        complet
-                                    <?php elseif ($level === 'is-ok'): ?>
-                                        <span class="pc-free num"><?php echo intval($p['free']); ?> places libres</span>
-                                    <?php else: ?>
-                                        <?php echo $p['free'] === 1 ? 'plus qu\'une place' : 'plus que ' . intval($p['free']) . ' places'; ?>
-                                    <?php endif; ?>
+                                    <strong><?php echo htmlspecialchars($sessionName($session)); ?></strong> ·
+                                    <?php echo $p['free'] === 1 ? 'plus qu\'une place' : 'plus que ' . intval($p['free']) . ' places'; ?>
                                 </div>
 
                                 <?php if ($freed > 0): ?>
                                     <div class="pc-freed"><?php echo htmlspecialchars(($freed > 1 ? $freed . ' places libérées' : '1 place libérée') . ' : ' . implode(', ', $freedWhy)); ?></div>
                                 <?php endif; ?>
 
-                                <?php if ($level === 'is-few'): ?>
-                                    <?php // Cibles restantes : blason potentiel de chaque place libre ?>
-                                    <?php foreach ($p['faces'] as $group): ?>
-                                        <div class="pc-row">
-                                            <span class="pc-img">
-                                                <?php foreach ($group['images'] as $image): ?>
-                                                    <img src="<?php echo htmlspecialchars($image); ?>" alt="" width="18" height="18">
-                                                <?php endforeach; ?>
-                                                <?php if (empty($group['images'])): ?>
-                                                    <span class="pc-noimg"></span>
-                                                <?php endif; ?>
-                                            </span>
-                                            <span class="pc-n num"><?php echo intval($group['count']); ?> ×</span>
-                                            <span><?php echo htmlspecialchars($group['label'] !== '' ? $group['label'] : 'Cible vide, tout blason'); ?></span>
-                                            <span class="pc-targets num">· <?php echo count($group['targets']) > 1 ? 'cibles' : 'cible'; ?> <?php echo htmlspecialchars(implode(', ', $group['targets'])); ?></span>
-                                        </div>
-                                    <?php endforeach; ?>
+                                <?php // Cibles restantes : blason potentiel de chaque place libre ?>
+                                <?php foreach ($p['faces'] as $group): ?>
+                                    <div class="pc-row">
+                                        <span class="pc-img">
+                                            <?php foreach ($group['images'] as $image): ?>
+                                                <img src="<?php echo htmlspecialchars($image); ?>" alt="" width="18" height="18">
+                                            <?php endforeach; ?>
+                                            <?php if (empty($group['images'])): ?>
+                                                <span class="pc-noimg"></span>
+                                            <?php endif; ?>
+                                        </span>
+                                        <span class="pc-n num"><?php echo intval($group['count']); ?> ×</span>
+                                        <span><?php echo htmlspecialchars($group['label'] !== '' ? $group['label'] : 'Cible vide, tout blason'); ?></span>
+                                        <span class="pc-targets num">· <?php echo count($group['targets']) > 1 ? 'cibles' : 'cible'; ?> <?php echo htmlspecialchars(implode(', ', $group['targets'])); ?></span>
+                                    </div>
+                                <?php endforeach; ?>
 
-                                    <?php if ($p['unassigned'] > 0): ?>
-                                        <div class="pc-note"><?php echo intval($p['unassigned']); ?> archer(s) du départ encore sans cible</div>
-                                    <?php endif; ?>
+                                <?php if ($p['unassigned'] > 0): ?>
+                                    <div class="pc-note"><?php echo intval($p['unassigned']); ?> archer(s) du départ encore sans cible</div>
                                 <?php endif; ?>
                             </div>
                         <?php endforeach; ?>
+
+                        <?php // Aucun des départs choisis n'a peu de places : voir syncPlacesCard() ?>
+                        <div class="pc-empty" id="placesEmpty" hidden>Les départs choisis ont plus de <?php echo intval(REGISTRARC_KIOSK_FEW_PLACES); ?> places libres, ou sont complets : le nombre est sous chaque départ.</div>
                     </div>
                 <?php endif; ?>
             <?php endif; ?>
@@ -588,8 +604,10 @@ foreach ($rows as $r) {
                             . $categoryHtml . '</span>';
                     }
 
+                    // Nom du départ saisi dans I@nseo, comme sur les boutons (« Départ N » sinon) :
+                    // sur sa propre ligne, pour ne pas couper la catégorie et le club sur téléphone
+                    $rowSessionName = $row['session'] !== '' ? $sessionName($row['session']) : '';
                     $meta = array_filter([
-                        $row['session'] !== '' ? htmlspecialchars('Départ ' . $row['session']) : '',
                         $row['categorie'] !== '' ? $categoryHtml : '',
                         htmlspecialchars($row['club']),
                     ]);
@@ -627,9 +645,12 @@ foreach ($rows as $r) {
                                 <span><?php echo htmlspecialchars($row['prenom']); ?></span>
                             </div>
 
+                            <?php if ($rowSessionName !== ''): ?>
+                                <div class="row-session"><?php echo htmlspecialchars($rowSessionName); ?></div>
+                            <?php endif; ?>
                             <div class="row-meta"><?php echo implode(' · ', $meta); ?></div>
 
-                            <?php if ($isAbsent || !empty($row['target_is_unassigned']) || !empty($row['receipt_required']) || !empty($row['has_special_tarif']) || $row['note'] !== ''): ?>
+                            <?php if ($isAbsent || !empty($row['target_is_unassigned']) || !empty($row['receipt_required']) || !empty($row['has_special_tarif'])): ?>
                                 <div class="row-flags">
                                     <?php if ($isAbsent): ?>
                                         <span class="flag-absent" title="<?php echo htmlspecialchars($absentTitle); ?>"><span class="beacon" aria-hidden="true"></span>ABSENT</span>
@@ -645,10 +666,6 @@ foreach ($rows as $r) {
 
                                     <?php if (!empty($row['has_special_tarif'])): ?>
                                         <span class="flag-tarif"><?php echo htmlspecialchars($row['tarif_label']); ?></span>
-                                    <?php endif; ?>
-
-                                    <?php if ($row['note'] !== ''): ?>
-                                        <span class="flag-note"><?php echo htmlspecialchars($row['note']); ?></span>
                                     <?php endif; ?>
                                 </div>
                             <?php endif; ?>
@@ -699,6 +716,11 @@ foreach ($rows as $r) {
                                 ?>
                             </div>
                         </div>
+
+                        <?php // Note pour le greffe : étiquette jaune sur toute la largeur de la carte ?>
+                        <?php if ($row['note'] !== ''): ?>
+                            <div class="flag-note"><?php echo htmlspecialchars($row['note']); ?></div>
+                        <?php endif; ?>
                     </div>
                 <?php endforeach; ?>
             </div>

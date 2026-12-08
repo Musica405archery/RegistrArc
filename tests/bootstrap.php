@@ -77,10 +77,11 @@ function test_add_entry($licence, $categorie, $clubCode, $session = 1, $target =
     return $id;
 }
 
-// Départ réglé dans I@nseo (table Session) : nombre de cibles, archers par cible
-function test_set_session($order, $targets, $perTarget, $firstTarget = 1) {
+// Départ réglé dans I@nseo (table Session) : nombre de cibles, archers par cible, nom
+function test_set_session($order, $targets, $perTarget, $firstTarget = 1, $name = '') {
     $GLOBALS['test_db']['sessions'][$order] = (object)[
         'SesOrder' => $order,
+        'SesName' => $name,
         'SesTar4Session' => $targets,
         'SesAth4Target' => $perTarget,
         'SesFirstTarget' => $firstTarget,

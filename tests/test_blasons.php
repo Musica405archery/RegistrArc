@@ -97,8 +97,11 @@ test('blasons : rouge seulement si la catégorie a un blason par défaut et que 
 
 test('places des départs : un absent libère sa place, blason potentiel de chaque place libre', function () {
     // Départ 1 : 3 cibles de 4 archers à partir de la cible 1 ; départ 2 non réglé dans I@nseo
-    test_set_session(1, 3, 4, 1);
+    test_set_session(1, 3, 4, 1, ' Samedi - 14h ');
     test_set_session(2, 0, 4, 1);
+
+    // Nom du départ saisi dans I@nseo, pour les boutons du Kiosk
+    assert_same('Samedi - 14h', registrarc_load_session_layouts(1)['1']['name']);
 
     $t1 = [test_add_entry('A1', 'CLS1H', '1099000', 1, '1', 'A'), test_add_entry('A2', 'CLS1H', '1099000', 1, '1', 'B'), test_add_entry('A3', 'CLS1H', '1099000', 1, '1', 'C')];
     $t2a = test_add_entry('B1', 'CLS1H', '1099000', 1, '2', 'A');

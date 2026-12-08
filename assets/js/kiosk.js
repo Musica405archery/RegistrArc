@@ -207,7 +207,8 @@ function filterCards() {
     saveKioskFiltersState();
 }
 
-// Carte des places : seulement les départs sélectionnés ; pastille rouge sur le bouton
+// Carte des places : seulement les départs sélectionnés qui ont peu de places (les autres
+// ne sont pas dans la carte) ; pastille rouge sur le bouton
 // si l'un d'eux a une place libérée par un absent ou un engagement supprimé d'I@nseo
 // (data-freed n'est renseigné que pour un départ avec peu de places)
 function syncPlacesCard(selected) {
@@ -231,6 +232,13 @@ function syncPlacesCard(selected) {
 
     if (dot) {
         dot.hidden = !freed;
+    }
+
+    // La carte ne montre que les départs à peu de places : message si aucun n'est choisi
+    const empty = document.getElementById('placesEmpty');
+
+    if (empty) {
+        empty.hidden = !first;
     }
 }
 
@@ -268,8 +276,11 @@ function updateSessionArrows() {
 
     const max = scroller.scrollWidth - scroller.clientWidth;
 
+    // Flèches seulement quand les départs ne tiennent pas sur la largeur (noms longs, ou
+    // beaucoup de départs) ; sans elles la rangée a plus de place, l'état reste stable
     document.querySelectorAll('.sessions-arrow').forEach(arrow => {
         const direction = Number(arrow.dataset.dir || 0);
+        arrow.hidden = max <= 1;
         arrow.disabled = direction < 0 ? scroller.scrollLeft <= 1 : scroller.scrollLeft >= max - 1;
     });
 }
