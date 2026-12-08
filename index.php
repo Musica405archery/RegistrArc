@@ -222,6 +222,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 } else {
                     $reportPayment(registrarc_refund_payments($TourId, [$engagementId], $method, 'liste', $reason), 'Remboursement enregistré.');
                 }
+            } elseif ($action === 'change_mode') {
+                // Gratuit saisi par erreur : nouveau mode (l'archer a payé) ou non payé (il paiera plus tard)
+                $before = registrarc_load_engagements($TourId);
+                $archer = isset($before[$engagementId]) ? trim($before[$engagementId]['nom'] . ' ' . $before[$engagementId]['prenom']) : '';
+                $unpaid = isset($_POST['change_choice']) && $_POST['change_choice'] === 'unpaid';
+                $method = $unpaid ? '' : registrarc_clean_payment_method(isset($_POST['change_method']) ? $_POST['change_method'] : '', $paymentModes);
+
+                if ($unpaid) {
+                    $okMessage = 'Paiement Gratuit retiré pour ' . $archer . ' : de nouveau à payer, plus pointé au greffe.';
+                } else {
+                    $amount = isset($before[$engagementId]) ? $before[$engagementId]['amount_due'] : 0;
+                    $okMessage = 'Mode de paiement changé pour ' . $archer . ' : Gratuit → '
+                        . (isset($paymentModes[$method]) ? $paymentModes[$method] : $method) . ', '
+                        . registrarc_format_montant($amount) . ' € encaissés.';
+                }
+
+                $reportPayment(registrarc_change_free_payment($TourId, $engagementId, $method, 'liste'), $okMessage);
             } else {
                 $reportPayment(registrarc_cancel_payments($TourId, [$engagementId], 'liste'), 'Paiement supprimé : cet engagement est maintenant non payé et plus pointé au greffe.');
             }
@@ -1147,6 +1164,8 @@ $categoryHtml = function (array $e) {
                                 // Annuler (payé) ou Supprimer le paiement (remboursé, ou engagement supprimé d'I@nseo)
                                 $hasCancel = $canWrite && ($isRefunded || ($isPaid && (!$isFreePayment || $e['removed'])));
                                 $cancelLabel = ($isRefunded || $e['removed']) ? 'Supprimer le paiement' : 'Annuler le paiement';
+                                // Gratuit saisi par erreur : changer de mode, ou repasser en non payé
+                                $canChangeMode = $canWrite && $isPaid && registrarc_is_free_method($e['payment_method']);
 
                                 if ($isRefunded) {
                                     $cancelConfirm = 'Supprimer le paiement et le remboursement de ' . $archerLabel . ' ?';
@@ -1211,8 +1230,14 @@ $categoryHtml = function (array $e) {
                                                 </button>
                                             <?php endif; ?>
 
-                                            <?php if ($canRefund || $hasCancel): ?>
+                                            <?php if ($canRefund || $hasCancel || $canChangeMode): ?>
                                                 <div class="row-menu-sep" role="separator"></div>
+                                            <?php endif; ?>
+
+                                            <?php if ($canChangeMode): ?>
+                                                <button type="button" role="menuitem" class="row-menu-item icon-swap" data-id="<?php echo $engagementId; ?>" data-archer="<?php echo htmlspecialchars($archerLabel); ?>" data-where="<?php echo htmlspecialchars('Départ ' . $e['session'] . (!empty($e['target_is_unassigned']) ? ' · sans cible' : ' · cible ' . $e['target_label'])); ?>" data-amount="<?php echo htmlspecialchars(registrarc_format_montant($e['montant_base'])); ?>" onclick="closeRowMenus(); openChangeModeDialog(this);">
+                                                    Changer le mode de paiement…
+                                                </button>
                                             <?php endif; ?>
 
                                             <?php // Rembourser : seulement un paiement supérieur à 0 €, hors mode Gratuit ?>
@@ -1339,6 +1364,45 @@ $categoryHtml = function (array $e) {
         <div class="dialog-actions">
             <button type="button" class="btn-ghost" onclick="this.closest('dialog').close();">Annuler</button>
             <button type="submit" class="btn-danger">Enregistrer le remboursement</button>
+        </div>
+    </form>
+</dialog>
+
+<?php // Gratuit saisi par erreur : voir openChangeModeDialog() et registrarc_change_free_payment() ?>
+<dialog class="rg-dialog" id="changeModeDialog">
+    <form method="POST">
+        <?php echo registrarc_form_fields($TourId); ?>
+        <input type="hidden" name="validate_payment" value="change_mode">
+        <input type="hidden" name="engagement_id" id="changeModeId" value="">
+        <h3>Changer le mode de paiement</h3>
+        <p class="dialog-sub" id="changeModeArcher"></p>
+        <p class="dialog-sub">Validé en <strong>Gratuit</strong> (0 €). Tarif de l'archer : <strong id="changeModeTarif"></strong>.</p>
+        <label class="mode-choice is-on">
+            <input type="radio" name="change_choice" value="paid" checked onchange="syncChangeModeDialog();">
+            <span class="mode-choice-body">
+                L'archer a payé : nouveau mode
+                <select name="change_method" id="changeModeMethod" aria-label="Nouveau mode de paiement">
+                    <?php // Le but est de quitter le mode Gratuit : il n'est pas proposé ?>
+                    <?php foreach ($paymentModes as $code => $label): ?>
+                        <?php if (!registrarc_is_free_method($code)): ?>
+                            <option value="<?php echo htmlspecialchars($code); ?>"><?php echo htmlspecialchars($label); ?></option>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                </select>
+                <span class="mode-total"><span>Encaissé</span><span id="changeModeAmount"></span></span>
+            </span>
+        </label>
+        <label class="mode-choice">
+            <input type="radio" name="change_choice" value="unpaid" onchange="syncChangeModeDialog();">
+            <span class="mode-choice-body">
+                Il n'a pas encore payé
+                <small>Repasser en « Non payé » : il paiera plus tard, au Kiosk ou à l'ordinateur. Son pointage au greffe est retiré.</small>
+            </span>
+        </label>
+        <p class="mode-caisse" id="changeModeCaisse"></p>
+        <div class="dialog-actions">
+            <button type="button" class="btn-ghost" onclick="this.closest('dialog').close();">Annuler</button>
+            <button type="submit" class="btn-success">Valider le changement</button>
         </div>
     </form>
 </dialog>

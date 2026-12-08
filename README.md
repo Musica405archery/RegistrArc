@@ -235,7 +235,7 @@ Au bout de chaque ligne, toujours au même endroit :
 
 | Bouton | Pour |
 |---|---|
-| **Actions ▾** | un menu avec ce qui est possible pour la ligne : **Facture**, **Note pour le greffe**, puis, pour un archer payé, **Rembourser…** et **Annuler le paiement** (en rouge) ; pour un archer remboursé, **Supprimer le paiement**. Payé en mode Gratuit ou à 0 € : rien à rembourser ni à annuler, seulement **Facture** et **Note**. Sur un chèque déjà déposé, « Annuler le paiement » est grisé : il ne peut plus qu'être remboursé. |
+| **Actions ▾** | un menu avec ce qui est possible pour la ligne : **Facture**, **Note pour le greffe**, puis, pour un archer payé, **Rembourser…** et **Annuler le paiement** (en rouge) ; pour un archer remboursé, **Supprimer le paiement**. Payé en mode Gratuit ou à 0 € : rien à rembourser ni à annuler, seulement **Facture** et **Note** ; en mode Gratuit, **Changer le mode de paiement…** corrige une erreur de saisie (voir [rembourser, corriger, noter](#rembourser-corriger-noter)). Sur un chèque déjà déposé, « Annuler le paiement » est grisé : il ne peut plus qu'être remboursé. |
 | **Reçu demandé** | le tag orange d'un archer qui attend un reçu : il ouvre sa facture (voir [les factures](#les-factures)) |
 
 - **Plusieurs archers** : cochez leurs lignes, choisissez le mode de paiement en haut de la liste, puis **Valider**. Le nombre de lignes cochées s'affiche devant les boutons. **Valider**, **Supprimer le paiement** et **Rembourser** s'activent à partir de 2 engagements cochés ; pour un seul, utilisez les boutons de sa ligne.
@@ -249,7 +249,10 @@ Les autres boutons : **Facture** et **Facture groupée** ([les factures](#les-fa
 
 - **Rembourser** : sur la ligne d'un archer payé, **Actions ▾** puis **Rembourser…** ; choisissez comment il est remboursé (tous les modes sauf Gratuit : on rend de l'argent) et indiquez le **motif**, obligatoire (blessure, désistement…). Le motif s'affiche sous « Remboursé » et dans la caisse. Le choix n'apparaît que si l'archer a payé plus de 0 € dans un autre mode que Gratuit : il n'y a rien à rembourser sinon. Pour **plusieurs archers**, cochez leurs lignes puis **Rembourser** en haut de la liste : la même fenêtre s'ouvre, avec le nombre d'engagements et le total, un mode et un motif pour tous ; les engagements cochés sans paiement à rembourser sont laissés de côté, et la fenêtre l'indique.
 - **Annuler le paiement** (archer payé) ou **Supprimer le paiement** (archer remboursé), dans **Actions ▾**, corrige une erreur : l'archer redevient « Non payé » et n'est plus pointé au greffe pour ce départ ; un remboursement est annulé en même temps. La caisse garde les opérations. Un chèque déjà déposé à la banque ne peut plus être annulé, seulement remboursé.
-- **Un paiement gratuit** (mode Gratuit, ou 0 € comme le club organisateur) ne se rembourse pas et ne s'annule pas, ni sur sa ligne ni en masse : **Supprimer le paiement**, en haut de la liste, le laisse tel quel et le message l'indique. Seule exception : un archer supprimé d'I@nseo, dont le paiement peut être retiré.
+- **Un paiement gratuit** (mode Gratuit, ou 0 € comme le club organisateur) ne se rembourse pas et ne s'annule pas, ni sur sa ligne ni en masse : **Supprimer le paiement**, en haut de la liste, le laisse tel quel et le message l'indique. Exception : un archer supprimé d'I@nseo, dont le paiement peut être retiré.
+- **Gratuit saisi par erreur** : **Actions ▾** puis **Changer le mode de paiement…**, sur la ligne d'un archer payé en mode Gratuit. La fenêtre rappelle son tarif et propose deux corrections :
+  - **L'archer a payé** : choisissez le mode (tous sauf Gratuit) ; son tarif est encaissé. La caisse note les deux opérations, Gratuit 0 € annulé puis le nouveau mode ; le pointage au greffe et une demande de reçu sont gardés.
+  - **Il n'a pas encore payé** : la ligne repasse en « Non payé », il paiera plus tard, au Kiosk ou à l'ordinateur. Son pointage au greffe est retiré, comme pour « Annuler le paiement ». C'est le seul cas où un paiement Gratuit s'annule.
 - **Jamais de remboursement en mode Gratuit**, d'où qu'il soit fait : liste, Kiosk (archer absent), en masse. Rembourser, c'est rendre de l'argent : choisissez espèces, chèque, virement…
 - **Note pour le greffe**, dans **Actions ▾** (« Modifier la note » s'il y en a déjà une), ajoute une note visible par tout le greffe (« paiera dimanche », « chèque à l'ordre du club »…).
 
@@ -647,6 +650,7 @@ Ce qui change pour vous à chaque nouvelle version. La version installée est é
 - **Fin de ligne refaite** : le mode de paiement et **Valider** en vert ; une fois payé, le mode reste à la même place dans un champ gris. Le reste est dans le menu **Actions ▾** : **Facture**, **Note pour le greffe**, **Rembourser…**, **Annuler le paiement** (en rouge). Voir [encaisser à l'ordinateur](#encaisser-à-lordinateur).
 - **Tag Reçu demandé** au bout de la ligne d'un archer qui attend un reçu : il ouvre sa facture.
 - **Paiement gratuit** (mode Gratuit ou 0 €) : ni remboursé, ni annulé, à l'unité comme en masse ; son menu ne propose que **Facture** et **Note**.
+- **Gratuit saisi par erreur** : **Changer le mode de paiement…**, dans le menu **Actions ▾**, encaisse le tarif de l'archer dans le bon mode, ou repasse la ligne en « Non payé » s'il n'a pas encore payé.
 - **Jamais de remboursement en mode Gratuit**, ni dans la liste, ni dans le Kiosk. Un fichier d'un autre poste encore en ancienne version, avec un remboursement « en Gratuit », est repris dans le mode du paiement. Voir [rembourser, corriger, noter](#rembourser-corriger-noter).
 
 **Factures**

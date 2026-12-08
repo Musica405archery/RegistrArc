@@ -201,6 +201,46 @@ test('remboursement : jamais en mode Gratuit, d\'où que vienne la demande', fun
     assert_same(['refunded', 'ESP', 'Forfait'], [$e[$b]['state'], $e[$b]['payment']['refund_method'], $e[$b]['payment']['refund_reason']]);
 });
 
+test('Gratuit saisi par erreur : changer de mode, ou repasser en non payé', function () {
+    $a = test_add_entry('A1', 'CLS1H', '1099000');
+    $b = test_add_entry('B1', 'CLS1H', '1099000');
+    $c = test_add_entry('C1', 'CLS1H', '1099000');
+    registrarc_record_payments(1, [$a], 'GRA', true, 'liste');
+    registrarc_record_payments(1, [$b], 'GRA', false, 'liste');
+    registrarc_record_payments(1, [$c], 'ESP', false, 'liste');
+    $e = registrarc_load_engagements(1, true);
+    assert_true($e[$a]['checked_in'] !== '' && $e[$b]['checked_in'] !== '', 'pointés au paiement');
+
+    // L'archer a payé : son tarif est encaissé dans le nouveau mode
+    $r = registrarc_change_free_payment(1, $a, 'CHQ', 'liste');
+    assert_same([$a], $r['done']);
+    $e = registrarc_load_engagements(1, true);
+    assert_same(['paid', 'CHQ'], [$e[$a]['state'], $e[$a]['payment_method']]);
+    assert_amount(10, $e[$a]['amount']);
+    assert_true(!empty($e[$a]['receipt_required']), 'demande de reçu gardée');
+    assert_true($e[$a]['checked_in'] !== '', 'pointage gardé');
+    $journal = array_values(array_filter(registrarc_load_journal(1), function ($l) use ($a) { return $l['engagement_id'] === $a; }));
+    assert_same([['payment', 'GRA'], ['cancel', 'GRA'], ['payment', 'CHQ']], array_map(function ($l) { return [$l['type'], $l['method']]; }, $journal));
+
+    // Il n'a pas encore payé : non payé, plus pointé, la caisse note le Gratuit annulé
+    $r = registrarc_change_free_payment(1, $b, '', 'liste');
+    assert_same([$b], $r['done']);
+    $e = registrarc_load_engagements(1, true);
+    assert_same(['due', ''], [$e[$b]['state'], $e[$b]['checked_in']]);
+    $last = array_values(array_filter(registrarc_load_journal(1), function ($l) use ($b) { return $l['engagement_id'] === $b; }));
+    assert_same(['cancel', 'GRA', 'Gratuit saisi par erreur'], [end($last)['type'], end($last)['method'], end($last)['label']]);
+
+    // Seulement un paiement en mode Gratuit, et jamais vers Gratuit
+    assert_same('pas un paiement en mode Gratuit', registrarc_change_free_payment(1, $c, 'CHQ', 'liste')['skipped'][$c]);
+    assert_same('pas un paiement en mode Gratuit', registrarc_change_free_payment(1, $b, 'CHQ', 'liste')['skipped'][$b], 'non payé');
+    registrarc_record_payments(1, [$b], 'GRA', false, 'liste');
+    assert_same('choisir un autre mode que Gratuit', registrarc_change_free_payment(1, $b, 'GRA', 'liste')['skipped'][$b]);
+    assert_same('paid', registrarc_load_engagements(1, true)[$b]['state']);
+
+    // Annuler le paiement reste refusé : seule cette correction retire un Gratuit
+    assert_same('paiement gratuit : il ne se supprime pas', registrarc_cancel_payments(1, [$b], 'liste')['skipped'][$b]);
+});
+
 test('paiement gratuit : ne se supprime pas, à l\'unité comme en masse', function () {
     test_settings(['tarifs' => ['clubs_autres' => ['jeunes' => [1 => 8], 'adultes' => [1 => 10]], 'organizer' => ['jeunes' => [1 => 0], 'adultes' => [1 => 0]]]]);
     $free = test_add_entry('A1', 'CLS1H', '1099000');
