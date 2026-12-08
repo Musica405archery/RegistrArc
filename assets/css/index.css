@@ -832,6 +832,7 @@ button.checkin-btn:disabled { opacity: .5; cursor: wait; }
 .row-menu-item.icon-invoice { --row-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M6 2.5h12v19l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z'/%3E%3Cpath d='M9 8h6M9 12h6M9 16h3.5'/%3E%3C/svg%3E"); }
 .row-menu-item.icon-note { --row-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M4 20h4L19 9l-4-4L4 16z'/%3E%3Cpath d='M13.5 6.5l4 4'/%3E%3C/svg%3E"); }
 .row-menu-item.icon-refund { --row-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M9 14L4 9l5-5'/%3E%3Cpath d='M4 9h10a6 6 0 0 1 0 12h-3'/%3E%3C/svg%3E"); }
+.row-menu-item.icon-swap { --row-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M4 7h15M15 3l4 4-4 4M20 17H5M9 13l-4 4 4 4'/%3E%3C/svg%3E"); }
 .row-menu-item.icon-cancel { --row-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E"); }
 
 .row-menu-item:hover,
@@ -955,6 +956,66 @@ dialog.rg-dialog::backdrop {
     justify-content: flex-end;
     gap: 8px;
     margin-top: 6px;
+}
+
+/* Changer le mode d'un paiement Gratuit : deux choix, l'actif encadré */
+.rg-dialog .mode-choice {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 0 0 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.rg-dialog .mode-choice.is-on {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.rg-dialog .mode-choice input {
+    margin-top: 3px;
+}
+
+.rg-dialog .mode-choice-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.rg-dialog .mode-choice small {
+    display: block;
+    margin-top: 3px;
+    color: var(--muted);
+    font-weight: 400;
+}
+
+.rg-dialog .mode-choice select {
+    margin-top: 8px;
+    font-weight: 400;
+}
+
+.rg-dialog .mode-choice select:disabled,
+.rg-dialog .mode-choice:not(.is-on) .mode-total {
+    opacity: .45;
+}
+
+.rg-dialog .mode-total {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--line-strong);
+    color: var(--accent);
+    font-weight: 700;
+}
+
+.rg-dialog .mode-caisse {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 12.5px;
 }
 
 /* --- Signalement « absent » (Kiosk) : petit girophare ------------------- */
