@@ -56,9 +56,14 @@ function registrarc_mail_providers() {
             'security' => 'starttls',
             'fixed' => true,
             'password' => "Mot de passe d'application",
-            'help' => "Gmail : activez la validation en 2 étapes de votre compte Google, puis créez un mot de passe d'application (16 lettres) et collez-le ici. Votre mot de passe habituel est refusé. Jusqu'à 500 e-mails par jour.",
+            'help' => "Gmail : un mot de passe d'application (16 lettres), créé dans votre compte Google après la validation en 2 étapes ; votre mot de passe habituel est refusé. Jusqu'à 500 e-mails par jour.",
+            // Lien vers « Obtenir un mot de passe d'application » dans l'aide
+            'guide' => true,
         ],
-        'orange' => $box('Orange', 'smtp.orange.fr'),
+        'orange' => array_merge($box('Orange', 'smtp.orange.fr'), [
+            'help' => "Orange : le mot de passe de votre messagerie Orange, ou le mot de passe d'application si vous en avez créé un dans votre compte Orange.",
+            'guide' => true,
+        ]),
         'free' => $box('Free', 'smtp.free.fr'),
         'sfr' => $box('SFR', 'smtp.sfr.fr'),
         'laposte' => $box('La Poste', 'smtp.laposte.net'),
