@@ -1291,7 +1291,7 @@ include('Common/Templates/head.php');
                 </label>
             </div>
             <div class="mail-vars">
-                Remplacés à l'envoi : <code>{archer}</code> prénom et nom, <code>{concours}</code> nom du concours,
+                Remplacés à l'envoi : <code>{archer}</code> prénom et nom (plusieurs archers : leur club, sinon « Madame, Monsieur »), <code>{concours}</code> nom du concours,
                 <code>{pieces}</code> « votre facture », « votre feuille de marque » ou les deux, <code>{structure}</code> nom affiché.
             </div>
 
