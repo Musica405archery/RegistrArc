@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/module-I%40nseo-14336b" alt="Module I@nseo">
-  <img src="https://img.shields.io/badge/version-1.4.0-14336b" alt="Version 1.4.0">
+  <img src="https://img.shields.io/badge/version-1.5.0-14336b" alt="Version 1.5.0">
   <img src="https://img.shields.io/badge/langue-fran%C3%A7ais-14336b" alt="En français">
   <img src="https://img.shields.io/badge/tir%20%C3%A0%20l'arc-greffe-e3242b" alt="Tir à l'arc, greffe">
 </p>
@@ -470,7 +470,9 @@ La facture et la feuille de marque d'un archer partent en pièce jointe (PDF), d
 - **Gmail** demande un **mot de passe d'application** (16 lettres), pas votre mot de passe habituel : activez la validation en 2 étapes de votre compte Google, puis créez ce mot de passe dans la partie Sécurité du compte. Gmail accepte jusqu'à 500 e-mails par jour.
 - **Outlook / Hotmail** : incompatible pour le moment.
 - **M'envoyer une copie de chaque e-mail** (décoché au départ) : cochée, une copie cachée de chaque envoi arrive à l'adresse d'envoi, pour les archives du club.
-- **L'objet et le texte** se modifient ; `{archer}`, `{concours}`, `{pieces}` et `{structure}` y sont remplacés à l'envoi.
+- **L'objet et le texte** se modifient ; `{archer}`, `{concours}`, `{pieces}` et `{structure}` y sont remplacés à l'envoi ; pour un e-mail qui concerne plusieurs archers, `{archer}` devient leur club, ou « Madame, Monsieur ».
+
+<img src="docs/images/parametres-envoi-mail.png" alt="Réglage de l'envoi par e-mail : messagerie, adresse d'envoi, mot de passe d'application, message envoyé" width="80%">
 
 **Pour un archer** : dans la liste, **Actions ▾** puis **Envoyer par e-mail…**. Vérifiez l'adresse (celle saisie dans I@nseo est proposée) et cochez les pièces jointes :
 
@@ -485,9 +487,24 @@ La facture et la feuille de marque d'un archer partent en pièce jointe (PDF), d
 - **Un seul archer coché** : son adresse peut être gardée dans RegistrArc, comme pour une ligne.
 - **En cas d'échec** (pas d'internet, mot de passe refusé), rien n'est parti : le message le dit en haut de la liste, il suffit de réessayer. L'échec est noté au journal des envois.
 
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="docs/images/liste-envoi-mail.png" alt="Envoyer par e-mail pour un archer : adresse, facture, feuille de marque" width="100%"></td>
+    <td align="center" width="50%"><img src="docs/images/liste-envoi-selection.png" alt="Envoyer par e-mail pour plusieurs archers : une seule adresse, un seul e-mail" width="100%"></td>
+  </tr>
+  <tr>
+    <td align="center">Pour un archer (menu Actions ▾)</td>
+    <td align="center">Pour plusieurs départs ou archers cochés</td>
+  </tr>
+</table>
+
 **Depuis la facture** : sous la facture ouverte, individuelle ou groupée, **Envoyer par e-mail…** demande l'adresse du destinataire (celle de l'archer est proposée pour une facture individuelle ; pour une facture groupée, l'adresse du club par exemple), puis envoie la facture en PDF. Une facture encore en aperçu est d'abord émise (**Émettre et envoyer**) ; une facture déjà émise part telle quelle. Le message en haut de la page dit si elle est partie ; en cas d'échec, la fenêtre se rouvre avec l'adresse tapée.
 
+<img src="docs/images/facture-envoi-mail.png" alt="Envoyer la facture par e-mail : l'adresse est demandée avant l'envoi" width="420">
+
 **Suivre les envois** : **Tableau de bord**, vue **Envois**. Chaque demande de facture (reçus demandés au Kiosk compris) et de feuille de marque y a son état : **Prête**, **Adresse manquante**, **Attend la fin du tir**, **Envoyée** (heure et opérateur) ou **Échec** (avec la raison). Complétez une adresse, **Envoyer** une ligne ou **Envoyer les demandes prêtes** d'un coup ; le **journal des envois** garde la trace de chacun. Les filtres et le choix du départ, en haut, restreignent la liste.
+
+<img src="docs/images/tableau-de-bord-envois.png" alt="Tableau de bord, vue Envois : demandes, état, adresses à compléter" width="100%">
 
 ### Le bilan financier
 
@@ -672,7 +689,7 @@ Le bouton ouvre une page avec la version installée, la nouvelle version et ses 
 
 <br>
 
-La version est indiquée en petit en bas de la page **⚙ Paramètres** (par exemple « RegistrArc 1.4.0 ») et dans le sous-titre de l'aide. Le bouton de mise à jour n'apparaît que pour l'administrateur d'I@nseo, quand l'ordinateur a accès à internet et qu'une nouvelle version existe.
+La version est indiquée en petit en bas de la page **⚙ Paramètres** (par exemple « RegistrArc 1.5.0 ») et dans le sous-titre de l'aide. Le bouton de mise à jour n'apparaît que pour l'administrateur d'I@nseo, quand l'ordinateur a accès à internet et qu'une nouvelle version existe.
 
 </details>
 
@@ -680,31 +697,7 @@ La version est indiquée en petit en bas de la page **⚙ Paramètres** (par exe
 
 Ce qui change pour vous à chaque nouvelle version. La version installée est écrite en petit, en bas de la page **⚙ Paramètres**.
 
-### Version 1.4.0
-
-**Dans le Kiosk** (le « mode Kiosk » s'appelle maintenant simplement **Kiosk**)
-
-- **Un écran refait** : en haut, **←** pour revenir à la liste et le prénom de l'opérateur, plus grands ; les chiffres en tuiles ; un interrupteur **payés / gratuits** pour afficher tout le monde ; **Tout sélectionner** à côté de la recherche. Voir [encaisser sur un téléphone](#encaisser-sur-un-téléphone-kiosk).
-- **Les départs par leur nom** : chaque bouton porte le nom saisi dans I@nseo (« Samedi - 14h »), ou « Départ 1 » s'il n'en a pas ; le même nom sur la ligne de chaque archer, au-dessus de sa catégorie. Dessous chaque bouton, les places libres : en vert, en orange à 10 places ou moins, « complet » en rouge. Elles viennent des réglages d'I@nseo (cibles × archers par cible) ; un archer signalé absent libère la sienne. Quand les départs ne tiennent pas sur l'écran, des flèches **‹ ›** font défiler la rangée.
-- **La butte de tir** ouvre la carte des places des départs choisis qui ont 10 places ou moins : les cibles restantes et leur blason, pour placer un archer de dernière minute (« 2 × Trispot · 40 cm · cible 5 »).
-- **Pastille rouge** sur la butte quand un archer absent, ou un engagement supprimé d'I@nseo, libère une place sur un départ qui en a 10 ou moins ; la carte le précise (« 1 place libérée : 1 absent »). Au-delà de 10 places, rien ne s'affiche : la place s'ajoute simplement aux places libres.
-- **Un reçu après avoir payé** : cochez des archers déjà payés, la barre du bas propose **Demander un reçu** (ou **Retirer le reçu**). La caisse ne bouge pas.
-- **Jamais encaissé deux fois** : un archer déjà payé ou remboursé, coché avec d'autres, est laissé tel quel.
-
-**Dans la liste des engagements**
-
-- **Fin de ligne refaite** : le mode de paiement et **Valider** en vert ; une fois payé, le mode reste à la même place dans un champ gris. Le reste est dans le menu **Actions ▾** : **Facture**, **Note pour le greffe**, **Rembourser…**, **Annuler le paiement** (en rouge). Voir [encaisser à l'ordinateur](#encaisser-à-lordinateur).
-- **Tag Reçu demandé** au bout de la ligne d'un archer qui attend un reçu : il ouvre sa facture.
-- **Note pour le greffe bien visible** : une étiquette jaune au crayon sous le nom de l'archer, au lieu du petit texte gris ; dans le Kiosk, sur toute la largeur de sa carte.
-- **Archer absent finalement là** : **Présent : retirer l'absence**, dans le menu **Actions ▾** de sa ligne. Voir [les archers absents](#les-archers-absents).
-- **Paiement gratuit** (mode Gratuit ou 0 €) : ni remboursé, ni annulé, à l'unité comme en masse ; son menu ne propose que **Facture** et **Note**.
-- **Paiement gratuit saisi par erreur** (mode Gratuit ou 0 €) : **Changer le mode de paiement…**, dans le menu **Actions ▾**, encaisse le tarif de l'archer dans le bon mode, ou repasse la ligne en « Non payé » s'il n'a pas encore payé.
-- **Jamais de remboursement en mode Gratuit**, ni dans la liste, ni dans le Kiosk. Un fichier d'un autre poste encore en ancienne version, avec un remboursement « en Gratuit », est repris dans le mode du paiement. Voir [rembourser, corriger, noter](#rembourser-corriger-noter).
-
-**Factures**
-
-- **Reçu demandé** : émettre la facture efface la demande, dans la liste comme dans le Kiosk. Si une facture existe déjà pour ces départs, **Reçu remis** efface la demande sans en émettre une autre. Voir [les factures](#les-factures).
-- **Chaque concours range ses factures à part.** Les factures déjà émises y sont réparties toutes seules à la première ouverture, avec leur numéro ; la numérotation continue.
+### Version 1.5.0
 
 **Envoi par e-mail** (preview : fonction nouvelle, encore en test)
 
@@ -713,6 +706,50 @@ Ce qui change pour vous à chaque nouvelle version. La version installée est é
 - **Plusieurs départs ou archers depuis la liste** : cochez-les, puis **Envoyer par e-mail…** à côté de **Facture groupée** (dès 2 engagements cochés). Une seule adresse, un seul e-mail, avec une seule facture pour les départs cochés et les feuilles de marque des tirs finis.
 - **Copie à l'adresse d'envoi** décochée au départ (Paramètres, partie 3).
 - **Tableau de bord, nouvelle vue Envois** : les demandes de facture (reçus demandés au Kiosk compris) et de feuille de marque, avec leur état, l'adresse à compléter, l'envoi d'une ligne ou de toutes les demandes prêtes, et le journal des envois.
+
+**Factures**
+
+- **La structure qui émet les factures** (nom, adresse, téléphone, e-mail, contact et son téléphone) se règle en bas de **⚙ Paramètres**, partie **3. Paiements et factures**, et s'affiche en haut de chaque facture ; un nouveau concours reprend celle du dernier. La mention Registr'Arc passe en pied de page. Voir [les factures](#les-factures).
+
+**Dans la liste des engagements**
+
+- **Note pour le greffe bien visible** : une étiquette jaune au crayon sous le nom de l'archer, au lieu du petit texte gris ; dans le Kiosk, sur toute la largeur de sa carte.
+- **Archer absent finalement là** : **Présent : retirer l'absence**, dans le menu **Actions ▾** de sa ligne. Voir [les archers absents](#les-archers-absents).
+- **Paiement gratuit saisi par erreur** (mode Gratuit ou 0 €) : **Changer le mode de paiement…**, dans le menu **Actions ▾**, encaisse le tarif de l'archer dans le bon mode, ou repasse la ligne en « Non payé » s'il n'a pas encore payé.
+
+**Dans le Kiosk**
+
+- **Les départs par leur nom** : chaque bouton porte le nom saisi dans I@nseo (« Samedi - 14h »), ou « Départ 1 » s'il n'en a pas ; le même nom sur la ligne de chaque archer, au-dessus de sa catégorie.
+- **La butte de tir** n'ouvre plus que la carte des départs choisis qui ont 10 places ou moins.
+
+<details>
+<summary><strong>Version 1.4.0</strong></summary>
+
+<br>
+
+
+**Dans le Kiosk** (le « mode Kiosk » s'appelle maintenant simplement **Kiosk**)
+
+- **Un écran refait** : en haut, **←** pour revenir à la liste et le prénom de l'opérateur, plus grands ; les chiffres en tuiles ; un interrupteur **payés / gratuits** pour afficher tout le monde ; **Tout sélectionner** à côté de la recherche. Voir [encaisser sur un téléphone](#encaisser-sur-un-téléphone-kiosk).
+- **Places libres de chaque départ**, sous son nom : en vert, en orange à 10 places ou moins, « complet » en rouge. Elles viennent des réglages d'I@nseo (cibles × archers par cible) ; un archer signalé absent libère la sienne. Au-delà de 4 départs, des flèches **‹ ›** font défiler la rangée.
+- **La butte de tir** ouvre la carte des places des départs choisis. À 10 places ou moins, elle donne les cibles restantes et leur blason, pour placer un archer de dernière minute (« 2 × Trispot · 40 cm · cible 5 »).
+- **Pastille rouge** sur la butte quand un archer absent, ou un engagement supprimé d'I@nseo, libère une place sur un départ qui en a 10 ou moins ; la carte le précise (« 1 place libérée : 1 absent »). Au-delà de 10 places, rien ne s'affiche : la place s'ajoute simplement aux places libres.
+- **Un reçu après avoir payé** : cochez des archers déjà payés, la barre du bas propose **Demander un reçu** (ou **Retirer le reçu**). La caisse ne bouge pas.
+- **Jamais encaissé deux fois** : un archer déjà payé ou remboursé, coché avec d'autres, est laissé tel quel.
+
+**Dans la liste des engagements**
+
+- **Fin de ligne refaite** : le mode de paiement et **Valider** en vert ; une fois payé, le mode reste à la même place dans un champ gris. Le reste est dans le menu **Actions ▾** : **Facture**, **Note pour le greffe**, **Rembourser…**, **Annuler le paiement** (en rouge). Voir [encaisser à l'ordinateur](#encaisser-à-lordinateur).
+- **Tag Reçu demandé** au bout de la ligne d'un archer qui attend un reçu : il ouvre sa facture.
+- **Paiement gratuit** (mode Gratuit ou 0 €) : ni remboursé, ni annulé, à l'unité comme en masse ; son menu ne propose que **Facture** et **Note**.
+- **Jamais de remboursement en mode Gratuit**, ni dans la liste, ni dans le Kiosk. Un fichier d'un autre poste encore en ancienne version, avec un remboursement « en Gratuit », est repris dans le mode du paiement. Voir [rembourser, corriger, noter](#rembourser-corriger-noter).
+
+**Factures**
+
+- **Reçu demandé** : émettre la facture efface la demande, dans la liste comme dans le Kiosk. Si une facture existe déjà pour ces départs, **Reçu remis** efface la demande sans en émettre une autre. Voir [les factures](#les-factures).
+- **Chaque concours range ses factures à part.** Les factures déjà émises y sont réparties toutes seules à la première ouverture, avec leur numéro ; la numérotation continue.
+
+</details>
 
 <details>
 <summary><strong>Version 1.3.0</strong></summary>
