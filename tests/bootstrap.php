@@ -34,7 +34,7 @@ $LegacyModuleName = 'Greffe2';
 // ---------------------------------------------------------------------------
 // Base I@nseo simulée : tables Tournament et Entries (avec Countries / Qualifications)
 // ---------------------------------------------------------------------------
-$GLOBALS['test_db'] = ['tournament' => null, 'entries' => [], 'targetfaces' => [], 'defaultfaces' => []];
+$GLOBALS['test_db'] = ['tournament' => null, 'entries' => [], 'targetfaces' => [], 'defaultfaces' => [], 'sessions' => [], 'emails' => [], 'distances' => []];
 
 function test_set_tournament($organizerCode, $organizerName = 'Club organisateur', $name = 'Concours test') {
     $GLOBALS['test_db']['tournament'] = (object)[
@@ -77,7 +77,36 @@ function test_add_entry($licence, $categorie, $clubCode, $session = 1, $target =
     return $id;
 }
 
+// Départ réglé dans I@nseo (table Session) : nombre de cibles, archers par cible, nom
+function test_set_session($order, $targets, $perTarget, $firstTarget = 1, $name = '') {
+    $GLOBALS['test_db']['sessions'][$order] = (object)[
+        'SesOrder' => $order,
+        'SesName' => $name,
+        'SesTar4Session' => $targets,
+        'SesAth4Target' => $perTarget,
+        'SesFirstTarget' => $firstTarget,
+    ];
+}
+
 function safe_r_sql($query) {
+    // Adresses e-mail des archers (ExtraData, type E) : objets EdId, EdEmail
+    if (strpos($query, 'FROM ExtraData') !== false) {
+        return ['rows' => $GLOBALS['test_db']['emails']];
+    }
+
+    // Flèches d'un départ complet : objets DiSession, Arrows
+    if (strpos($query, 'FROM DistanceInformation') !== false) {
+        return ['rows' => $GLOBALS['test_db']['distances']];
+    }
+
+    // Départs : cibles et archers par cible
+    if (strpos($query, 'SesAth4Target') !== false) {
+        $rows = $GLOBALS['test_db']['sessions'];
+        ksort($rows);
+
+        return ['rows' => array_values($rows)];
+    }
+
     // Blasons : blasons possibles de la catégorie, triés comme I@nseo (premier = par défaut)
     if (strpos($query, 'TfDefault') !== false) {
         return ['rows' => $GLOBALS['test_db']['defaultfaces']];
@@ -115,8 +144,9 @@ function StrSafe_DB($value) {
     return "'" . addslashes((string)$value) . "'";
 }
 
+// Paramètres de modules d'I@nseo : $GLOBALS['test_module_params'][module][nom], sinon la valeur par défaut
 function getModuleParameter($module, $name, $default = '') {
-    return $default;
+    return isset($GLOBALS['test_module_params'][$module][$name]) ? $GLOBALS['test_module_params'][$module][$name] : $default;
 }
 
 function hasACL($feature, $level) {
@@ -142,7 +172,10 @@ function test_reset() {
         }
     }
 
-    $GLOBALS['test_db'] = ['tournament' => null, 'entries' => [], 'targetfaces' => [], 'defaultfaces' => []];
+    $GLOBALS['test_db'] = ['tournament' => null, 'entries' => [], 'targetfaces' => [], 'defaultfaces' => [], 'sessions' => [], 'emails' => [], 'distances' => []];
+    $GLOBALS['test_module_params'] = [];
+    // Envoi par e-mail : ni réseau ni PDF dans les tests
+    unset($GLOBALS['registrarc_mail_transport'], $GLOBALS['registrarc_mail_pdf_maker'], $GLOBALS['registrarc_mail_invoice_pdf_maker']);
     $_POST = ['operator' => 'Testeur'];
     $_SESSION = [];
     test_set_tournament('1034000');

@@ -35,6 +35,12 @@ function updateBulkInvoiceButton() {
         counter.textContent = selectedIds.length.toLocaleString('fr-FR') + (selectedIds.length > 1 ? ' cochés' : ' coché');
     }
 
+    // Facture groupée et Envoyer par e-mail : à partir de 2 engagements cochés
+    // (un seul : menu Actions de sa ligne)
+    document.querySelectorAll('.bulk-mail-button').forEach(button => {
+        button.style.display = selectedIds.length >= 2 ? 'inline-flex' : 'none';
+    });
+
     if (!btn) {
         return;
     }
@@ -75,8 +81,13 @@ function confirmBulkAction(type) {
     const actionText = actionTexts[type] || type;
 
     if (type !== 'validate') {
+        // Un paiement gratuit ne se supprime pas : le serveur le laisse tel quel
+        const freeNote = type === 'unvalidate'
+            ? '\n\nLes paiements gratuits (mode Gratuit ou 0 €) sont gardés.'
+            : '';
+
         return confirm(
-            'Vous allez ' + actionText + ' pour ' + count + ' engagement(s).\n\nConfirmer ?'
+            'Vous allez ' + actionText + ' pour ' + count + ' engagement(s).' + freeNote + '\n\nConfirmer ?'
         );
     }
 
@@ -160,6 +171,109 @@ function showRefundDialog(engagementId, ids, subtitle, note) {
 
 function openRefundDialog(btn) {
     showRefundDialog(btn.dataset.id, [], btn.dataset.archer + ' · ' + btn.dataset.amount + ' €', '');
+}
+
+// Paiement gratuit (Gratuit ou 0 €) saisi par erreur (menu Actions) : nouveau mode,
+// ou retour en non payé. data-from : « Gratuit » ou « Espèces à 0 € »
+function openChangeModeDialog(btn) {
+    const dialog = document.getElementById('changeModeDialog');
+
+    if (!dialog) {
+        return;
+    }
+
+    const amount = (btn.dataset.amount || '0') + ' €';
+    const method = document.getElementById('changeModeMethod');
+
+    dialog.dataset.from = btn.dataset.from || 'Gratuit';
+    document.getElementById('changeModeId').value = btn.dataset.id || '';
+    document.getElementById('changeModeArcher').textContent = (btn.dataset.archer || '') + ' · ' + (btn.dataset.where || '');
+    document.getElementById('changeModeFrom').textContent = dialog.dataset.from;
+    document.getElementById('changeModeTarif').textContent = amount;
+    document.getElementById('changeModeAmount').textContent = amount;
+    // Paiement à 0 € : son mode d'abord (le tarif y est réencaissé) ; Gratuit n'est pas dans la liste
+    const current = Array.from(method.options).findIndex(option => option.value === (btn.dataset.method || ''));
+    method.selectedIndex = current >= 0 ? current : 0;
+    dialog.querySelector('input[name="change_choice"][value="paid"]').checked = true;
+    syncChangeModeDialog();
+    dialog.showModal();
+}
+
+function syncChangeModeDialog() {
+    const dialog = document.getElementById('changeModeDialog');
+    const unpaid = dialog.querySelector('input[name="change_choice"][value="unpaid"]').checked;
+    const method = document.getElementById('changeModeMethod');
+    const from = dialog.dataset.from || 'Gratuit';
+
+    dialog.querySelectorAll('.mode-choice').forEach(choice => {
+        choice.classList.toggle('is-on', choice.querySelector('input').checked);
+    });
+
+    method.disabled = unpaid;
+    document.getElementById('changeModeCaisse').textContent = unpaid
+        ? 'La caisse note le paiement ' + from + ' annulé.'
+        : 'La caisse note les deux opérations : ' + from + ' annulé, puis le nouveau paiement.';
+}
+
+// Menu « Actions » de fin de ligne (facture, note, rembourser, annuler). Ouvert en position
+// fixe : le tableau défile en largeur et rognerait un menu placé dans la cellule ; vers le
+// haut quand la place manque en bas. Fermé au clic ailleurs, avec Échap ou au défilement.
+function toggleRowMenu(btn) {
+    const panel = btn.nextElementSibling;
+    const wasOpen = panel && !panel.hidden;
+
+    closeRowMenus();
+
+    if (!panel || wasOpen) {
+        return;
+    }
+
+    panel.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    btn.classList.add('is-open');
+
+    const r = btn.getBoundingClientRect();
+    const width = panel.offsetWidth;
+    const height = panel.offsetHeight;
+    let top = r.bottom + 4;
+
+    if (top + height > window.innerHeight - 8 && r.top - height - 4 > 8) {
+        top = r.top - height - 4;
+    }
+
+    panel.style.left = Math.max(8, Math.min(r.right - width, window.innerWidth - width - 8)) + 'px';
+    panel.style.top = top + 'px';
+}
+
+function closeRowMenus() {
+    document.querySelectorAll('.row-menu-panel:not([hidden])').forEach(panel => {
+        const btn = panel.previousElementSibling;
+
+        panel.hidden = true;
+
+        if (btn) {
+            btn.setAttribute('aria-expanded', 'false');
+            btn.classList.remove('is-open');
+        }
+    });
+}
+
+function initRowMenus() {
+    document.addEventListener('click', event => {
+        if (!event.target.closest('.row-menu')) {
+            closeRowMenus();
+        }
+    });
+
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            closeRowMenus();
+        }
+    });
+
+    // Défilement de la page ou du tableau (capture : les défilements internes aussi)
+    window.addEventListener('scroll', closeRowMenus, true);
+    window.addEventListener('resize', closeRowMenus);
 }
 
 // Engagements cochés : seuls ceux payés plus de 0 € (hors Gratuit) sont envoyés
@@ -299,6 +413,7 @@ document.addEventListener('DOMContentLoaded', function() {
     checkModuleUpdate();
     initOperator();
     initLiveFilters();
+    initRowMenus();
     initFdm();
     initHorizontalScrollbars();
 });

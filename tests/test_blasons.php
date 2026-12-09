@@ -41,6 +41,7 @@ test('blasons : un type par cible / diamètre distinct, image d\'I@nseo ou gén�
 
         assert_same('/Common/Images/Targets/99.svg', $faces[2]['faces'][1]['image'], 'image générique');
         assert_same('Mixte · 40 cm / 60 cm', registrarc_target_face_label($faces[2]));
+        assert_same('Blason 60cm', registrarc_target_face_label(['name' => 'Blason 60cm', 'faces' => [['target' => 1, 'size' => 60, 'image' => '']]]), 'diamètre déjà dans le nom : pas répété');
 
         assert_same([], $faces[3]['faces']);
         assert_same('', registrarc_target_face_label($faces[3]));
@@ -92,4 +93,56 @@ test('blasons : rouge seulement si la catégorie a un blason par défaut et que 
     assert_same(false, $faces[2]['is_default'], 'blason changé');
     assert_same('Piquet Bleu', $faces[2]['default_name']);
     assert_true($faces[3]['is_default'], 'pas de blason par défaut défini : pas de rouge');
+});
+
+test('places des départs : un absent libère sa place, blason potentiel de chaque place libre', function () {
+    // Départ 1 : 3 cibles de 4 archers à partir de la cible 1 ; départ 2 non réglé dans I@nseo
+    test_set_session(1, 3, 4, 1, ' Samedi - 14h ');
+    test_set_session(2, 0, 4, 1);
+
+    // Nom du départ saisi dans I@nseo, pour les boutons du Kiosk
+    assert_same('Samedi - 14h', registrarc_load_session_layouts(1)['1']['name']);
+
+    $t1 = [test_add_entry('A1', 'CLS1H', '1099000', 1, '1', 'A'), test_add_entry('A2', 'CLS1H', '1099000', 1, '1', 'B'), test_add_entry('A3', 'CLS1H', '1099000', 1, '1', 'C')];
+    $t2a = test_add_entry('B1', 'CLS1H', '1099000', 1, '2', 'A');
+    $t2b = test_add_entry('B2', 'CLS1H', '1099000', 1, '2', 'B');
+    test_add_entry('C1', 'CLS1H', '1099000', 1, '0', '');   // non affecté
+    test_add_entry('D1', 'CLS1H', '1099000', 2, '1', 'A');
+
+    $face = function ($id, $name, $size) {
+        $row = ['EnId' => $id, 'TfId' => $size, 'TfName' => $name, 'ToNumDist' => 1];
+
+        for ($i = 1; $i <= 8; $i++) {
+            $row['TfT' . $i] = $i === 1 ? 5 : 0;
+            $row['TfW' . $i] = $i === 1 ? $size : 0;
+        }
+
+        return (object)$row;
+    };
+
+    $GLOBALS['test_db']['targetfaces'] = [
+        $face($t1[0], 'Trispot', 40), $face($t1[1], 'Trispot', 40), $face($t1[2], 'Trispot', 40),
+        $face($t2a, 'Blason', 60), $face($t2b, 'Blason', 60),
+    ];
+
+    registrarc_set_absent(1, [$t2b], true);
+
+    $engagements = registrarc_load_engagements(1, true);
+    // Engagement supprimé d'I@nseo, gardé pour son paiement : n'occupe pas de place
+    $engagements[] = ['engagement_id' => 99, 'session' => '1', 'removed' => true, 'absent' => '', 'target' => '3', 'letter' => 'A', 'target_is_unassigned' => false];
+
+    $places = registrarc_session_places(registrarc_load_session_layouts(1), $engagements, registrarc_load_target_faces(1));
+
+    assert_same([1], array_keys($places), 'départ non réglé : pas de places');
+    assert_same(12, $places['1']['capacity']);
+    assert_same(5, $places['1']['taken'], '3 + 1 placés et 1 non affecté');
+    assert_same(1, $places['1']['absent']);
+    assert_same(1, $places['1']['removed'], 'engagement supprimé d\'I@nseo : place libérée, signalée en rouge');
+    assert_same(1, $places['1']['unassigned']);
+    assert_same(7, $places['1']['free'], '12 - 5 : la place de l\'absent est libre');
+
+    $faces = $places['1']['faces'];
+    assert_same(['Blason · 60 cm', 'Trispot · 40 cm', ''], array_column($faces, 'label'), 'les plus nombreuses d\'abord, cible vide en dernier');
+    assert_same([3, 1, 4], array_column($faces, 'count'), 'cible 2 : C, D et la place de l\'absent');
+    assert_same([[2], [1], [3]], array_column($faces, 'targets'));
 });

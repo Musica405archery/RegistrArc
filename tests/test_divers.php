@@ -129,3 +129,74 @@ test('mise à jour : "latest" par défaut, même sans la ligne dans module.json'
     $defaults = registrarc_update_config();
     assert_same('latest', $defaults['github_ref']);
 });
+
+test('feuilles de marque : module voisin en ISK-NG Lite, sinon I@nseo', function () {
+    $custom = REGISTRARC_DATA_DIR . '/custom_test';
+    $dir = $custom . '/Voisin';
+    @mkdir($dir . '/lib', 0775, true);
+
+    // Aucun module voisin : I@nseo
+    $GLOBALS['test_module_params']['ISK-NG']['Mode'] = 'ng-lite';
+    assert_same('', registrarc_sc_scorecards_url(1, [12], $custom));
+
+    // Un dossier quelconque avec print.php mais sans la bibliothèque : ignoré
+    file_put_contents($dir . '/print.php', "<?php \$l = \$_GET['ids'] ?? '';");
+    assert_same('', registrarc_sc_scorecards_url(1, [12], $custom));
+
+    // Module reconnu à sa bibliothèque, concours en ISK-NG Lite : un archer, puis une liste dans l'ordre donné
+    file_put_contents($dir . '/lib/printpdf.inc.php', '<?php function sc_print_pdf_string($TourId, array $Ids) {}');
+    assert_same('../Voisin/print.php?id=12', registrarc_sc_scorecards_url(1, [12], $custom));
+    assert_same('../Voisin/print.php?ids=40,12,15', registrarc_sc_scorecards_url(1, ['40', 12, 0, 15], $custom));
+    assert_same('', registrarc_sc_scorecards_url(1, [], $custom));
+
+    // Pro, Live ou pas d'ISK : I@nseo
+    foreach (['ng-pro', 'ng-live', ''] as $mode) {
+        $GLOBALS['test_module_params']['ISK-NG']['Mode'] = $mode;
+        assert_same('', registrarc_sc_scorecards_url(1, [12, 15], $custom), $mode);
+    }
+
+    // Version du module sans liste : un archer chez lui, plusieurs chez I@nseo
+    $GLOBALS['test_module_params']['ISK-NG']['Mode'] = 'ng-lite';
+    file_put_contents($dir . '/print.php', "<?php \$id = \$_GET['id'] ?? 0;");
+    assert_same('../Voisin/print.php?id=12', registrarc_sc_scorecards_url(1, [12], $custom));
+    assert_same('', registrarc_sc_scorecards_url(1, [12, 15], $custom));
+
+    unlink($dir . '/lib/printpdf.inc.php');
+    unlink($dir . '/print.php');
+    rmdir($dir . '/lib');
+    rmdir($dir);
+    rmdir($custom);
+});
+
+test('structure des factures : nettoyée, enregistrée, sinon dernier concours, sinon organisateur', function () {
+    $s = registrarc_normalize_structure([
+        'name' => "  Arc   Club\tdes Tilleuls ",
+        'address' => "12 rue des Archers  \r\n\r\n 44000   Nantes \n l2\n l3\n l4",
+        'phone' => ['pas un texte'],
+        'email' => ' contact@club-exemple.fr ',
+        'autre' => 'ignoré',
+    ]);
+    assert_same('Arc Club des Tilleuls', $s['name']);
+    assert_same("12 rue des Archers\n44000 Nantes\nl2\nl3", $s['address'], '4 lignes au plus');
+    assert_same(['', 'contact@club-exemple.fr', '', ''], [$s['phone'], $s['email'], $s['contact'], $s['contact_phone']]);
+    assert_same(['name', 'address', 'phone', 'email', 'contact', 'contact_phone'], array_keys($s));
+    assert_same(120, strlen(registrarc_normalize_structure(['name' => str_repeat('a', 300)])['name']));
+
+    // Rien d'enregistré nulle part : le nom de l'organisateur d'I@nseo
+    test_set_tournament('1034000', 'Arc Club des Tilleuls');
+    test_settings(['tarifs' => []], 1);
+    assert_same(registrarc_normalize_structure(['name' => 'Arc Club des Tilleuls']), registrarc_load_structure(1));
+
+    // Un autre concours de ce poste en a une : elle est reprise (la plus récente)
+    test_settings(['saved_at' => '2026-10-01 10:00:00', 'structure' => ['name' => 'Ancienne', 'phone' => '01 23 45 67 89']], 2);
+    test_settings(['saved_at' => '2026-11-01 10:00:00', 'structure' => ['name' => 'Récente', 'contact' => 'Alain TERRIEUR']], 3);
+    test_settings(['saved_at' => '2026-12-01 10:00:00', 'structure' => ['name' => '']], 4);
+    $s = registrarc_load_structure(1);
+    assert_same(['Récente', 'Alain TERRIEUR'], [$s['name'], $s['contact']], 'structure vide ignorée');
+
+    // Enregistrée pour ce concours, même vide : c'est elle
+    test_settings(['structure' => ['name' => 'Mon club', 'contact_phone' => '06 12 34 56 78']], 1);
+    assert_same(['Mon club', '06 12 34 56 78'], [registrarc_load_structure(1)['name'], registrarc_load_structure(1)['contact_phone']]);
+    test_settings(['structure' => []], 1);
+    assert_true(registrarc_structure_is_empty(registrarc_load_structure(1)), 'vidée volontairement');
+});

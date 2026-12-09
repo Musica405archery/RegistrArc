@@ -128,7 +128,7 @@ function registrarc_mark_checked_in($TourId, array $ids) {
     });
 }
 
-// Signale des engagements absents (mode Kiosk), ou retire le signalement ($absent = false).
+// Signale des engagements absents (Kiosk), ou retire le signalement ($absent = false).
 // Un archer signalé absent n'est plus pointé au greffe ; le pointer retire le signalement.
 // Ceux déjà signalés gardent l'heure et l'opérateur du premier signalement.
 function registrarc_set_absent($TourId, array $ids, $absent) {
@@ -185,7 +185,7 @@ function registrarc_clear_checked_in($TourId, array $ids) {
 
 // ---------------------------------------------------------------------------
 // Options du greffe (paramètres du tournoi, clé "greffe")
-// - checkin_on_payment : valider un paiement au comptoir (liste ou mode Kiosk)
+// - checkin_on_payment : valider un paiement au comptoir (liste ou Kiosk)
 //   pointe aussi l'archer comme présenté au greffe pour ce départ
 // ---------------------------------------------------------------------------
 function registrarc_default_greffe_options() {
@@ -500,7 +500,7 @@ function registrarc_load_engagements($TourId, $refresh = false) {
         // Présenté au greffe : date du pointage, '' sinon
         $entry['checked_in'] = isset($info['checked_in']) ? (string)$info['checked_in'] : '';
         $entry['checked_in_by'] = isset($info['checked_in_by']) ? (string)$info['checked_in_by'] : '';
-        // Signalé absent (mode Kiosk) : date du signalement, '' sinon
+        // Signalé absent (Kiosk) : date du signalement, '' sinon
         $entry['absent'] = isset($info['absent']) ? (string)$info['absent'] : '';
         $entry['absent_by'] = isset($info['absent_by']) ? (string)$info['absent_by'] : '';
         $entry['removed'] = false;
@@ -795,5 +795,195 @@ function registrarc_target_face_label($face) {
         return '';
     }
 
-    return trim($face['name'] . ' · ' . registrarc_target_face_sizes($face), ' ·');
+    $sizes = registrarc_target_face_sizes($face);
+
+    // Diamètre déjà dans le nom (« Blason 60 cm ») : pas répété
+    $compact = function ($s) {
+        return strtolower(str_replace(' ', '', (string)$s));
+    };
+
+    if ($sizes !== '' && strpos($compact($face['name']), $compact($sizes)) !== false) {
+        return trim($face['name']);
+    }
+
+    return trim($face['name'] . ' · ' . $sizes, ' ·');
+}
+
+// ---------------------------------------------------------------------------
+// Places des départs : table Session d'I@nseo (lecture seule), comme
+// Common/Globals.inc.php::getFullTargetsSql : cibles SesFirstTarget à
+// SesFirstTarget + SesTar4Session - 1, lettres A à SesAth4Target.
+// ---------------------------------------------------------------------------
+// Retourne [départ => ['targets' => nb de cibles, 'per_target' => archers par cible,
+//           'first_target' => n° de la première cible, 'name' => nom du départ ou '']],
+//           sans les départs non réglés
+function registrarc_load_session_layouts($TourId) {
+    $TourId = intval($TourId);
+
+    $rs = safe_r_sql("
+        SELECT SesOrder, SesName, SesTar4Session, SesAth4Target, SesFirstTarget
+        FROM Session
+        WHERE SesTournament = $TourId
+          AND SesType = 'Q'
+        ORDER BY SesOrder
+    ");
+
+    $out = [];
+
+    while ($rs && ($row = safe_fetch($rs))) {
+        $targets = intval($row->SesTar4Session);
+        $perTarget = min(26, intval($row->SesAth4Target));
+
+        if ($targets <= 0 || $perTarget <= 0) {
+            continue;
+        }
+
+        $out[(string)intval($row->SesOrder)] = [
+            'targets' => $targets,
+            'per_target' => $perTarget,
+            'first_target' => max(1, intval($row->SesFirstTarget)),
+            // Nom du départ saisi dans I@nseo (« Samedi - 14h »), '' s'il n'y en a pas
+            'name' => isset($row->SesName) ? trim((string)$row->SesName) : '',
+        ];
+    }
+
+    return $out;
+}
+
+// Places libres de chaque départ réglé dans I@nseo.
+// $engagements : registrarc_load_engagements() ; $targetFaces : registrarc_load_target_faces().
+// Un archer signalé absent libère sa place ; un engagement supprimé d'I@nseo n'en occupe
+// pas ; un archer non affecté à une cible occupe une place, sans position.
+// Retourne [départ => ['capacity', 'taken', 'free', 'absent', 'removed', 'unassigned',
+//   'faces' => [['label', 'images', 'count', 'targets'], ...]]]
+// 'absent' et 'removed' : places libérées par un absent ou par un engagement supprimé
+// d'I@nseo (gardé par RegistrArc avec son paiement) ; le Kiosk les signale en rouge
+// seulement pour un départ avec peu de places (REGISTRARC_KIOSK_FEW_PLACES).
+// 'faces' : places libres regroupées par blason potentiel, celui de leur cible (le plus
+// courant parmi les archers placés dessus, absents compris) ; 'label' vide pour une
+// cible sans archer, où tout blason convient. Les plus nombreuses d'abord.
+function registrarc_session_places(array $layouts, array $engagements, array $targetFaces) {
+    $out = [];
+    $occupied = [];
+    $facesOnTarget = [];
+
+    foreach ($layouts as $session => $layout) {
+        $out[(string)$session] = [
+            'capacity' => $layout['targets'] * $layout['per_target'],
+            'taken' => 0,
+            'free' => 0,
+            'absent' => 0,
+            'removed' => 0,
+            'unassigned' => 0,
+            'faces' => [],
+        ];
+    }
+
+    foreach ($engagements as $e) {
+        $session = (string)$e['session'];
+
+        if (!isset($out[$session])) {
+            continue;
+        }
+
+        if (!empty($e['removed'])) {
+            $out[$session]['removed']++;
+            continue;
+        }
+
+        $isAbsent = isset($e['absent']) && (string)$e['absent'] !== '';
+
+        if (empty($e['target_is_unassigned'])) {
+            $target = intval($e['target']);
+            $face = isset($targetFaces[$e['engagement_id']]) ? $targetFaces[$e['engagement_id']] : null;
+            $key = $face ? 'f' . $face['id'] : '?';
+
+            if (!isset($facesOnTarget[$session][$target][$key])) {
+                $facesOnTarget[$session][$target][$key] = ['n' => 0, 'face' => $face];
+            }
+
+            $facesOnTarget[$session][$target][$key]['n']++;
+
+            if (!$isAbsent) {
+                $occupied[$session][$target][strtoupper((string)$e['letter'])] = true;
+            }
+        }
+
+        if ($isAbsent) {
+            $out[$session]['absent']++;
+        } else {
+            $out[$session]['taken']++;
+
+            if (!empty($e['target_is_unassigned'])) {
+                $out[$session]['unassigned']++;
+            }
+        }
+    }
+
+    foreach ($layouts as $session => $layout) {
+        $session = (string)$session;
+        $out[$session]['free'] = max(0, $out[$session]['capacity'] - $out[$session]['taken']);
+        $groups = [];
+
+        for ($t = $layout['first_target']; $t < $layout['first_target'] + $layout['targets']; $t++) {
+            $freeHere = 0;
+
+            for ($i = 1; $i <= $layout['per_target']; $i++) {
+                if (empty($occupied[$session][$t][chr(64 + $i)])) {
+                    $freeHere++;
+                }
+            }
+
+            if ($freeHere === 0) {
+                continue;
+            }
+
+            // Blason de la cible : le plus courant parmi ses archers
+            $best = null;
+
+            foreach (isset($facesOnTarget[$session][$t]) ? $facesOnTarget[$session][$t] : [] as $key => $candidate) {
+                if ($best === null || $candidate['n'] > $best['n']) {
+                    $best = $candidate + ['key' => $key];
+                }
+            }
+
+            if ($best === null) {
+                $key = '';
+                $label = '';
+                $images = [];
+            } elseif ($best['face'] === null) {
+                $key = '?';
+                $label = 'Blason non renseigné';
+                $images = [];
+            } else {
+                $key = $best['key'];
+                $label = registrarc_target_face_label($best['face']);
+                $images = [];
+
+                foreach ($best['face']['faces'] as $f) {
+                    if ($f['image'] !== '') {
+                        $images[$f['image']] = true;
+                    }
+                }
+
+                $images = array_keys($images);
+            }
+
+            if (!isset($groups[$key])) {
+                $groups[$key] = ['label' => $label, 'images' => $images, 'count' => 0, 'targets' => []];
+            }
+
+            $groups[$key]['count'] += $freeHere;
+            $groups[$key]['targets'][] = $t;
+        }
+
+        // Les plus nombreuses d'abord, les cibles vides en dernier
+        uasort($groups, function ($a, $b) {
+            return [$a['label'] === '', $b['count']] <=> [$b['label'] === '', $a['count']];
+        });
+
+        $out[$session]['faces'] = array_values($groups);
+    }
+
+    return $out;
 }

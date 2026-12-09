@@ -213,6 +213,9 @@ function registrarc_default_settings($TourId) {
         'rules' => [],
         'options' => registrarc_default_pricing_options(),
         'greffe' => registrarc_default_greffe_options(),
+        // Structure qui émet les factures : null tant qu'elle n'est pas enregistrée
+        // pour ce concours (registrarc_load_structure() propose alors une valeur)
+        'structure' => null,
     ];
 }
 
@@ -321,6 +324,7 @@ function registrarc_config_normalize_settings($TourId, $settings, array $allowed
     $out['rules'] = registrarc_normalize_rules(isset($settings['rules']) ? $settings['rules'] : [], $allowedRuleScopes);
     $out['options'] = registrarc_normalize_pricing_options(isset($settings['options']) ? $settings['options'] : null);
     $out['greffe'] = registrarc_normalize_greffe_options(isset($settings['greffe']) ? $settings['greffe'] : null);
+    $out['structure'] = isset($settings['structure']) && is_array($settings['structure']) ? registrarc_normalize_structure($settings['structure']) : null;
 
     return $out;
 }
@@ -545,7 +549,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $message = $result['message'];
             $messageType = $result['type'];
         }
-    } elseif (isset($_POST['save_settings'])) {
+    } elseif (isset($_POST['save_settings']) || isset($_POST['mail_test'])) {
         if (!$dataDirStatus['ok']) {
             $message = "Enregistrement impossible : le dossier JSON n'est pas accessible en écriture.";
             $messageType = 'error';
@@ -662,6 +666,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'greffe' => [
                     'checkin_on_payment' => !empty($_POST['checkin_on_payment']),
                 ],
+                'structure' => [
+                    'name' => isset($_POST['structure_name']) ? $_POST['structure_name'] : '',
+                    'address' => isset($_POST['structure_address']) ? $_POST['structure_address'] : '',
+                    'phone' => isset($_POST['structure_phone']) ? $_POST['structure_phone'] : '',
+                    'email' => isset($_POST['structure_email']) ? $_POST['structure_email'] : '',
+                    'contact' => isset($_POST['structure_contact']) ? $_POST['structure_contact'] : '',
+                    'contact_phone' => isset($_POST['structure_contact_phone']) ? $_POST['structure_contact_phone'] : '',
+                ],
             ];
 
             $settings = registrarc_config_normalize_settings($TourId, $settings, $allowedRuleScopes);
@@ -669,6 +681,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (registrarc_save_settings($TourId, $settings, $allowedRuleScopes)) {
                 $message = "Paramètres enregistrés dans le JSON.";
                 $messageType = 'success';
+
+                // Envoi par e-mail : compte de ce poste, à part (data/mail_account.json)
+                if (!registrarc_save_mail_account(registrarc_mail_posted_account($_POST))) {
+                    $message = "Paramètres enregistrés, sauf l'envoi par e-mail." . registrarc_storage_error_suffix();
+                    $messageType = 'error';
+                } elseif (isset($_POST['mail_test'])) {
+                    $test = registrarc_mail_send_test($TourId);
+                    $testTo = registrarc_load_mail_account()['from'];
+                    $message = $test['ok']
+                        ? 'Paramètres enregistrés. E-mail de test envoyé à ' . $testTo . ' : vérifiez votre boîte de réception.'
+                        : "Paramètres enregistrés, mais l'e-mail de test n'est pas parti : " . $test['error'] . '.';
+                    $messageType = $test['ok'] ? 'success' : 'error';
+                }
             } else {
                 $message = "Erreur lors de l'écriture du fichier JSON." . registrarc_storage_error_suffix();
                 $messageType = 'error';
@@ -687,6 +712,11 @@ $currentModes = $currentSettings['payment_modes'];
 $currentRules = $currentSettings['rules'];
 $currentOptions = registrarc_normalize_pricing_options(isset($currentSettings['options']) ? $currentSettings['options'] : null);
 $currentGreffe = registrarc_normalize_greffe_options(isset($currentSettings['greffe']) ? $currentSettings['greffe'] : null);
+// Enregistrée pour ce concours, sinon proposée (dernier concours de ce poste, ou organisateur I@nseo)
+$currentStructure = registrarc_load_structure($TourId);
+// Envoi par e-mail : compte de ce poste (mot de passe jamais affiché)
+$mailAccount = registrarc_load_mail_account();
+$mailProviders = registrarc_mail_providers();
 
 // Fichier d'un autre concours en attente de confirmation (partie 4)
 $exchangePending = $canWrite ? registrarc_exchange_pending($TourId) : null;
@@ -711,6 +741,7 @@ include('Common/Templates/head.php');
 ?>
 
 <link rel="stylesheet" href="<?php echo registrarc_asset_url('assets/css/config_tarifs.css'); ?>">
+<link rel="stylesheet" href="<?php echo registrarc_asset_url('assets/css/mail.css'); ?>">
 
 <div class="registrarc-container">
     <div class="registrarc-header">
@@ -726,7 +757,7 @@ include('Common/Templates/head.php');
         <div class="header-actions">
             <a href="index.php">Liste</a>
             <a href="dashboard.php">Tableau de bord</a>
-            <a href="kiosk.php">Mode Kiosk</a>
+            <a href="kiosk.php">Kiosk</a>
             <a href="config_tarifs.php" class="is-active">⚙ Paramètres</a>
             <a href="aide.php#2-préparer-le-concours">? Aide</a>
         </div>
@@ -1052,8 +1083,8 @@ include('Common/Templates/head.php');
         <div class="settings-banner" id="paiements" role="button" tabindex="0" aria-expanded="true" title="Replier / déplier cette partie">
             <span class="settings-banner-num">3</span>
             <div>
-                <div class="settings-banner-title">Paiements</div>
-                <div class="settings-banner-sub">Les moyens de paiement acceptés et ce que fait la validation d'un paiement</div>
+                <div class="settings-banner-title">Paiements et factures</div>
+                <div class="settings-banner-sub">Les moyens de paiement acceptés, ce que fait la validation d'un paiement, la structure qui émet les factures et leur envoi par e-mail</div>
             </div>
             <span class="settings-banner-chevron" aria-hidden="true"></span>
         </div>
@@ -1148,10 +1179,128 @@ include('Common/Templates/head.php');
                 <input type="checkbox" name="checkin_on_payment" value="1" <?php echo $currentGreffe['checkin_on_payment'] ? 'checked' : ''; ?>>
                 <span>
                     <strong>Valider un paiement pointe aussi l'archer au greffe</strong><br>
-                    <span class="greffe-option-help">Quand un paiement est validé depuis la liste ou le mode Kiosk, l'archer est noté comme présenté au greffe pour ce départ.
+                    <span class="greffe-option-help">Quand un paiement est validé depuis la liste ou le Kiosk, l'archer est noté comme présenté au greffe pour ce départ.
                     Un paiement importé (HelloAsso, autre poste) ne pointe personne : l'archer n'est pas forcément venu. Supprimer le paiement retire aussi le pointage.</span>
                 </span>
             </label>
+        </div>
+
+        <?php // Structure qui émet les factures : registrarc_load_structure(), reprise par invoice.php ?>
+        <div class="card" id="structure">
+            <div class="card-title">Structure qui émet les factures</div>
+            <div class="card-help">
+                Reprise en haut de chaque facture, avant le concours et le client. Ce qui reste vide n'apparaît pas.
+            </div>
+
+            <div class="structure-grid">
+                <label class="structure-field is-wide">
+                    <span>Nom de la structure</span>
+                    <input type="text" name="structure_name" maxlength="120" value="<?php echo htmlspecialchars($currentStructure['name']); ?>" placeholder="Arc Club…">
+                    <small>Pré-rempli avec celui du dernier concours, ou l'organisateur saisi dans I@nseo ; modifiable. Vide : l'organisateur d'I@nseo.</small>
+                </label>
+                <label class="structure-field is-wide">
+                    <span>Adresse</span>
+                    <textarea name="structure_address" rows="2" maxlength="300" placeholder="Rue&#10;Code postal Ville"><?php echo htmlspecialchars($currentStructure['address']); ?></textarea>
+                </label>
+                <label class="structure-field">
+                    <span>Téléphone</span>
+                    <input type="text" inputmode="tel" name="structure_phone" maxlength="40" value="<?php echo htmlspecialchars($currentStructure['phone']); ?>">
+                </label>
+                <label class="structure-field">
+                    <span>Email</span>
+                    <input type="text" inputmode="email" name="structure_email" maxlength="120" value="<?php echo htmlspecialchars($currentStructure['email']); ?>">
+                </label>
+                <label class="structure-field">
+                    <span>Contact (nom, fonction)</span>
+                    <input type="text" name="structure_contact" maxlength="120" value="<?php echo htmlspecialchars($currentStructure['contact']); ?>" placeholder="Nom, trésorier">
+                </label>
+                <label class="structure-field">
+                    <span>Téléphone du contact <em>(si différent)</em></span>
+                    <input type="text" inputmode="tel" name="structure_contact_phone" maxlength="40" value="<?php echo htmlspecialchars($currentStructure['contact_phone']); ?>">
+                </label>
+            </div>
+        </div>
+
+        <?php // Envoi par e-mail : compte de ce poste (data/mail_account.json, jamais exporté), lib/registrarc_mail.inc.php ?>
+        <div class="card" id="mail">
+            <div class="card-title">Envoi par e-mail <?php echo registrarc_mail_preview_badge(); ?></div>
+            <div class="card-help">
+                Pour envoyer les factures et les feuilles de marque depuis le module, avec <strong>votre</strong> boîte mail : rien à payer.
+                Réglage propre à ce poste et commun à tous ses concours ; il n'est jamais exporté. Suivi des envois : Tableau de bord, vue Envois.
+            </div>
+
+            <div class="mail-grid">
+                <label class="mail-field is-wide">
+                    <span>Votre messagerie</span>
+                    <select name="mail_provider" id="mailProvider" data-presets="<?php echo htmlspecialchars(json_encode($mailProviders, JSON_UNESCAPED_UNICODE)); ?>">
+                        <?php foreach ($mailProviders as $code => $provider): ?>
+                            <option value="<?php echo htmlspecialchars($code); ?>" <?php echo $mailAccount['provider'] === $code ? 'selected' : ''; ?>><?php echo htmlspecialchars($provider['label']); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+                <label class="mail-field">
+                    <span>Serveur d'envoi</span>
+                    <input type="text" name="mail_host" id="mailHost" maxlength="120" value="<?php echo htmlspecialchars($mailAccount['host']); ?>" placeholder="ssl0.ovh.net" autocomplete="off">
+                </label>
+                <label class="mail-field">
+                    <span>Port</span>
+                    <input type="text" inputmode="numeric" name="mail_port" id="mailPort" maxlength="5" value="<?php echo intval($mailAccount['port']); ?>">
+                </label>
+                <label class="mail-field">
+                    <span>Sécurité</span>
+                    <select id="mailSecurity">
+                        <option value="ssl" <?php echo $mailAccount['security'] === 'ssl' ? 'selected' : ''; ?>>SSL/TLS</option>
+                        <option value="starttls" <?php echo $mailAccount['security'] === 'starttls' ? 'selected' : ''; ?>>STARTTLS</option>
+                    </select>
+                    <input type="hidden" name="mail_security" id="mailSecurityValue" value="<?php echo htmlspecialchars($mailAccount['security']); ?>">
+                </label>
+                <div class="mail-pair">
+                    <label class="mail-field">
+                        <span>Adresse d'envoi <em>(votre identifiant)</em></span>
+                        <input type="email" name="mail_from" maxlength="120" value="<?php echo htmlspecialchars($mailAccount['from']); ?>" placeholder="adresse@exemple.fr" autocomplete="off">
+                    </label>
+                    <label class="mail-field">
+                        <span id="mailPasswordLabel">Mot de passe</span>
+                        <?php // Jamais renvoyé à la page : vide = garder celui enregistré ?>
+                        <input type="password" name="mail_password" maxlength="200" autocomplete="new-password" placeholder="<?php echo $mailAccount['password'] !== '' ? 'Enregistré : laisser vide pour le garder' : ''; ?>">
+                    </label>
+                </div>
+                <label class="mail-field is-wide">
+                    <span>Nom affiché chez le destinataire</span>
+                    <input type="text" name="mail_from_name" maxlength="120" value="<?php echo htmlspecialchars($mailAccount['from_name']); ?>" placeholder="<?php echo htmlspecialchars($currentStructure['name']); ?>">
+                    <small>Vide : le nom de la structure qui émet les factures.</small>
+                </label>
+            </div>
+
+            <div class="mail-help" id="mailHelp"><?php echo htmlspecialchars($mailProviders[$mailAccount['provider']]['help']); ?></div>
+
+            <label class="mail-option">
+                <input type="checkbox" name="mail_bcc" value="1" <?php echo $mailAccount['bcc'] ? 'checked' : ''; ?>>
+                <span><strong>M'envoyer une copie de chaque e-mail</strong><br><span>Copie cachée à l'adresse d'envoi : les archives du club.</span></span>
+            </label>
+
+            <div class="mail-subtitle">Message envoyé</div>
+            <div class="mail-grid">
+                <label class="mail-field is-wide">
+                    <span>Objet</span>
+                    <input type="text" name="mail_subject" maxlength="200" value="<?php echo htmlspecialchars($mailAccount['subject']); ?>">
+                </label>
+                <label class="mail-field is-wide">
+                    <span>Texte</span>
+                    <textarea name="mail_body" rows="7" maxlength="4000"><?php echo htmlspecialchars($mailAccount['body']); ?></textarea>
+                </label>
+            </div>
+            <div class="mail-vars">
+                Remplacés à l'envoi : <code>{archer}</code> prénom et nom (plusieurs archers : leur club, sinon « Madame, Monsieur »), <code>{concours}</code> nom du concours,
+                <code>{pieces}</code> « votre facture », « votre feuille de marque » ou les deux, <code>{structure}</code> nom affiché.
+            </div>
+
+            <?php if ($canWrite): ?>
+                <div class="mail-test">
+                    <button type="submit" name="mail_test" value="1" formaction="#mail" class="btn-ghost" id="mailTestButton">Enregistrer et envoyer un e-mail de test</button>
+                    <span class="mail-vars">Les paramètres sont enregistrés, puis un e-mail part vers l'adresse d'envoi.</span>
+                </div>
+            <?php endif; ?>
         </div>
 
         </div>
@@ -1234,5 +1383,6 @@ include('Common/Templates/head.php');
 
 <script>const registrarcAllowedRuleScopes = <?php echo json_encode($allowedRuleScopes, JSON_UNESCAPED_UNICODE); ?>;</script>
 <script src="<?php echo registrarc_asset_url('assets/js/config_tarifs.js'); ?>"></script>
+<script src="<?php echo registrarc_asset_url('assets/js/mail.js'); ?>"></script>
 
 <?php include('Common/Templates/tail.php'); ?>

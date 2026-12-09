@@ -6,7 +6,7 @@
 // Le fichier .zip contient :
 // - concours.json   : fiche d'identité (module, version, concours, date, opérateur,
 //                     chiffres clés et empreinte SHA-256 de chaque fichier)
-// - parametres.json : catégories, tarifs, règles, moyens de paiement, options du greffe
+// - parametres.json : catégories, tarifs, règles, moyens de paiement, options du greffe, structure des factures
 // - paiements.json  : paiements des engagements (payé, remboursé, non payé), reconnus
 //                     par licence, catégorie, départ et cible : repris sur un autre
 //                     ordinateur
@@ -169,7 +169,7 @@ function registrarc_exchange_readme(array $manifest) {
         . "Ce fichier se réimporte tel quel, sans le décompresser : page Paramètres de RegistrArc,\r\n"
         . "partie « Export / Import du concours ».\r\n\r\n"
         . "- concours.json   : fiche d'identité du fichier\r\n"
-        . "- parametres.json : catégories, tarifs, règles, moyens de paiement, options du greffe\r\n"
+        . "- parametres.json : catégories, tarifs, règles, moyens de paiement, options du greffe, structure des factures\r\n"
         . "- paiements.json  : paiements des engagements (repris aussi sur un autre ordinateur)\r\n"
         . "- sauvegarde.json : tout le concours (caisse, remises, clôtures, notes, factures…)\r\n";
 }

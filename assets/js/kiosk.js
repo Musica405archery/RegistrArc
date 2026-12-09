@@ -201,14 +201,93 @@ function filterCards() {
         noResults.hidden = visible > 0;
     }
 
+    syncPlacesCard(selected);
     syncToggles();
     updateBulkSummary();
     saveKioskFiltersState();
 }
 
+// Carte des places : seulement les départs sélectionnés qui ont peu de places (les autres
+// ne sont pas dans la carte) ; pastille rouge sur le bouton
+// si l'un d'eux a une place libérée par un absent ou un engagement supprimé d'I@nseo
+// (data-freed n'est renseigné que pour un départ avec peu de places)
+function syncPlacesCard(selected) {
+    let freed = false;
+    let first = true;
+
+    document.querySelectorAll('.pc-sec').forEach(section => {
+        const shown = selected.length === 0 || selected.indexOf(String(section.dataset.session || '')) !== -1;
+
+        section.hidden = !shown;
+        section.classList.toggle('is-first', shown && first);
+
+        if (shown) {
+            first = false;
+            // Pastille rouge : une place libérée par un absent ou un engagement supprimé d'I@nseo
+            freed = freed || Number(section.dataset.freed || 0) > 0;
+        }
+    });
+
+    const dot = document.getElementById('placesDot');
+
+    if (dot) {
+        dot.hidden = !freed;
+    }
+
+    // La carte ne montre que les départs à peu de places : message si aucun n'est choisi
+    const empty = document.getElementById('placesEmpty');
+
+    if (empty) {
+        empty.hidden = !first;
+    }
+}
+
+// Bouton butte de tir : ouvre ou referme la carte des places (refermée à l'ouverture)
+function togglePlacesCard() {
+    const card = document.getElementById('placesCard');
+    const button = document.getElementById('placesBtn');
+
+    if (!card || !button) {
+        return;
+    }
+
+    card.hidden = !card.hidden;
+    button.setAttribute('aria-expanded', card.hidden ? 'false' : 'true');
+}
+
+// Flèches des départs (plus de 4 départs) : un départ de plus à gauche ou à droite
+function scrollSessions(direction) {
+    const scroller = document.getElementById('sessionsScroll');
+    const pill = scroller ? scroller.querySelector('.session-pill') : null;
+
+    if (!scroller || !pill) {
+        return;
+    }
+
+    scroller.scrollBy({ left: direction * (pill.offsetWidth + 1), behavior: 'smooth' });
+}
+
+function updateSessionArrows() {
+    const scroller = document.getElementById('sessionsScroll');
+
+    if (!scroller) {
+        return;
+    }
+
+    const max = scroller.scrollWidth - scroller.clientWidth;
+
+    // Flèches seulement quand les départs ne tiennent pas sur la largeur (noms longs, ou
+    // beaucoup de départs) ; sans elles la rangée a plus de place, l'état reste stable
+    document.querySelectorAll('.sessions-arrow').forEach(arrow => {
+        const direction = Number(arrow.dataset.dir || 0);
+        arrow.hidden = max <= 1;
+        arrow.disabled = direction < 0 ? scroller.scrollLeft <= 1 : scroller.scrollLeft >= max - 1;
+    });
+}
+
 // Aspect "activé" des pastilles de départ, de l'interrupteur Payés et du bouton Reçu
 function syncToggles() {
-    document.querySelectorAll('.session-pill, .switch, .pay-receipt').forEach(label => {
+    document.querySelectorAll('.session-pill, .tile-toggle, .pay-receipt').forEach(label => {
         const input = label.querySelector('input');
         label.classList.toggle('is-on', !!(input && input.checked));
     });
@@ -262,6 +341,27 @@ function selectedBulkCount() {
     return selectedBulkCheckboxes().length;
 }
 
+// Déjà payé ou remboursé : jamais réencaissé (le serveur le laisse tel quel)
+function isSettledCard(card) {
+    const state = card ? String(card.dataset.state || '') : '';
+    return state === 'paid' || state === 'refunded';
+}
+
+function selectedCards() {
+    return selectedBulkCheckboxes().map(cb => cb.closest('.kiosk-card')).filter(Boolean);
+}
+
+// Archers cochés qui seront vraiment encaissés
+function selectedPayableCount() {
+    return selectedCards().filter(card => !isSettledCard(card)).length;
+}
+
+// Mode reçu : tous les archers cochés sont déjà payés
+function isReceiptMode() {
+    const cards = selectedCards();
+    return cards.length > 0 && cards.every(card => String(card.dataset.state || '') === 'paid');
+}
+
 function selectedBulkTotal() {
     let total = 0;
 
@@ -272,7 +372,7 @@ function selectedBulkTotal() {
     selectedBulkCheckboxes().forEach(cb => {
         const card = cb.closest('.kiosk-card');
 
-        if (!card) {
+        if (!card || isSettledCard(card)) {
             return;
         }
 
@@ -317,7 +417,10 @@ function updateSelectAllButton() {
     const allChecked = boxes.length > 0 && boxes.every(cb => cb.checked);
 
     btn.disabled = boxes.length === 0;
-    btn.textContent = allChecked ? 'Tout désélectionner' : 'Tout sélectionner';
+
+    // Le libellé seulement : le nombre d'archers affichés reste dessous
+    const label = document.getElementById('selectAllLabel');
+    (label || btn).textContent = allChecked ? 'Tout désélectionner' : 'Tout sélectionner';
 }
 
 function updateBulkSummary() {
@@ -337,8 +440,31 @@ function updateBulkSummary() {
 
     const form = document.getElementById('bulkForm');
 
+    // Mode reçu : archers cochés tous déjà payés ; la barre propose le reçu à la place
+    // des modes de paiement (« Retirer le reçu » s'ils l'ont tous déjà demandé)
+    const receiptMode = isReceiptMode();
+    const allHaveReceipt = receiptMode && selectedCards().every(card => card.dataset.receipt === '1');
+
     if (form) {
         form.classList.toggle('has-selection', count > 0);
+        form.classList.toggle('is-receipt-mode', receiptMode);
+    }
+
+    const countLabel = document.getElementById('bulkCountLabel');
+
+    if (countLabel) {
+        countLabel.textContent = receiptMode ? 'déjà payé(s)' : 'sélectionné(s)';
+    }
+
+    const receiptValue = document.getElementById('receiptValue');
+    const receiptLabel = document.getElementById('bulkReceiptLabel');
+
+    if (receiptValue) {
+        receiptValue.value = allHaveReceipt ? '0' : '1';
+    }
+
+    if (receiptLabel) {
+        receiptLabel.textContent = allHaveReceipt ? 'Retirer le reçu' : 'Demander un reçu';
     }
 
     const submit = document.getElementById('bulkSubmit');
@@ -485,17 +611,25 @@ function currentBulkPaymentMethod() {
 }
 
 function confirmBulk() {
-    const count = selectedBulkCount();
+    const count = selectedPayableCount();
+    const settled = selectedBulkCount() - count;
     const total = selectedBulkTotal();
     const method = currentBulkPaymentMethod();
     const groupInput = document.getElementById('create_cheque_group_after_payment');
+    // Archers cochés déjà payés ou remboursés : laissés tels quels
+    const settledNote = settled > 0 ? '\n\n' + settled + ' archer(s) déjà réglé(s), laissé(s) tel(s) quel(s).' : '';
 
     if (groupInput) {
         groupInput.value = '0';
     }
 
-    if (count === 0) {
+    if (selectedBulkCount() === 0) {
         alert('Aucun engagement sélectionné.');
+        return false;
+    }
+
+    if (count === 0) {
+        alert('Ces archers sont déjà réglés : rien à encaisser.');
         return false;
     }
 
@@ -503,14 +637,14 @@ function confirmBulk() {
     if (isFreePaymentMode()) {
         return confirm(
             'Valider gratuitement ' + count + ' engagement(s) ?\n\n' +
-            'Montant encaissé : ' + formatEuro(0)
+            'Montant encaissé : ' + formatEuro(0) + settledNote
         );
     }
 
     if (method === 'CHQ' && count >= 2) {
         const createGroup = confirm(
             'Valider le paiement par chèque pour ' + count + ' engagement(s) ?\n\n' +
-            'Total dû : ' + formatEuro(total) + '\n\n' +
+            'Total dû : ' + formatEuro(total) + settledNote + '\n\n' +
             'Créer un chèque groupé pour ces engagements ?'
         );
 
@@ -523,8 +657,25 @@ function confirmBulk() {
 
     return confirm(
         'Valider le paiement pour ' + count + ' engagement(s) ?\n\n' +
-        'Total dû : ' + formatEuro(total)
+        'Total dû : ' + formatEuro(total) + settledNote
     );
+}
+
+// Reçu après coup : demander sans question ; retirer, après confirmation
+function confirmReceipt() {
+    const count = selectedBulkCount();
+
+    if (count === 0 || !isReceiptMode()) {
+        return false;
+    }
+
+    const value = document.getElementById('receiptValue');
+
+    if (value && value.value === '0') {
+        return confirm('Retirer la demande de reçu pour ' + count + ' engagement(s) ?');
+    }
+
+    return true;
 }
 
 // Opérateur : prénom mémorisé sur ce téléphone et joint à chaque envoi
@@ -592,6 +743,14 @@ document.addEventListener('DOMContentLoaded', function() {
     syncPaymentModes();
     updateBulkSummary();
     filterCards();
+
+    const scroller = document.getElementById('sessionsScroll');
+
+    if (scroller) {
+        scroller.addEventListener('scroll', updateSessionArrows, { passive: true });
+        window.addEventListener('resize', updateSessionArrows);
+        updateSessionArrows();
+    }
 });
 
 window.addEventListener('pageshow', function() {

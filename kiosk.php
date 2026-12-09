@@ -8,9 +8,15 @@
 // - rendu type application mobile
 // - recherche et filtres dans l'entête sticky
 // - validation groupée avec notion de reçu sauvegardée dans le JSON
+// - places libres de chaque départ (un absent libère sa place) ; carte repliable
+//   des cibles restantes par blason (registrarc_session_places)
 // ============================================================================
 
 require_once(dirname(__FILE__) . '/lib/registrarc_page.inc.php');
+
+// Peu de places : à partir de ce nombre de places libres, le départ passe en orange
+// et la carte des places détaille les cibles restantes
+define('REGISTRARC_KIOSK_FEW_PLACES', 10);
 
 $TourId = registrarc_page_tour_id();
 
@@ -102,6 +108,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit();
     }
 
+    // Reçu après coup : archers cochés déjà payés ; receipt_value 1 demande le reçu, 0 le retire.
+    // Le trésorier le voit dans la liste (« Reçu demandé ») ; émettre la facture l'efface.
+    if (isset($_POST['bulk_action']) && $_POST['bulk_action'] === 'receipt') {
+        $ids = [];
+
+        foreach ((!empty($_POST['engagements']) && is_array($_POST['engagements']) ? $_POST['engagements'] : []) as $id) {
+            if (intval($id) > 0) {
+                $ids[] = intval($id);
+            }
+        }
+
+        $required = !isset($_POST['receipt_value']) || $_POST['receipt_value'] !== '0';
+
+        if (empty($ids)) {
+            $_SESSION['RegistrArc_kiosk_message'] = 'Aucun archer sélectionné.';
+            $_SESSION['RegistrArc_kiosk_message_type'] = 'error';
+        } else {
+            $receiptResult = registrarc_set_receipt_requests($TourId, $ids, $required);
+
+            if (!$receiptResult['ok']) {
+                $_SESSION['RegistrArc_kiosk_message'] = "Erreur lors de l'écriture du JSON paiements." . registrarc_storage_error_suffix();
+                $_SESSION['RegistrArc_kiosk_message_type'] = 'error';
+            } else {
+                $_SESSION['RegistrArc_kiosk_message'] = $required
+                    ? 'Reçu demandé pour ' . count($receiptResult['done']) . ' engagement(s) : le trésorier le voit dans la liste des engagements.'
+                    : 'Demande de reçu retirée pour ' . count($receiptResult['done']) . ' engagement(s).';
+                $_SESSION['RegistrArc_kiosk_message_type'] = 'success';
+                $skippedMessage = registrarc_skipped_message($TourId, $receiptResult['skipped']);
+
+                if ($skippedMessage !== '') {
+                    $_SESSION['RegistrArc_kiosk_message'] .= $skippedMessage;
+                    $_SESSION['RegistrArc_kiosk_message_type'] = 'warning';
+                }
+            }
+        }
+
+        header('Location: kiosk.php');
+        exit();
+    }
+
     if (isset($_POST['bulk_action']) && $_POST['bulk_action'] === 'validate' && !empty($_POST['engagements']) && is_array($_POST['engagements'])) {
         $method = isset($_POST['bulk_payment_method'])
             ? registrarc_clean_payment_method($_POST['bulk_payment_method'], $paymentModes)
@@ -125,7 +171,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $ids = array_values(array_unique($ids));
 
-        if (!empty($ids)) {
+        // Déjà payés ou remboursés : laissés tels quels, jamais réencaissés ni changés de mode
+        // (leur reçu passe par « Demander un reçu »)
+        $currentEngagements = registrarc_load_engagements($TourId);
+        $settledCount = 0;
+
+        foreach ($ids as $k => $id) {
+            $state = isset($currentEngagements[$id]) ? $currentEngagements[$id]['state'] : '';
+
+            if ($state === 'paid' || $state === 'refunded') {
+                unset($ids[$k]);
+                $settledCount++;
+            }
+        }
+
+        $ids = array_values($ids);
+        $settledMessage = $settledCount > 0 ? ' ' . $settledCount . ' archer(s) déjà réglé(s), laissé(s) tel(s) quel(s).' : '';
+
+        if (empty($ids) && $settledCount > 0) {
+            $_SESSION['RegistrArc_kiosk_message'] = 'Rien à encaisser :' . $settledMessage;
+            $_SESSION['RegistrArc_kiosk_message_type'] = 'warning';
+        } elseif (!empty($ids)) {
             $paymentResult = registrarc_record_payments($TourId, $ids, $method, $receiptRequired, 'kiosque');
             $saved = $paymentResult['ok'];
             $skippedMessage = registrarc_skipped_message($TourId, $paymentResult['skipped']);
@@ -150,6 +216,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $_SESSION['RegistrArc_kiosk_message'] .= $skippedMessage;
                     $_SESSION['RegistrArc_kiosk_message_type'] = 'warning';
                 }
+
+                $_SESSION['RegistrArc_kiosk_message'] .= $settledMessage;
             } else {
                 $_SESSION['RegistrArc_kiosk_message'] = "Erreur lors de l'écriture du JSON paiements." . registrarc_storage_error_suffix();
                 $_SESSION['RegistrArc_kiosk_message_type'] = 'error';
@@ -175,8 +243,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $rows = [];
 $sessions = [];
 $targetFaces = registrarc_load_target_faces($TourId);
+$allEngagements = registrarc_load_engagements($TourId);
 
-foreach (registrarc_load_engagements($TourId) as $engagement) {
+// Places libres par départ (cibles × archers par cible dans I@nseo) ; un départ
+// réglé dans I@nseo apparaît même s'il n'a encore aucun archer
+$sessionLayouts = registrarc_load_session_layouts($TourId);
+$sessionPlaces = registrarc_session_places($sessionLayouts, $allEngagements, $targetFaces);
+
+// Nom du départ saisi dans I@nseo (« Samedi - 14h ») sur les boutons et dans la carte des
+// places ; « Départ N » s'il n'en a pas
+$sessionName = function ($session) use ($sessionLayouts) {
+    $name = isset($sessionLayouts[(string)$session]['name']) ? $sessionLayouts[(string)$session]['name'] : '';
+
+    return $name !== '' ? $name : 'Départ ' . $session;
+};
+
+// Carte des places (bouton butte) : seulement les départs à 10 places libres ou moins ;
+// pour les autres, le nombre sous le bouton du départ suffit
+$fewPlaces = function ($session) use ($sessionPlaces) {
+    return isset($sessionPlaces[$session]) && $sessionPlaces[$session]['free'] > 0
+        && $sessionPlaces[$session]['free'] <= REGISTRARC_KIOSK_FEW_PLACES;
+};
+$hasFewPlaces = false;
+
+foreach (array_keys($sessionPlaces) as $session) {
+    $hasFewPlaces = $hasFewPlaces || $fewPlaces((string)$session);
+}
+
+foreach (array_keys($sessionLayouts) as $session) {
+    $sessions[(string)$session] = true;
+}
+
+foreach ($allEngagements as $engagement) {
     // Engagement supprimé d'I@nseo (gardé pour son paiement) : pas au kiosque
     if (!empty($engagement['removed'])) {
         continue;
@@ -291,70 +389,161 @@ foreach ($rows as $r) {
     <div class="app-shell">
         <header class="topbar">
             <div class="topbar-line">
-                <div>
-                    <div class="title">Encaissement</div>
-                    <div class="subtitle"><?php echo htmlspecialchars($tournamentName ?: 'RegistrArc'); ?></div>
+                <a href="index.php?desktop=1" class="btn-back" title="Retour à la liste complète" aria-label="Retour à la liste complète">←</a>
+
+                <div class="topbar-title">
+                    <span class="title">Kiosk</span>
+                    <span class="subtitle"><?php echo htmlspecialchars($tournamentName ?: 'RegistrArc'); ?></span>
                 </div>
 
-                <span class="topbar-links">
-                    <a href="aide.php#encaisser-sur-un-téléphone-mode-kiosk">Aide</a>
-                    <a href="index.php?desktop=1">Version complète</a>
-                </span>
+                <?php if ($canWrite): ?>
+                    <label class="operator" title="Opérateur : votre prénom, retenu sur ce téléphone">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+                        <input type="text" id="operatorName" placeholder="Prénom" maxlength="40" autocomplete="off" aria-label="Opérateur">
+                    </label>
+                <?php endif; ?>
             </div>
 
-            <?php if ($canWrite): ?>
-                <label class="operator">
-                    Opérateur
-                    <input type="text" id="operatorName" placeholder="Votre prénom" maxlength="40" autocomplete="off">
-                </label>
-            <?php endif; ?>
-
             <div class="summary num">
-                <span class="is-unpaid"><strong><?php echo intval($unpaidRows); ?></strong> à encaisser</span>
-                <span><strong><?php echo registrarc_format_montant($unpaidAmount); ?> €</strong> restant dû</span>
-                <span class="is-paid"><strong><?php echo intval($paidRows); ?></strong> payé(s)</span>
-                <?php if ($freeRows > 0): ?>
-                    <span class="is-paid"><strong><?php echo intval($freeRows); ?></strong> gratuit(s)</span>
-                <?php endif; ?>
-                <span><strong><?php echo intval($receiptRows); ?></strong> reçu(s) demandé(s)</span>
+                <div class="tile is-unpaid"><strong><?php echo intval($unpaidRows); ?></strong><span>à encaisser</span></div>
+                <div class="tile"><strong><?php echo registrarc_format_montant($unpaidAmount); ?> €</strong><span>restant dû</span></div>
+                <div class="tile"><strong><?php echo intval($receiptRows); ?></strong><span>reçus</span></div>
+
+                <!-- Payés et gratuits : l'interrupteur les affiche dans la liste -->
+                <label class="tile tile-toggle" title="Afficher les payés et les gratuits dans la liste">
+                    <span class="tile-toggle-text">
+                        <span class="is-paid"><strong><?php echo intval($paidRows); ?></strong> payés</span>
+                        <span class="is-paid"><strong><?php echo intval($freeRows); ?></strong> gratuits</span>
+                    </span>
+                    <input type="checkbox" id="showPaidCheckbox" autocomplete="off" onchange="filterCards();" aria-label="Afficher les payés et les gratuits">
+                    <span class="toggle-track" aria-hidden="true"></span>
+                </label>
             </div>
         </header>
 
         <div class="toolbar">
-            <div class="search-input-wrap">
-                <input type="text" id="kioskSearch" placeholder="Rechercher un nom, une licence, un club" oninput="filterCards();" autocomplete="off">
-                <button type="button" class="search-clear" onclick="clearSearch();" aria-label="Effacer la recherche">×</button>
+            <div class="search-row">
+                <div class="search-input-wrap">
+                    <input type="text" id="kioskSearch" placeholder="Nom, licence ou club" oninput="filterCards();" autocomplete="off" aria-label="Rechercher un nom, une licence, un club">
+                    <button type="button" class="search-clear" onclick="clearSearch();" aria-label="Effacer la recherche">×</button>
+                </div>
+
+                <button type="button" id="selectAllBtn" class="select-all" onclick="toggleSelectAllVisible();">
+                    <span id="selectAllLabel">Tout sélectionner</span>
+                    <small class="num"><span id="visibleCount"><?php echo count($rows); ?></span> affichés</small>
+                </button>
             </div>
 
-            <div class="filters">
-                <?php if (!empty($sessions)): ?>
-                    <div class="segmented" role="group" aria-label="Départs">
+            <?php if (!empty($sessions)): ?>
+                <div class="sessions-row">
+                    <?php if (count($sessions) > 1): ?>
+                        <?php // Flèches : affichées par updateSessionArrows() quand les départs débordent ?>
+                        <button type="button" class="sessions-arrow" hidden data-dir="-1" onclick="scrollSessions(-1);" aria-label="Départs précédents">‹</button>
+                    <?php endif; ?>
+
+                    <div class="sessions-scroll" id="sessionsScroll">
+                        <div class="segmented" role="group" aria-label="Départs">
+                            <?php foreach ($sessions as $session): ?>
+                                <label class="session-pill<?php echo isset($sessionPlaces[$session]) ? ' has-places' : ''; ?>">
+                                    <input
+                                        type="checkbox"
+                                        class="session-filter"
+                                        value="<?php echo htmlspecialchars($session); ?>"
+                                        checked
+                                        autocomplete="off"
+                                        onchange="filterCards();"
+                                    >
+                                    <span class="pill-name" title="<?php echo htmlspecialchars($sessionName($session)); ?>"><?php echo htmlspecialchars($sessionName($session)); ?></span>
+                                    <?php if (isset($sessionPlaces[$session])): ?>
+                                        <?php $free = $sessionPlaces[$session]['free']; ?>
+                                        <span class="pill-free num <?php echo $free === 0 ? 'is-full' : ($free <= REGISTRARC_KIOSK_FEW_PLACES ? 'is-few' : 'is-ok'); ?>"
+                                              title="<?php echo htmlspecialchars($sessionPlaces[$session]['capacity'] . ' places, ' . $sessionPlaces[$session]['taken'] . ' prises' . ($sessionPlaces[$session]['absent'] > 0 ? ', ' . $sessionPlaces[$session]['absent'] . ' libérée(s) par un absent' : '')); ?>">
+                                            <?php echo $free === 0 ? 'complet' : $free . ($free > 1 ? ' libres' : ' libre'); ?>
+                                        </span>
+                                    <?php endif; ?>
+                                </label>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+
+                    <?php if (count($sessions) > 1): ?>
+                        <button type="button" class="sessions-arrow" hidden data-dir="1" onclick="scrollSessions(1);" aria-label="Départs suivants">›</button>
+                    <?php endif; ?>
+
+                    <?php if ($hasFewPlaces): ?>
+                        <!-- Carte des places libres des départs qui en ont peu : repliée à
+                             l'ouverture ; pastille rouge si un de ces départs, sélectionné, a une
+                             place libérée (absent, supprimé d'I@nseo) -->
+                        <button type="button" id="placesBtn" class="places-btn" onclick="togglePlacesCard();" aria-expanded="false" aria-controls="placesCard" title="Places libres par blason">
+                            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 L5.2 23 M16 16 L18.8 23 M12 18 L12 23" stroke="#8a6d3b" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="10" r="8.6" fill="#e8cf9f" stroke="#8a6d3b" stroke-width="1.3"/><path d="M5.4 7.2 A7 7 0 0 1 8.8 3.9" stroke="#c9a96a" stroke-width="1" fill="none"/><circle cx="12" cy="10" r="5" fill="#2563eb"/><circle cx="12" cy="10" r="3.35" fill="#dc2626"/><circle cx="12" cy="10" r="1.7" fill="#facc15"/></svg>
+                            <?php // Pastille rouge : place libérée par un absent ou un engagement supprimé d'I@nseo, départ avec peu de places ?>
+                            <span class="places-dot" id="placesDot" hidden></span>
+                        </button>
+                    <?php endif; ?>
+                </div>
+
+                <?php if ($hasFewPlaces): ?>
+                    <div class="places-card" id="placesCard" hidden>
                         <?php foreach ($sessions as $session): ?>
-                            <label class="session-pill">
-                                <input
-                                    type="checkbox"
-                                    class="session-filter"
-                                    value="<?php echo htmlspecialchars($session); ?>"
-                                    checked
-                                    autocomplete="off"
-                                    onchange="filterCards();"
-                                >
-                                Départ <?php echo htmlspecialchars($session); ?>
-                            </label>
+                            <?php
+                            // Complet ou plus de 10 places : rien dans la carte, le nombre est
+                            // sous le bouton du départ
+                            if (!$fewPlaces($session)) {
+                                continue;
+                            }
+
+                            $p = $sessionPlaces[$session];
+                            // Places libérées (absents, supprimés d'I@nseo) : pastille rouge et ligne
+                            // rouge ; au-delà du seuil, elles comptent juste dans les places libres
+                            $freed = $p['absent'] + $p['removed'];
+                            $freedWhy = [];
+
+                            if ($p['absent'] > 0) {
+                                $freedWhy[] = $p['absent'] . ($p['absent'] > 1 ? ' absents' : ' absent');
+                            }
+
+                            if ($p['removed'] > 0) {
+                                $freedWhy[] = $p['removed'] . ($p['removed'] > 1 ? ' supprimés' : ' supprimé') . " d'I@nseo";
+                            }
+                            ?>
+                            <div class="pc-sec is-few" data-session="<?php echo htmlspecialchars($session); ?>" data-freed="<?php echo intval($freed); ?>">
+                                <div class="pc-title">
+                                    <strong><?php echo htmlspecialchars($sessionName($session)); ?></strong> ·
+                                    <?php echo $p['free'] === 1 ? 'plus qu\'une place' : 'plus que ' . intval($p['free']) . ' places'; ?>
+                                </div>
+
+                                <?php if ($freed > 0): ?>
+                                    <div class="pc-freed"><?php echo htmlspecialchars(($freed > 1 ? $freed . ' places libérées' : '1 place libérée') . ' : ' . implode(', ', $freedWhy)); ?></div>
+                                <?php endif; ?>
+
+                                <?php // Cibles restantes : blason potentiel de chaque place libre ?>
+                                <?php foreach ($p['faces'] as $group): ?>
+                                    <div class="pc-row">
+                                        <span class="pc-img">
+                                            <?php foreach ($group['images'] as $image): ?>
+                                                <img src="<?php echo htmlspecialchars($image); ?>" alt="" width="18" height="18">
+                                            <?php endforeach; ?>
+                                            <?php if (empty($group['images'])): ?>
+                                                <span class="pc-noimg"></span>
+                                            <?php endif; ?>
+                                        </span>
+                                        <span class="pc-n num"><?php echo intval($group['count']); ?> ×</span>
+                                        <span><?php echo htmlspecialchars($group['label'] !== '' ? $group['label'] : 'Cible vide, tout blason'); ?></span>
+                                        <span class="pc-targets num">· <?php echo count($group['targets']) > 1 ? 'cibles' : 'cible'; ?> <?php echo htmlspecialchars(implode(', ', $group['targets'])); ?></span>
+                                    </div>
+                                <?php endforeach; ?>
+
+                                <?php if ($p['unassigned'] > 0): ?>
+                                    <div class="pc-note"><?php echo intval($p['unassigned']); ?> archer(s) du départ encore sans cible</div>
+                                <?php endif; ?>
+                            </div>
                         <?php endforeach; ?>
+
+                        <?php // Aucun des départs choisis n'a peu de places : voir syncPlacesCard() ?>
+                        <div class="pc-empty" id="placesEmpty" hidden>Les départs choisis ont plus de <?php echo intval(REGISTRARC_KIOSK_FEW_PLACES); ?> places libres, ou sont complets : le nombre est sous chaque départ.</div>
                     </div>
                 <?php endif; ?>
-
-                <label class="check switch">
-                    <input type="checkbox" id="showPaidCheckbox" autocomplete="off" onchange="filterCards();">
-                    Afficher payés et gratuits
-                </label>
-
-                <div class="results">
-                    <span class="results-count num"><span id="visibleCount"><?php echo count($rows); ?></span> affiché(s)</span>
-                    <button type="button" id="selectAllBtn" class="select-all" onclick="toggleSelectAllVisible();">Tout sélectionner</button>
-                </div>
-            </div>
+            <?php endif; ?>
         </div>
 
         <main class="app-content">
@@ -415,8 +604,10 @@ foreach ($rows as $r) {
                             . $categoryHtml . '</span>';
                     }
 
+                    // Nom du départ saisi dans I@nseo, comme sur les boutons (« Départ N » sinon) :
+                    // sur sa propre ligne, pour ne pas couper la catégorie et le club sur téléphone
+                    $rowSessionName = $row['session'] !== '' ? $sessionName($row['session']) : '';
                     $meta = array_filter([
-                        $row['session'] !== '' ? htmlspecialchars('Départ ' . $row['session']) : '',
                         $row['categorie'] !== '' ? $categoryHtml : '',
                         htmlspecialchars($row['club']),
                     ]);
@@ -426,6 +617,8 @@ foreach ($rows as $r) {
                         data-search="<?php echo htmlspecialchars($searchText); ?>"
                         data-session="<?php echo htmlspecialchars($row['session']); ?>"
                         data-paid="<?php echo $isSettled ? '1' : '0'; ?>"
+                        data-state="<?php echo htmlspecialchars($row['state']); ?>"
+                        data-receipt="<?php echo !empty($row['receipt_required']) ? '1' : '0'; ?>"
                         data-absent="<?php echo $isAbsent ? '1' : '0'; ?>"
                         data-paid-amount="<?php echo htmlspecialchars(number_format((float)$row['amount_paid'], 2, '.', '')); ?>"
                         data-amount="<?php echo htmlspecialchars($amountData); ?>"
@@ -452,9 +645,12 @@ foreach ($rows as $r) {
                                 <span><?php echo htmlspecialchars($row['prenom']); ?></span>
                             </div>
 
+                            <?php if ($rowSessionName !== ''): ?>
+                                <div class="row-session"><?php echo htmlspecialchars($rowSessionName); ?></div>
+                            <?php endif; ?>
                             <div class="row-meta"><?php echo implode(' · ', $meta); ?></div>
 
-                            <?php if ($isAbsent || !empty($row['target_is_unassigned']) || !empty($row['receipt_required']) || !empty($row['has_special_tarif']) || $row['note'] !== ''): ?>
+                            <?php if ($isAbsent || !empty($row['target_is_unassigned']) || !empty($row['receipt_required']) || !empty($row['has_special_tarif'])): ?>
                                 <div class="row-flags">
                                     <?php if ($isAbsent): ?>
                                         <span class="flag-absent" title="<?php echo htmlspecialchars($absentTitle); ?>"><span class="beacon" aria-hidden="true"></span>ABSENT</span>
@@ -470,10 +666,6 @@ foreach ($rows as $r) {
 
                                     <?php if (!empty($row['has_special_tarif'])): ?>
                                         <span class="flag-tarif"><?php echo htmlspecialchars($row['tarif_label']); ?></span>
-                                    <?php endif; ?>
-
-                                    <?php if ($row['note'] !== ''): ?>
-                                        <span class="flag-note"><?php echo htmlspecialchars($row['note']); ?></span>
                                     <?php endif; ?>
                                 </div>
                             <?php endif; ?>
@@ -524,6 +716,11 @@ foreach ($rows as $r) {
                                 ?>
                             </div>
                         </div>
+
+                        <?php // Note pour le greffe : étiquette jaune sur toute la largeur de la carte ?>
+                        <?php if ($row['note'] !== ''): ?>
+                            <div class="flag-note"><?php echo htmlspecialchars($row['note']); ?></div>
+                        <?php endif; ?>
                     </div>
                 <?php endforeach; ?>
             </div>
@@ -537,6 +734,8 @@ foreach ($rows as $r) {
         <input type="hidden" name="absent_action" id="absentAction" value="">
         <input type="hidden" name="absent_refund" id="absentRefund" value="0">
         <input type="hidden" name="absent_refund_method" id="absentRefundMethod" value="">
+        <!-- Reçu après coup (archers cochés tous déjà payés) : 1 demander, 0 retirer -->
+        <input type="hidden" name="receipt_value" id="receiptValue" value="1">
 
         <select name="bulk_payment_method" id="bulk_payment_method" class="sr-only" tabindex="-1" aria-hidden="true" autocomplete="off">
             <?php foreach ($paymentModes as $code => $label): ?>
@@ -548,8 +747,9 @@ foreach ($rows as $r) {
 
         <div class="bottom-bulk-inner">
             <div class="bulk-head num">
-                <span><strong id="bulkCount">0</strong> sélectionné(s)</span>
+                <span><strong id="bulkCount">0</strong> <span id="bulkCountLabel">sélectionné(s)</span></span>
                 <span class="bulk-total">Total <strong id="bulkTotal">0 €</strong></span>
+                <span class="bulk-nothing">rien à encaisser</span>
             </div>
 
             <div class="bulk-details">
@@ -578,6 +778,12 @@ foreach ($rows as $r) {
 
                         <button type="submit" name="bulk_action" value="validate" id="bulkSubmit" class="btn-validate-wide" onclick="return confirmBulk();">
                             Valider
+                        </button>
+
+                        <!-- Archers cochés tous déjà payés : demander (ou retirer) un reçu -->
+                        <button type="submit" name="bulk_action" value="receipt" id="bulkReceipt" class="btn-validate-wide btn-receipt" onclick="return confirmReceipt();">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 2.5h12v19l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z"/><path d="M9 8h6M9 12h6M9 16h3.5"/></svg>
+                            <span id="bulkReceiptLabel">Demander un reçu</span>
                         </button>
                     <?php else: ?>
                         <button type="button" class="btn-validate-wide" disabled title="Droits en lecture seule">
@@ -612,8 +818,11 @@ foreach ($rows as $r) {
                     Rembourser en
                     <select id="absentRefundMethodSelect">
                         <option value="">même mode que le paiement</option>
+                        <?php // On ne rembourse pas « en Gratuit » : le mode Gratuit n'est pas proposé ?>
                         <?php foreach ($paymentModes as $code => $label): ?>
-                            <option value="<?php echo htmlspecialchars($code); ?>"><?php echo htmlspecialchars($label); ?></option>
+                            <?php if (!registrarc_is_free_method($code)): ?>
+                                <option value="<?php echo htmlspecialchars($code); ?>"><?php echo htmlspecialchars($label); ?></option>
+                            <?php endif; ?>
                         <?php endforeach; ?>
                     </select>
                 </label>

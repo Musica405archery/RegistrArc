@@ -137,92 +137,6 @@ function registrarc_get_competition_visuals(array $tournament) {
 }
 
 // ---------------------------------------------------------------------------
-// Lignes de la facture (calcul commun à toutes les pages)
-// ---------------------------------------------------------------------------
-function registrarc_invoice_rows($TourId, array $engagementIds, array $paymentModes) {
-    $wanted = array_flip(array_map('intval', $engagementIds));
-    $rows = [];
-
-    // Ordre licence / départ / cible, comme dans la liste
-    foreach (registrarc_load_engagements($TourId) as $id => $e) {
-        if (!isset($wanted[$id])) {
-            continue;
-        }
-
-        $method = $e['payment_method'];
-        $specialLabel = registrarc_engagement_special_label($e);
-
-        $rows[] = [
-            'engagement_id' => $id,
-            'licence' => $e['licence'],
-            'nom' => $e['nom'],
-            'prenom' => $e['prenom'],
-            'categorie' => $e['categorie'],
-            'club' => $e['club'],
-            'country_code' => $e['country_code'],
-            'session_no' => $e['session'],
-            'numero_engagement' => $e['numero'],
-            'session_label' => $e['session'] !== '' ? 'Départ ' . $e['session'] : '—',
-            'target_label' => $e['target_label'],
-            'payment_status_label' => registrarc_state_label($e['state']),
-            'payment_method' => $method,
-            'payment_method_label' => $method !== '' ? (isset($paymentModes[$method]) ? $paymentModes[$method] : $method) : '—',
-            'tarif_rule_label' => $specialLabel,
-            'tarif_type_label' => $specialLabel !== '' ? ($e['rule_count'] > 1 ? 'Cumul : ' : '') . $specialLabel : 'Standard',
-            'tarif_type_class' => $specialLabel !== '' ? 'tarif-rule' : 'tarif-standard',
-            'amount' => $e['amount'],
-        ];
-    }
-
-    return $rows;
-}
-
-// ---------------------------------------------------------------------------
-// Destinataire groupé par club
-// ---------------------------------------------------------------------------
-function registrarc_build_invoice_customer_groups(array $rows) {
-    $groups = [];
-
-    foreach ($rows as $row) {
-        $club = trim((string)$row['club']);
-
-        if ($club === '') {
-            $club = 'Sans club';
-        }
-
-        $archer = trim($row['nom'] . ' ' . $row['prenom']);
-
-        if ($archer === '') {
-            continue;
-        }
-
-        if (!isset($groups[$club])) {
-            $groups[$club] = [];
-        }
-
-        $groups[$club][$archer] = true;
-    }
-
-    $out = [];
-
-    foreach ($groups as $club => $archers) {
-        $list = array_keys($archers);
-        sort($list, SORT_NATURAL | SORT_FLAG_CASE);
-
-        $out[] = [
-            'club' => $club,
-            'archers' => $list,
-        ];
-    }
-
-    usort($out, function($a, $b) {
-        return strcmp($a['club'], $b['club']);
-    });
-
-    return $out;
-}
-
-// ---------------------------------------------------------------------------
 // Erreur
 // ---------------------------------------------------------------------------
 function registrarc_render_error($title, $message) {
@@ -291,7 +205,7 @@ function registrarc_render_error($title, $message) {
 $issuedInvoice = null;
 
 if ($invoiceParam !== '') {
-    $issuedInvoice = registrarc_find_invoice($invoiceParam);
+    $issuedInvoice = registrarc_find_invoice($TourId, $invoiceParam);
 
     if (!$issuedInvoice || intval($issuedInvoice['tour_id']) !== $TourId) {
         registrarc_render_error('Facture introuvable', 'Aucune facture n° ' . $invoiceParam . ' pour ce concours.');
@@ -310,6 +224,13 @@ if (empty($engagementIds)) {
 $tournament = registrarc_get_tournament_info($TourId);
 $competitionVisuals = registrarc_get_competition_visuals($tournament);
 $paymentModes = registrarc_load_payment_modes($TourId);
+
+// Structure qui émet la facture (Paramètres, partie 3) ; sans nom, l'organisateur d'I@nseo
+$structure = registrarc_load_structure($TourId);
+if ($structure['name'] === '') {
+    $structure['name'] = $tournament['organizer_name'] !== '' ? $tournament['organizer_name'] : $tournament['organizer_code'];
+}
+$structureLine = implode(' · ', array_filter([$structure['phone'] !== '' ? 'Tél. ' . $structure['phone'] : '', $structure['email']], 'strlen'));
 
 $canWrite = registrarc_can_write($TourId);
 
@@ -334,20 +255,13 @@ foreach ($rows as $row) {
 }
 
 $customerGroups = registrarc_build_invoice_customer_groups($rows);
-$isGroupedInvoice = count($rows) > 1;
+$isGroupedInvoice = registrarc_invoice_is_grouped($rows);
 
 // ---------------------------------------------------------------------------
-// Émettre la facture : numéro définitif et copie figée
+// Émettre la facture : numéro définitif et copie figée (bouton « Émettre la
+// facture », ou envoi par e-mail d'une facture encore en aperçu)
 // ---------------------------------------------------------------------------
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['issue_invoice']) && !$issuedInvoice) {
-    checkACL(AclParticipants, AclReadWrite);
-
-    $formError = registrarc_check_form($TourId);
-
-    if ($formError !== '') {
-        registrarc_render_error('Facture non émise', $formError);
-    }
-
+function registrarc_invoice_page_issue($TourId, array $engagementIds, array $rows, $total) {
     $number = registrarc_issue_invoice($TourId, $engagementIds, [
         'rows' => $rows,
         'total' => $total,
@@ -357,11 +271,137 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['issue_invoice']) && !
         registrarc_render_error('Facture non émise', "Erreur lors de l'enregistrement." . registrarc_storage_error_suffix());
     }
 
+    // Reçu fait : la demande de reçu de ces engagements s'efface de la liste et du Kiosk
+    registrarc_mark_receipts_issued($TourId, $engagementIds, $number);
+
+    return $number;
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['issue_invoice']) && !$issuedInvoice) {
+    checkACL(AclParticipants, AclReadWrite);
+
+    $formError = registrarc_check_form($TourId);
+
+    if ($formError !== '') {
+        registrarc_render_error('Facture non émise', $formError);
+    }
+
+    $number = registrarc_invoice_page_issue($TourId, $engagementIds, $rows, $total);
+
     header('Location: invoice.php?num=' . rawurlencode($number));
     exit();
 }
 
 $existingInvoice = $issuedInvoice ? null : registrarc_invoice_for_ids($TourId, $engagementIds);
+
+// Facture déjà émise pour ces engagements, reçu encore demandé : « Reçu remis » indique que
+// cette facture sert de reçu et efface la demande
+$pendingReceipts = 0;
+
+if ($existingInvoice) {
+    $invoicePayments = registrarc_load_payments($TourId);
+
+    foreach ($engagementIds as $id) {
+        if (!empty($invoicePayments[(string)$id]['receipt_required'])) {
+            $pendingReceipts++;
+        }
+    }
+}
+
+if ($existingInvoice && $pendingReceipts > 0 && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['receipt_done'])) {
+    checkACL(AclParticipants, AclReadWrite);
+
+    $formError = registrarc_check_form($TourId);
+
+    if ($formError !== '') {
+        registrarc_render_error('Reçu non enregistré', $formError);
+    }
+
+    if (!registrarc_mark_receipts_issued($TourId, $engagementIds, $existingInvoice['number'])) {
+        registrarc_render_error('Reçu non enregistré', "Erreur lors de l'enregistrement." . registrarc_storage_error_suffix());
+    }
+
+    header('Location: invoice.php?num=' . rawurlencode($existingInvoice['number']));
+    exit();
+}
+
+// ---------------------------------------------------------------------------
+// Envoyer par e-mail (preview) : l'adresse est demandée dans la fenêtre. Une
+// facture encore en aperçu est d'abord émise (numéro définitif) ; une facture
+// déjà émise pour ces engagements part telle quelle. Rien n'est émis si le
+// réglage ou l'adresse ne vont pas. Envoi : lib/registrarc_mail.inc.php
+// ---------------------------------------------------------------------------
+$pageUrl = $issuedInvoice
+    ? 'invoice.php?num=' . rawurlencode($issuedInvoice['number'])
+    : 'invoice.php?ids=' . implode(',', $engagementIds);
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mail_invoice'])) {
+    checkACL(AclParticipants, AclReadWrite);
+
+    // Une facture déjà émise s'envoie même concours clôturé ; l'émettre, non
+    $to = isset($_POST['mail_to']) ? trim((string)$_POST['mail_to']) : '';
+    $invoice = $issuedInvoice ? $issuedInvoice : $existingInvoice;
+    $problem = registrarc_check_form($TourId, true);
+
+    if ($problem === '') {
+        $problem = registrarc_mail_account_problem(registrarc_load_mail_account());
+    }
+
+    if ($problem === '' && !registrarc_mail_valid_address($to)) {
+        $problem = 'adresse du destinataire invalide';
+    }
+
+    if ($problem === '' && !$invoice && registrarc_is_closed($TourId)) {
+        $problem = 'le concours est clôturé : la facture ne peut plus être émise';
+    }
+
+    if ($problem === '') {
+        if (!$invoice) {
+            $invoice = registrarc_find_invoice($TourId, registrarc_invoice_page_issue($TourId, $engagementIds, $rows, $total));
+        }
+
+        if (count($engagementIds) === 1 && !empty($_POST['mail_keep'])) {
+            registrarc_mail_set_address($TourId, $engagementIds[0], $to);
+        }
+
+        $result = registrarc_mail_send_invoice($TourId, $invoice, $to);
+        $pageUrl = 'invoice.php?num=' . rawurlencode($invoice['number']);
+        $problem = $result['ok'] ? '' : $result['error'];
+    }
+
+    if ($problem === '') {
+        registrarc_flash('facture', 'Facture n° ' . $invoice['number'] . ' envoyée à ' . $to . '.', 'success');
+    } else {
+        registrarc_flash('facture', 'Facture non envoyée. ' . ucfirst(rtrim($problem, '.')) . '.', 'error');
+        $_SESSION['RegistrArc_invoice_mail_to'] = $to;
+    }
+
+    header('Location: ' . $pageUrl);
+    exit();
+}
+
+// Fenêtre d'envoi : adresse connue de l'archer (saisie dans RegistrArc, sinon
+// I@nseo) pour une facture individuelle ; après un échec, l'adresse tapée
+$mailFlash = registrarc_flash('facture');
+$mailProblem = '';
+$mailTo = '';
+$mailReopen = false;
+
+if ($canWrite) {
+    $mailProblem = registrarc_mail_account_problem(registrarc_load_mail_account());
+
+    if (!empty($_SESSION['RegistrArc_invoice_mail_to'])) {
+        $mailTo = (string)$_SESSION['RegistrArc_invoice_mail_to'];
+        $mailReopen = $mailFlash && $mailFlash['type'] === 'error';
+        unset($_SESSION['RegistrArc_invoice_mail_to']);
+    } elseif (count($engagementIds) === 1) {
+        $mailStore = registrarc_load_mail_store($TourId);
+        $mailRequest = isset($mailStore['requests'][(string)$engagementIds[0]]) && is_array($mailStore['requests'][(string)$engagementIds[0]])
+            ? $mailStore['requests'][(string)$engagementIds[0]]
+            : [];
+        $mailTo = registrarc_mail_address_for($engagementIds[0], $mailRequest, registrarc_ianseo_emails($TourId))['email'];
+    }
+}
 
 if ($issuedInvoice) {
     $invoiceNumber = $issuedInvoice['number'];
@@ -385,11 +425,24 @@ if ($issuedInvoice) {
 </head>
 
 <body>
+    <?php if ($mailFlash): ?>
+        <div class="notice notice-<?php echo $mailFlash['type'] === 'success' ? 'success' : 'error'; ?> no-print"><?php echo htmlspecialchars($mailFlash['message']); ?></div>
+    <?php endif; ?>
+
     <?php if (!$issuedInvoice): ?>
         <div class="notice no-print">
             <?php if ($existingInvoice): ?>
                 Une facture a déjà été émise pour ces engagements :
                 <a href="invoice.php?num=<?php echo rawurlencode($existingInvoice['number']); ?>">facture n° <?php echo htmlspecialchars($existingInvoice['number']); ?></a>.
+
+                <?php if ($pendingReceipts > 0 && $canWrite): ?>
+                    <form method="POST" class="notice-receipt">
+                        <?php echo registrarc_form_fields($TourId); ?>
+                        Reçu demandé : si cette facture sert de reçu,
+                        <button type="submit" name="receipt_done" value="1" class="btn btn-small">Reçu remis</button>
+                        efface la demande.
+                    </form>
+                <?php endif; ?>
             <?php else: ?>
                 Aperçu : cette facture n'a pas encore de numéro. « Émettre la facture » lui attribue un numéro définitif
                 et l'enregistre telle quelle, pour pouvoir la réimprimer à l'identique.
@@ -433,8 +486,32 @@ if ($issuedInvoice) {
         <div class="invoice-header">
             <div>
                 <div class="brand-title">Facture</div>
-                <div class="brand-subtitle">Gestion des engagements - Registr'Arc</div>
-                <div class="brand-subtitle">Le module de Greffe pour I@nseo</div>
+
+                <div class="issuer">
+                    <?php if ($structure['name'] !== ''): ?>
+                        <div class="issuer-name"><?php echo htmlspecialchars($structure['name']); ?></div>
+                    <?php endif; ?>
+
+                    <?php if ($structure['address'] !== ''): ?>
+                        <div class="issuer-line"><?php echo nl2br(htmlspecialchars($structure['address']), false); ?></div>
+                    <?php endif; ?>
+
+                    <?php if ($structureLine !== ''): ?>
+                        <div class="issuer-line"><?php echo htmlspecialchars($structureLine); ?></div>
+                    <?php endif; ?>
+
+                    <?php if ($structure['contact'] !== '' || $structure['contact_phone'] !== ''): ?>
+                        <div class="issuer-contact">
+                            Contact :
+                            <?php if ($structure['contact'] !== ''): ?>
+                                <?php // Nom en gras, fonction après la virgule en texte normal ?>
+                                <?php $contactParts = array_map('trim', explode(',', $structure['contact'], 2)); ?>
+                                <strong><?php echo htmlspecialchars($contactParts[0]); ?></strong><?php echo isset($contactParts[1]) && $contactParts[1] !== '' ? ', ' . htmlspecialchars($contactParts[1]) : ''; ?><?php echo $structure['contact_phone'] !== '' ? ' ·' : ''; ?>
+                            <?php endif; ?>
+                            <?php echo htmlspecialchars($structure['contact_phone']); ?>
+                        </div>
+                    <?php endif; ?>
+                </div>
             </div>
 
             <div class="invoice-meta">
@@ -544,6 +621,8 @@ Date : <?php echo htmlspecialchars($tournament['when_label']); ?>
                 <img src="<?php echo htmlspecialchars($competitionVisuals['bottom_image_src']); ?>" alt="Logo / sponsors" class="bottom-image">
             </div>
         <?php endif; ?>
+
+        <div class="invoice-foot">Facture éditée avec Registr'Arc, le module de greffe pour I@nseo</div>
     </div>
 
     <div class="actions">
@@ -558,12 +637,98 @@ Date : <?php echo htmlspecialchars($tournament['when_label']); ?>
             </form>
         <?php endif; ?>
 
+        <?php if ($canWrite): ?>
+            <button type="button" class="btn btn-mail" onclick="return openInvoiceMail();">
+                Envoyer par e-mail… <?php echo registrarc_mail_preview_badge(); ?>
+            </button>
+        <?php endif; ?>
+
         <button type="button" class="btn btn-primary" onclick="window.print();">
             Imprimer / Enregistrer en PDF
         </button>
     </div>
 
+    <?php // Envoyer par e-mail : l'adresse est toujours demandée avant l'envoi ?>
+    <?php if ($canWrite): ?>
+        <?php $mailWillIssue = !$issuedInvoice && !$existingInvoice; ?>
+        <dialog id="mailInvoice" class="mail-dialog no-print"<?php echo $mailReopen ? ' data-open="1"' : ''; ?>>
+            <form method="POST" onsubmit="return sendInvoiceMail(this);">
+                <?php echo registrarc_form_fields($TourId); ?>
+                <input type="hidden" name="mail_invoice" value="1">
+                <h3>Envoyer la facture par e-mail <?php echo registrarc_mail_preview_badge(); ?></h3>
+                <p class="mail-dialog-sub">
+                    <?php if ($issuedInvoice): ?>
+                        Facture n° <?php echo htmlspecialchars($issuedInvoice['number']); ?>, en PDF.
+                    <?php elseif ($existingInvoice): ?>
+                        La facture n° <?php echo htmlspecialchars($existingInvoice['number']); ?>, déjà émise pour ces engagements, part en PDF.
+                    <?php else: ?>
+                        Cette facture n'a pas encore de numéro : elle est d'abord émise (numéro définitif), comme avec « Émettre la facture », puis envoyée en PDF.
+                    <?php endif; ?>
+                </p>
+
+                <?php if ($mailProblem !== ''): ?>
+                    <p class="mail-dialog-problem">
+                        <?php echo htmlspecialchars($mailProblem); ?>
+                        <a href="config_tarifs.php#mail">Régler l'envoi</a>
+                    </p>
+                <?php endif; ?>
+
+                <label class="mail-dialog-field">
+                    <span>Adresse du destinataire</span>
+                    <input type="email" name="mail_to" required maxlength="254" autocomplete="email" placeholder="adresse@exemple.fr" value="<?php echo htmlspecialchars($mailTo); ?>">
+                </label>
+
+                <?php if (count($engagementIds) === 1): ?>
+                    <label class="mail-dialog-keep">
+                        <input type="checkbox" name="mail_keep" value="1" checked>
+                        Garder cette adresse pour l'archer, dans Registr'Arc (I@nseo n'est pas modifié)
+                    </label>
+                <?php endif; ?>
+
+                <div class="mail-dialog-actions">
+                    <button type="button" class="btn btn-ghost" onclick="this.closest('dialog').close();">Annuler</button>
+                    <button type="submit" class="btn btn-success"<?php echo $mailProblem !== '' ? ' disabled' : ''; ?>>
+                        <?php echo $mailWillIssue ? 'Émettre et envoyer' : 'Envoyer'; ?>
+                    </button>
+                </div>
+            </form>
+        </dialog>
+    <?php endif; ?>
+
     <script>
+        // Envoyer par e-mail : fenêtre de l'adresse ; bouton bloqué pendant l'envoi (un seul e-mail)
+        function openInvoiceMail() {
+            var dialog = document.getElementById('mailInvoice');
+            var input = dialog ? dialog.querySelector('input[name="mail_to"]') : null;
+
+            if (!dialog || typeof dialog.showModal !== 'function') {
+                return false;
+            }
+
+            dialog.showModal();
+            input.focus();
+            input.select();
+
+            return false;
+        }
+
+        function sendInvoiceMail(form) {
+            var button = form.querySelector('button[type="submit"]');
+
+            button.disabled = true;
+            button.textContent = 'Envoi en cours…';
+
+            return true;
+        }
+
+        (function () {
+            var dialog = document.getElementById('mailInvoice');
+
+            if (dialog && dialog.getAttribute('data-open') === '1') {
+                openInvoiceMail();
+            }
+        })();
+
         function closeInvoiceTab() {
             window.close();
 

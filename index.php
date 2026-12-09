@@ -18,6 +18,7 @@
 // ============================================================================
 
 require_once(dirname(__FILE__) . '/lib/registrarc_page.inc.php');
+require_once(dirname(__FILE__) . '/lib/registrarc_mail_view.inc.php');
 
 $TourId = registrarc_page_tour_id();
 
@@ -222,6 +223,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 } else {
                     $reportPayment(registrarc_refund_payments($TourId, [$engagementId], $method, 'liste', $reason), 'Remboursement enregistré.');
                 }
+            } elseif ($action === 'change_mode') {
+                // Paiement gratuit (Gratuit ou 0 €) saisi par erreur : nouveau mode (l'archer a
+                // payé) ou non payé (il paiera plus tard)
+                $before = registrarc_load_engagements($TourId);
+                $archer = isset($before[$engagementId]) ? trim($before[$engagementId]['nom'] . ' ' . $before[$engagementId]['prenom']) : '';
+                $prevCode = isset($before[$engagementId]) ? $before[$engagementId]['payment_method'] : '';
+                $from = registrarc_is_free_method($prevCode) ? 'Gratuit'
+                    : (isset($paymentModes[$prevCode]) ? $paymentModes[$prevCode] : $prevCode) . ' à 0 €';
+                $unpaid = isset($_POST['change_choice']) && $_POST['change_choice'] === 'unpaid';
+                $method = $unpaid ? '' : registrarc_clean_payment_method(isset($_POST['change_method']) ? $_POST['change_method'] : '', $paymentModes);
+                $amount = isset($before[$engagementId]) ? $before[$engagementId]['amount_due'] : 0;
+
+                if ($unpaid) {
+                    $okMessage = 'Paiement ' . $from . ' retiré pour ' . $archer . ' : '
+                        . (registrarc_nothing_due($amount) ? 'de nouveau à valider (rien à payer)' : 'de nouveau à payer') . ', plus pointé au greffe.';
+                } else {
+                    $okMessage = 'Mode de paiement changé pour ' . $archer . ' : ' . $from . ' → '
+                        . (isset($paymentModes[$method]) ? $paymentModes[$method] : $method) . ', '
+                        . registrarc_format_montant($amount) . ' € encaissés.';
+                }
+
+                $reportPayment(registrarc_change_free_payment($TourId, $engagementId, $method, 'liste'), $okMessage);
             } else {
                 $reportPayment(registrarc_cancel_payments($TourId, [$engagementId], 'liste'), 'Paiement supprimé : cet engagement est maintenant non payé et plus pointé au greffe.');
             }
@@ -246,10 +269,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $redirect();
     }
 
-    // Signalement « absent » fait depuis le mode Kiosk : retiré depuis la liste
+    // Signalement « absent » fait depuis le Kiosk : retiré depuis la liste (menu Actions,
+    // « Présent : retirer l'absence », ou badge ABSENT)
     if (isset($_POST['clear_absent'])) {
-        if (!registrarc_set_absent($TourId, [intval($_POST['clear_absent'])], false)) {
+        $presentId = intval($_POST['clear_absent']);
+        $present = registrarc_load_engagements($TourId);
+
+        if (!registrarc_set_absent($TourId, [$presentId], false)) {
             $setMessage("Erreur : impossible de retirer le signalement." . registrarc_storage_error_suffix(), 'error');
+        } elseif (isset($present[$presentId])) {
+            $setMessage(trim($present[$presentId]['nom'] . ' ' . $present[$presentId]['prenom']) . ' est présent : signalement « absent » retiré.', 'success');
         }
 
         $redirect();
@@ -294,6 +323,8 @@ foreach (registrarc_load_engagements($TourId) as $engagement) {
         'numero_engagement'    => $engagement['numero'],
         'montant_base'         => $engagement['amount_due'],
         'montant'              => $engagement['amount'],
+        // Montant encaissé (caisse) : décide Rembourser, Annuler et Changer le mode
+        'paid_amount'          => $engagement['is_paid'] ? registrarc_paid_amount($engagement) : 0.0,
         'tarif_rule_label'     => registrarc_engagement_special_label($engagement),
         'state'                => $engagement['state'],
         'is_free'              => registrarc_nothing_due($engagement['amount_due']),
@@ -315,6 +346,20 @@ foreach (registrarc_load_engagements($TourId) as $engagement) {
         // Ordre du tri par statut : non payé, gratuit ou remboursé, payé
         'status_rank'          => $engagement['is_paid'] ? 2 : ($engagement['state'] === 'due' ? 0 : 1),
     ];
+}
+
+// Reçus demandés (au paiement ou depuis le Kiosk), regroupés par archer : le bouton
+// « Reçu demandé » ouvre une seule facture pour tous ses départs en attente de reçu ;
+// l'émettre efface la demande (registrarc_mark_receipts_issued())
+$receiptKey = function (array $e) {
+    return $e['licence'] !== '' ? 'L' . strtoupper($e['licence']) : 'E' . $e['engagement_id'];
+};
+$pendingReceiptIds = [];
+
+foreach ($engagementsData as $e) {
+    if ($e['state'] === 'paid' && !empty($e['receipt_required'])) {
+        $pendingReceiptIds[$receiptKey($e)][] = intval($e['engagement_id']);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -362,6 +407,9 @@ sort($categories, SORT_NATURAL | SORT_FLAG_CASE);
 $sessions = array_keys($sessions);
 sort($sessions, SORT_NUMERIC);
 
+// Envoi par e-mail (menu Actions) : adresse connue, feuille de marque complète, facture déjà émise
+$mailInfo = $canWrite ? registrarc_mail_list_info($TourId, registrarc_load_engagements($TourId)) : [];
+
 // ---------------------------------------------------------------------------
 // Filtrage affiché
 // ---------------------------------------------------------------------------
@@ -384,7 +432,7 @@ foreach ($engagementsData as $e) {
         continue;
     }
 
-    // Statut « Absents » : archers signalés absents (mode Kiosk) et engagements payés
+    // Statut « Absents » : archers signalés absents (Kiosk) et engagements payés
     // mais supprimés d'I@nseo. Ces derniers ne sont affichés qu'avec ce statut.
     if ($filters['payment'] === 'absent') {
         if (!$e['removed'] && ($e['absent'] === '' || $e['checked_in'] !== '')) {
@@ -532,6 +580,7 @@ include('Common/Templates/head.php');
 ?>
 
 <link rel="stylesheet" href="<?php echo registrarc_asset_url('assets/css/index.css'); ?>">
+<link rel="stylesheet" href="<?php echo registrarc_asset_url('assets/css/mail.css'); ?>">
 
 <?php
 // Lien de tri d'une colonne
@@ -564,7 +613,7 @@ $categoryHtml = function (array $e) {
         <div class="header-actions">
             <a href="update.php" id="registrarcUpdateBtn" class="btn-update" hidden>⬆ Mise à jour</a>
             <a href="dashboard.php">Tableau de bord</a>
-            <a href="kiosk.php">Mode Kiosk</a>
+            <a href="kiosk.php">Kiosk</a>
             <a href="config_tarifs.php">⚙ Paramètres</a>
             <a href="aide.php">? Aide</a>
         </div>
@@ -700,6 +749,11 @@ $categoryHtml = function (array $e) {
                     <?php endif; ?>
 
                     <button type="button" id="bulk_invoice_btn" class="btn-invoice bulk-invoice-button" onclick="return factureGroupePrompt();">Facture groupée</button>
+
+                    <?php // Sélection : un seul e-mail, à une seule adresse (fenêtre de registrarc_render_mail_bulk_dialog()) ; affiché à partir de 2 engagements cochés, comme Facture groupée ?>
+                    <?php if ($canWrite): ?>
+                        <button type="button" class="btn-invoice bulk-mail-button" style="display:none" onclick="return openMailBulk();">Envoyer par e-mail… <?php echo registrarc_mail_preview_badge(); ?></button>
+                    <?php endif; ?>
                 </div>
 
                 <div class="filter-actions bulk-tools">
@@ -747,7 +801,7 @@ $categoryHtml = function (array $e) {
 
     $statusClasses = ['paid' => 'status-paid', 'due' => 'status-unpaid', 'free' => 'status-free', 'refunded' => 'status-refunded'];
 
-    // Archers signalés absents depuis le mode Kiosk : tous, quels que soient les
+    // Archers signalés absents depuis le Kiosk : tous, quels que soient les
     // filtres, le plus récent en premier
     $absentEngagements = array_values(array_filter($engagementsData, function ($e) {
         return !$e['removed'] && $e['absent'] !== '' && $e['checked_in'] === '';
@@ -956,7 +1010,7 @@ $categoryHtml = function (array $e) {
                                                 $face = isset($archerTargetFaces[$item['engagement_id']]) ? $archerTargetFaces[$item['engagement_id']] : null;
                                                 $faceLabel = registrarc_target_face_label($face);
                                                 $faceNotDefault = $faceLabel !== '' && empty($face['is_default']);
-                                                // Signalé absent depuis le mode Kiosk : girophare au lieu de la croix ;
+                                                // Signalé absent depuis le Kiosk : girophare au lieu de la croix ;
                                                 // le pointer (il est finalement arrivé) retire le signalement
                                                 $isAbsent = !$done && $item['absent'] !== '';
                                                 $checkinTitle = $done
@@ -1051,7 +1105,7 @@ $categoryHtml = function (array $e) {
                         <?php
                         $state = $e['state'];
                         $archerLabel = trim($e['nom'] . ' ' . $e['prenom']);
-                        // Signalé absent (mode Kiosk) : nom et prénom barrés
+                        // Signalé absent (Kiosk) : nom et prénom barrés
                         $isAbsentRow = $e['absent'] !== '' && $e['checked_in'] === '';
                         // Nom barré : signalé absent, ou supprimé d'I@nseo (classé dans les absents)
                         $isStruck = $isAbsentRow || $e['removed'];
@@ -1065,7 +1119,7 @@ $categoryHtml = function (array $e) {
                                     value="<?php echo intval($e['engagement_id']); ?>"
                                     class="engagement-checkbox"
                                     form="bulkForm"
-                                    data-refund="<?php echo ($state === 'paid' && registrarc_payment_refundable($e['montant'], $e['payment_method'])) ? htmlspecialchars((string)round((float)$e['montant'], 2)) : ''; ?>"
+                                    data-refund="<?php echo ($state === 'paid' && registrarc_payment_refundable($e['paid_amount'], $e['payment_method'])) ? htmlspecialchars((string)round((float)$e['paid_amount'], 2)) : ''; ?>"
                                     onchange="updateBulkInvoiceButton();"
                                 >
                             </td>
@@ -1117,62 +1171,64 @@ $categoryHtml = function (array $e) {
                                 <span class="<?php echo $statusClasses[$state]; ?>"><?php echo registrarc_state_label($state); ?></span>
                             </td>
                             <td>
+                                <?php
+                                // Fin de ligne : mode de paiement et Valider (ou le paiement fait, dans un
+                                // champ gris), menu Actions (facture, note, rembourser, annuler), puis le tag
+                                // Reçu demandé. Le menu ne propose que ce qui est possible pour la ligne.
+                                $engagementId = intval($e['engagement_id']);
+                                $isPaid = $state === 'paid';
+                                $isRefunded = $state === 'refunded';
+                                $isDeposited = $e['deposit_id'] !== '';
+                                // Payé en mode Gratuit ou à 0 € : rien à rembourser ni à annuler, le menu
+                                // ne propose que Facture et Note (sauf engagement supprimé d'I@nseo, qu'on
+                                // retire de la liste en supprimant son paiement)
+                                // (montant encaissé, celui que la caisse rembourserait ou annulerait)
+                                $isFreePayment = $isPaid && !registrarc_payment_refundable($e['paid_amount'], $e['payment_method']);
+                                $canRefund = $canWrite && $isPaid && !$isFreePayment;
+                                // Annuler (payé) ou Supprimer le paiement (remboursé, ou engagement supprimé d'I@nseo)
+                                $hasCancel = $canWrite && ($isRefunded || ($isPaid && (!$isFreePayment || $e['removed'])));
+                                $cancelLabel = ($isRefunded || $e['removed']) ? 'Supprimer le paiement' : 'Annuler le paiement';
+                                // Paiement gratuit (Gratuit ou 0 €) saisi par erreur : changer de mode,
+                                // ou repasser en non payé
+                                $canChangeMode = $canWrite && $isFreePayment;
+                                $changeFrom = registrarc_is_free_method($e['payment_method']) ? 'Gratuit' : $methodLabel . ' à 0 €';
+
+                                if ($isRefunded) {
+                                    $cancelConfirm = 'Supprimer le paiement et le remboursement de ' . $archerLabel . ' ?';
+                                    $cancelTitle = "Annule le remboursement et supprime le paiement : l'engagement redevient non payé et n'est plus pointé au greffe";
+                                } elseif ($e['removed']) {
+                                    $cancelConfirm = 'Supprimer le paiement de ' . $archerLabel . " ? Cet engagement n'est plus dans I@nseo : il disparaîtra de la liste.";
+                                    $cancelTitle = "Cet engagement n'est plus dans I@nseo : il disparaîtra de la liste";
+                                } else {
+                                    $cancelConfirm = 'Annuler le paiement de ' . $archerLabel . ' ? Son pointage au greffe sera aussi retiré.';
+                                    $cancelTitle = "L'engagement redevient non payé et n'est plus pointé au greffe";
+                                }
+                                ?>
                                 <div class="payment-actions">
-                                    <?php if ($state === 'paid'): ?>
-                                        <span class="payment-method-label"><?php echo htmlspecialchars($methodLabel ?: '—'); ?></span>
-
-                                        <?php if (!empty($e['receipt_required'])): ?>
-                                            <span class="payment-receipt-label">Reçu</span>
-                                        <?php endif; ?>
-
-                                        <?php if ($e['deposit_id'] !== ''): ?>
-                                            <span class="payment-deposit-label">Déposé (<?php echo htmlspecialchars($e['deposit_id']); ?>)</span>
-                                        <?php endif; ?>
-
-                                        <?php if ($canWrite && $e['deposit_id'] === ''): ?>
-                                            <form method="POST">
-                                                <?php echo registrarc_form_fields($TourId); ?>
-                                                <input type="hidden" name="engagement_id" value="<?php echo intval($e['engagement_id']); ?>">
-                                                <input type="hidden" name="validate_payment" value="unvalidate">
-                                                <?php if ($e['removed']): ?>
-                                                    <button type="submit" class="btn-small btn-danger" title="Cet engagement n'est plus dans I@nseo : il disparaîtra de la liste" onclick="return confirm(<?php echo htmlspecialchars(json_encode('Supprimer le paiement de ' . $archerLabel . ' ? Cet engagement n\'est plus dans I@nseo : il disparaîtra de la liste.'), ENT_QUOTES); ?>);">Supprimer le paiement</button>
-                                                <?php else: ?>
-                                                    <button type="submit" class="btn-small btn-danger" onclick="return confirm(<?php echo htmlspecialchars(json_encode('Annuler le paiement de ' . $archerLabel . ' ? Son pointage au greffe sera aussi retiré.'), ENT_QUOTES); ?>);">Annuler</button>
-                                                <?php endif; ?>
-                                            </form>
-                                        <?php endif; ?>
-
-                                        <?php // Rembourser : seulement un paiement supérieur à 0 €, hors mode Gratuit ?>
-                                        <?php if ($canWrite && registrarc_payment_refundable($e['montant'], $e['payment_method'])): ?>
-                                            <button type="button" class="btn-small" data-id="<?php echo intval($e['engagement_id']); ?>" data-archer="<?php echo htmlspecialchars($archerLabel); ?>" data-amount="<?php echo htmlspecialchars(registrarc_format_montant($e['montant'])); ?>" onclick="openRefundDialog(this);">Rembourser</button>
-                                        <?php endif; ?>
-                                    <?php elseif ($state === 'refunded'): ?>
+                                    <?php if ($isPaid): ?>
+                                        <span class="payment-static">
+                                            <span class="payment-method-label"><?php echo htmlspecialchars($methodLabel ?: '—'); ?></span>
+                                            <?php if ($isDeposited): ?>
+                                                <span class="payment-deposit-label" title="Chèque déposé à la banque">Déposé (<?php echo htmlspecialchars($e['deposit_id']); ?>)</span>
+                                            <?php endif; ?>
+                                        </span>
+                                    <?php elseif ($isRefunded): ?>
                                         <?php
                                         $refundMethod = isset($e['refund_method']) ? $e['refund_method'] : '';
                                         $refundLabel = isset($paymentModes[$refundMethod]) ? $paymentModes[$refundMethod] : $refundMethod;
                                         ?>
-                                        <span class="status-refunded"><?php echo htmlspecialchars('Remboursé' . ($refundLabel !== '' ? ' · ' . $refundLabel : '')); ?></span>
-                                        <?php if ($e['refund_reason'] !== ''): ?>
-                                            <span class="refund-reason" title="Motif du remboursement"><?php echo htmlspecialchars($e['refund_reason']); ?></span>
-                                        <?php endif; ?>
-
-                                        <?php if ($canWrite && $e['deposit_id'] === ''): ?>
-                                            <form method="POST">
-                                                <?php echo registrarc_form_fields($TourId); ?>
-                                                <input type="hidden" name="engagement_id" value="<?php echo intval($e['engagement_id']); ?>">
-                                                <input type="hidden" name="validate_payment" value="unvalidate">
-                                                <button type="submit" class="btn-small btn-danger" title="Annule le remboursement et supprime le paiement : l'engagement redevient non payé et n'est plus pointé au greffe" onclick="return confirm(<?php echo htmlspecialchars(json_encode('Supprimer le paiement et le remboursement de ' . $archerLabel . ' ?'), ENT_QUOTES); ?>);">Supprimer le paiement</button>
-                                            </form>
-                                        <?php endif; ?>
+                                        <span class="payment-static is-muted"<?php echo $e['refund_reason'] !== '' ? ' title="' . htmlspecialchars('Motif : ' . $e['refund_reason']) . '"' : ''; ?>>
+                                            <?php echo htmlspecialchars('Remboursé' . ($refundLabel !== '' ? ' · ' . $refundLabel : '')); ?>
+                                        </span>
                                     <?php elseif ($state === 'free'): ?>
-                                        <span class="status-free">Rien à payer</span>
+                                        <span class="payment-static is-free">Rien à payer</span>
                                     <?php elseif ($canWrite): ?>
-                                        <form method="POST">
+                                        <form method="POST" class="payment-slot">
                                             <?php echo registrarc_form_fields($TourId); ?>
-                                            <input type="hidden" name="engagement_id" value="<?php echo intval($e['engagement_id']); ?>">
+                                            <input type="hidden" name="engagement_id" value="<?php echo $engagementId; ?>">
                                             <input type="hidden" name="validate_payment" value="validate">
 
-                                            <select name="payment_method">
+                                            <select name="payment_method" aria-label="Mode de paiement">
                                                 <?php foreach ($paymentModes as $code => $label): ?>
                                                     <option value="<?php echo htmlspecialchars($code); ?>"<?php echo registrarc_is_free_method($code) ? ' data-free="1"' : ''; ?>><?php echo htmlspecialchars($label); ?></option>
                                                 <?php endforeach; ?>
@@ -1180,14 +1236,93 @@ $categoryHtml = function (array $e) {
 
                                             <button type="submit" class="btn-small btn-success" data-archer="<?php echo htmlspecialchars($archerLabel); ?>" data-amount="<?php echo htmlspecialchars(registrarc_format_montant($e['montant'])); ?>" onclick="return confirmRowPayment(this);">Valider</button>
                                         </form>
+                                    <?php else: ?>
+                                        <span class="payment-static is-muted">—</span>
                                     <?php endif; ?>
 
-                                    <?php if ($canWrite): ?>
-                                        <button type="button" class="btn-small" title="Note visible par le greffe" data-id="<?php echo intval($e['engagement_id']); ?>" data-archer="<?php echo htmlspecialchars($archerLabel); ?>" data-note="<?php echo htmlspecialchars($e['note']); ?>" onclick="openNoteDialog(this);">✎</button>
-                                    <?php endif; ?>
+                                    <div class="row-menu">
+                                        <button type="button" class="btn-small row-menu-btn" aria-haspopup="true" aria-expanded="false" onclick="toggleRowMenu(this);">
+                                            Actions <span aria-hidden="true">▾</span>
+                                        </button>
 
-                                    <button type="button" class="btn-small" onclick="return factureEngagementPrompt('<?php echo intval($e['engagement_id']); ?>');">Facture</button>
+                                        <div class="row-menu-panel" role="menu" hidden>
+                                            <button type="button" role="menuitem" class="row-menu-item icon-invoice" onclick="closeRowMenus(); return factureEngagementPrompt('<?php echo $engagementId; ?>');">
+                                                Facture
+                                            </button>
+
+                                            <?php // Facture et / ou feuille de marque par e-mail : fenêtre de registrarc_render_mail_dialog(), envoi par mail.php ?>
+                                            <?php if ($canWrite && !$e['removed'] && isset($mailInfo[$engagementId])): ?>
+                                                <button type="button" role="menuitem" class="row-menu-item icon-mail" onclick="closeRowMenus(); return openMailDialog(this);"<?php echo registrarc_mail_button_data($e, $mailInfo[$engagementId], $isPaid || !empty($e['receipt_required']), (string)$e['session'] !== '' && !empty($mailInfo[$engagementId]['fdm_done'])); ?>>
+                                                    Envoyer par e-mail… <?php echo registrarc_mail_preview_badge(); ?>
+                                                </button>
+                                            <?php endif; ?>
+
+                                            <?php if ($canWrite): ?>
+                                                <button type="button" role="menuitem" class="row-menu-item icon-note" data-id="<?php echo $engagementId; ?>" data-archer="<?php echo htmlspecialchars($archerLabel); ?>" data-note="<?php echo htmlspecialchars($e['note']); ?>" onclick="closeRowMenus(); openNoteDialog(this);">
+                                                    <?php echo $e['note'] !== '' ? 'Modifier la note' : 'Note pour le greffe'; ?>
+                                                </button>
+
+                                                <?php // Archer signalé absent (Kiosk) : il est finalement là ; le paiement ne change pas ?>
+                                                <?php if ($isAbsentRow): ?>
+                                                    <button type="submit" form="checkinForm" name="clear_absent" value="<?php echo $engagementId; ?>" role="menuitem" class="row-menu-item icon-present" onclick="closeRowMenus(); return confirm(<?php echo htmlspecialchars(json_encode($archerLabel . " est présent : retirer le signalement « absent » ? Son paiement ne change pas."), ENT_QUOTES); ?>);">
+                                                        Présent : retirer l'absence
+                                                    </button>
+                                                <?php endif; ?>
+                                            <?php endif; ?>
+
+                                            <?php if ($canRefund || $hasCancel || $canChangeMode): ?>
+                                                <div class="row-menu-sep" role="separator"></div>
+                                            <?php endif; ?>
+
+                                            <?php if ($canChangeMode): ?>
+                                                <button type="button" role="menuitem" class="row-menu-item icon-swap" data-id="<?php echo $engagementId; ?>" data-archer="<?php echo htmlspecialchars($archerLabel); ?>" data-where="<?php echo htmlspecialchars('Départ ' . $e['session'] . (!empty($e['target_is_unassigned']) ? ' · sans cible' : ' · cible ' . $e['target_label'])); ?>" data-amount="<?php echo htmlspecialchars(registrarc_format_montant($e['montant_base'])); ?>" data-method="<?php echo htmlspecialchars($e['payment_method']); ?>" data-from="<?php echo htmlspecialchars($changeFrom); ?>" onclick="closeRowMenus(); openChangeModeDialog(this);">
+                                                    Changer le mode de paiement…
+                                                </button>
+                                            <?php endif; ?>
+
+                                            <?php // Rembourser : seulement un paiement supérieur à 0 €, hors mode Gratuit ?>
+                                            <?php if ($canRefund): ?>
+                                                <button type="button" role="menuitem" class="row-menu-item icon-refund" data-id="<?php echo $engagementId; ?>" data-archer="<?php echo htmlspecialchars($archerLabel); ?>" data-amount="<?php echo htmlspecialchars(registrarc_format_montant($e['paid_amount'])); ?>" onclick="closeRowMenus(); openRefundDialog(this);">
+                                                    Rembourser…
+                                                </button>
+                                            <?php endif; ?>
+
+                                            <?php if ($hasCancel && $isDeposited): ?>
+                                                <?php // Chèque déjà déposé à la banque : plus modifiable, seulement remboursable ?>
+                                                <span class="row-menu-item icon-cancel is-off" role="menuitem" aria-disabled="true" title="Chèque déjà déposé à la banque : il ne peut plus être annulé, seulement remboursé">
+                                                    <?php echo htmlspecialchars($cancelLabel); ?>
+                                                    <small>chèque déposé</small>
+                                                </span>
+                                            <?php elseif ($hasCancel): ?>
+                                                <form method="POST" class="row-menu-form">
+                                                    <?php echo registrarc_form_fields($TourId); ?>
+                                                    <input type="hidden" name="engagement_id" value="<?php echo $engagementId; ?>">
+                                                    <input type="hidden" name="validate_payment" value="unvalidate">
+                                                    <button type="submit" role="menuitem" class="row-menu-item icon-cancel is-danger" title="<?php echo htmlspecialchars($cancelTitle); ?>" onclick="return confirm(<?php echo htmlspecialchars(json_encode($cancelConfirm), ENT_QUOTES); ?>);">
+                                                        <?php echo htmlspecialchars($cancelLabel); ?>
+                                                    </button>
+                                                </form>
+                                            <?php endif; ?>
+                                        </div>
+                                    </div>
+
+                                    <?php if ($isPaid && !empty($e['receipt_required'])): ?>
+                                        <?php
+                                        $receiptIds = isset($pendingReceiptIds[$receiptKey($e)]) ? $pendingReceiptIds[$receiptKey($e)] : [$engagementId];
+                                        $receiptTitle = count($receiptIds) > 1
+                                            ? 'Reçu demandé : ouvre la facture de ses ' . count($receiptIds) . ' départs en attente de reçu ; l\'émettre efface la demande'
+                                            : 'Reçu demandé : ouvre la facture ; l\'émettre efface la demande';
+                                        ?>
+                                        <button type="button" class="btn-receipt" title="<?php echo htmlspecialchars($receiptTitle); ?>" onclick="return factureEngagementPrompt('<?php echo implode(',', $receiptIds); ?>');">
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 2.5h12v19l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z"/><path d="M9 8h6M9 12h6M9 16h3.5"/></svg>
+                                            Reçu demandé
+                                        </button>
+                                    <?php endif; ?>
                                 </div>
+
+                                <?php if ($isRefunded && $e['refund_reason'] !== ''): ?>
+                                    <span class="refund-reason" title="Motif du remboursement"><?php echo htmlspecialchars($e['refund_reason']); ?></span>
+                                <?php endif; ?>
                             </td>
                         </tr>
                     <?php endforeach; ?>
@@ -1254,8 +1389,9 @@ $categoryHtml = function (array $e) {
         <label>
             Remboursé en
             <select name="refund_method">
+                <?php // On ne rembourse pas « en Gratuit » : le mode Gratuit n'est pas proposé ?>
                 <?php foreach ($paymentModes as $code => $label): ?>
-                    <?php if ($code !== 'GRA'): ?>
+                    <?php if (!registrarc_is_free_method($code)): ?>
                         <option value="<?php echo htmlspecialchars($code); ?>"><?php echo htmlspecialchars($label); ?></option>
                     <?php endif; ?>
                 <?php endforeach; ?>
@@ -1271,8 +1407,51 @@ $categoryHtml = function (array $e) {
         </div>
     </form>
 </dialog>
+
+<?php // Paiement gratuit (Gratuit ou 0 €) saisi par erreur : voir openChangeModeDialog() et registrarc_change_free_payment() ?>
+<dialog class="rg-dialog" id="changeModeDialog">
+    <form method="POST">
+        <?php echo registrarc_form_fields($TourId); ?>
+        <input type="hidden" name="validate_payment" value="change_mode">
+        <input type="hidden" name="engagement_id" id="changeModeId" value="">
+        <h3>Changer le mode de paiement</h3>
+        <p class="dialog-sub" id="changeModeArcher"></p>
+        <p class="dialog-sub">Validé en <strong id="changeModeFrom">Gratuit</strong>. Tarif de l'archer : <strong id="changeModeTarif"></strong>.</p>
+        <label class="mode-choice is-on">
+            <input type="radio" name="change_choice" value="paid" checked onchange="syncChangeModeDialog();">
+            <span class="mode-choice-body">
+                L'archer a payé : nouveau mode
+                <select name="change_method" id="changeModeMethod" aria-label="Nouveau mode de paiement">
+                    <?php // Pas de mode Gratuit : la correction en sort. Le mode d'un paiement à 0 € reste proposé (tarif réencaissé) ?>
+                    <?php foreach ($paymentModes as $code => $label): ?>
+                        <?php if (!registrarc_is_free_method($code)): ?>
+                            <option value="<?php echo htmlspecialchars($code); ?>"><?php echo htmlspecialchars($label); ?></option>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                </select>
+                <span class="mode-total"><span>Encaissé</span><span id="changeModeAmount"></span></span>
+            </span>
+        </label>
+        <label class="mode-choice">
+            <input type="radio" name="change_choice" value="unpaid" onchange="syncChangeModeDialog();">
+            <span class="mode-choice-body">
+                Il n'a pas encore payé
+                <small>Repasser en « Non payé » : il paiera plus tard, au Kiosk ou à l'ordinateur. Son pointage au greffe est retiré.</small>
+            </span>
+        </label>
+        <p class="mode-caisse" id="changeModeCaisse"></p>
+        <div class="dialog-actions">
+            <button type="button" class="btn-ghost" onclick="this.closest('dialog').close();">Annuler</button>
+            <button type="submit" class="btn-success">Valider le changement</button>
+        </div>
+    </form>
+</dialog>
+
+<?php registrarc_render_mail_dialog($TourId, 'index', registrarc_redirect_params($filters, $sortColumn, $sortDirection)); ?>
+<?php registrarc_render_mail_bulk_dialog($TourId, registrarc_redirect_params($filters, $sortColumn, $sortDirection)); ?>
 <?php endif; ?>
 
 <script src="<?php echo registrarc_asset_url('assets/js/index.js'); ?>"></script>
+<script src="<?php echo registrarc_asset_url('assets/js/mail.js'); ?>"></script>
 
 <?php include('Common/Templates/tail.php'); ?>

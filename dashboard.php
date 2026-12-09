@@ -5,10 +5,12 @@
 // caisse (page Trésorier), factures émises, exports pour le tableur, clôture du concours (la sauvegarde se fait dans les paramètres).
 //
 // dashboard.php?page=tresorier : ouvre directement la page Trésorier
+// dashboard.php?page=envois : la vue Envois (factures et feuilles de marque par e-mail)
 // ============================================================================
 
 require_once(dirname(__FILE__) . '/lib/registrarc_page.inc.php');
 require_once(dirname(__FILE__) . '/lib/registrarc_caisse_view.inc.php');
+require_once(dirname(__FILE__) . '/lib/registrarc_mail_view.inc.php');
 
 $TourId = registrarc_page_tour_id();
 
@@ -51,6 +53,12 @@ $vizData = registrarc_dashboard_data($TourId);
 $invoices = registrarc_invoices_for_tour($TourId);
 $flash = registrarc_flash('dashboard');
 
+// Vue Envois : demandes, états et journal (lib/registrarc_mail.inc.php), formulaires vers mail.php
+$mailOverview = registrarc_mail_overview($TourId);
+$mailAccount = registrarc_load_mail_account();
+$mailProblem = registrarc_mail_account_problem($mailAccount);
+$mailFlash = registrarc_flash('envois');
+
 $PAGE_TITLE = 'RegistrArc - Tableau de bord';
 include('Common/Templates/head.php');
 registrarc_page_open('Tableau de bord', $tournament['name'], 'dashboard');
@@ -58,6 +66,7 @@ registrarc_render_flash($flash);
 ?>
 <link rel="stylesheet" href="<?php echo registrarc_asset_url('lib/js/leaflet/leaflet.css'); ?>">
 <link rel="stylesheet" href="<?php echo registrarc_asset_url('assets/css/dashboard.css'); ?>">
+<link rel="stylesheet" href="<?php echo registrarc_asset_url('assets/css/mail.css'); ?>">
 
 <?php if ($isClosed): ?>
     <div class="rg-alert rg-alert-info"><strong>Concours clôturé :</strong> plus aucune modification n'est possible. Il peut être rouvert dans la vue Trésorier, partie « Sauvegarde et fin du concours ».</div>
@@ -95,6 +104,10 @@ function registrarc_dash_section_close() {
             <button type="button" role="tab" data-page="tresorier" aria-selected="false">
                 <span class="rg-dash-switch-title">Trésorier</span>
                 <span class="rg-dash-switch-sub">L'argent : caisse, recettes, banque</span>
+            </button>
+            <button type="button" role="tab" data-page="envois" aria-selected="false">
+                <span class="rg-dash-switch-title">Envois <?php echo registrarc_mail_preview_badge(); ?></span>
+                <span class="rg-dash-switch-sub">Factures et feuilles de marque par e-mail</span>
             </button>
         </div>
         <div class="rg-field rg-dash-session">
@@ -232,12 +245,34 @@ function registrarc_dash_section_close() {
             </div>
         <?php registrarc_dash_section_close(); ?>
     </div>
+
+    <!-- ================= Vue Envois : factures et feuilles de marque par e-mail ================= -->
+    <div class="rg-dash-page" data-dashboard-page="envois" hidden>
+        <?php registrarc_render_flash($mailFlash); ?>
+
+        <?php registrarc_dash_section_open('e-bref', 1, 'En bref', 'Demandes à envoyer, en attente, envoyées et échecs'); ?>
+            <?php registrarc_render_mail_summary($mailOverview, $mailAccount, $mailProblem); ?>
+        <?php registrarc_dash_section_close(); ?>
+
+        <?php registrarc_dash_section_open('e-demandes', 2, 'Demandes', 'Une ligne par engagement (archer et départ) : facture et feuille de marque, adresse, état'); ?>
+            <?php registrarc_render_mail_requests($TourId, $mailOverview, $mailProblem, $hasWriteRight); ?>
+        <?php registrarc_dash_section_close(); ?>
+
+        <?php registrarc_dash_section_open('e-journal', 3, 'Journal des envois', 'Qui a envoyé quoi, à qui, quand (les 100 derniers)'); ?>
+            <?php registrarc_render_mail_log($mailOverview); ?>
+        <?php registrarc_dash_section_close(); ?>
+    </div>
 </div>
+
+<?php if ($hasWriteRight): ?>
+    <?php registrarc_render_mail_dialog($TourId, 'dashboard'); ?>
+<?php endif; ?>
 
 <script type="application/json" id="rgVizData"><?php echo json_encode($vizData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE); ?></script>
 <!-- Carte des clubs : Leaflet 1.9.4 (BSD-2-Clause), fond OpenStreetMap chargé en ligne -->
 <script src="<?php echo registrarc_asset_url('lib/js/leaflet/leaflet.js'); ?>"></script>
 <script src="<?php echo registrarc_asset_url('assets/js/dashboard.js'); ?>"></script>
+<script src="<?php echo registrarc_asset_url('assets/js/mail.js'); ?>"></script>
 
 <?php
 registrarc_page_close();

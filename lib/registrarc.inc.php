@@ -19,6 +19,7 @@ require_once(dirname(__FILE__) . '/registrarc_exchange.inc.php');
 require_once(dirname(__FILE__) . '/registrarc_dashboard.inc.php');
 require_once(dirname(__FILE__) . '/registrarc_departements.inc.php');
 require_once(dirname(__FILE__) . '/registrarc_clubs.inc.php');
+require_once(dirname(__FILE__) . '/registrarc_mail.inc.php');
 
 // ---------------------------------------------------------------------------
 // Paramètres module avec fallback ancien Greffe2
@@ -840,6 +841,161 @@ function registrarc_load_settings($TourId) {
     }
 
     return registrarc_normalize_settings($TourId, $settings);
+}
+
+// ---------------------------------------------------------------------------
+// Feuilles de marque d'un module Custom voisin, quand il y en a un et que le
+// concours est en ISK-NG Lite (paramètre « Mode » d'ISK-NG) ; sinon celles
+// d'I@nseo, sans rien dire. Lecture seule.
+// Le module est reconnu à ce qu'il offre, pas à son nom : un dossier de
+// Modules/Custom avec print.php et lib/printpdf.inc.php, qui définit
+// sc_print_pdf_string(). '' : aucun. $customDir : Modules/Custom (pour les tests)
+// ---------------------------------------------------------------------------
+function registrarc_scorecard_module_dir($customDir = null) {
+    $customDir = $customDir !== null ? $customDir : dirname(dirname(__DIR__));
+    $self = realpath(dirname(__DIR__));
+
+    foreach (glob($customDir . '/*/lib/printpdf.inc.php') ?: [] as $lib) {
+        $dir = dirname(dirname($lib));
+        $code = @file_get_contents($lib);
+
+        if (realpath($dir) !== $self && is_file($dir . '/print.php')
+            && $code !== false && strpos($code, 'function sc_print_pdf_string(') !== false) {
+            return $dir;
+        }
+    }
+
+    return '';
+}
+
+function registrarc_scorecard_module_lite($TourId) {
+    return (string)getModuleParameter('ISK-NG', 'Mode', '', intval($TourId)) === 'ng-lite';
+}
+
+// Vue FdM : adresse de l'impression du module voisin, relative à fdm.php, ou ''
+function registrarc_sc_scorecards_url($TourId, array $ids, $customDir = null) {
+    $ids = array_values(array_filter(array_map('intval', $ids)));
+    $dir = $ids ? registrarc_scorecard_module_dir($customDir) : '';
+
+    if ($dir === '' || !registrarc_scorecard_module_lite($TourId)) {
+        return '';
+    }
+
+    $print = '../' . rawurlencode(basename($dir)) . '/print.php';
+
+    if (count($ids) === 1) {
+        return $print . '?id=' . $ids[0];
+    }
+
+    // Plusieurs archers : seulement si cette version du module imprime une liste (?ids=)
+    $code = @file_get_contents($dir . '/print.php');
+
+    if ($code === false || strpos($code, "\$_GET['ids']") === false) {
+        return '';
+    }
+
+    return $print . '?ids=' . implode(',', $ids);
+}
+
+// Envoi par e-mail : bibliothèque du module voisin (lib/printpdf.inc.php, qui rend
+// la feuille d'un archer en PDF), même règle ; '' : la feuille d'I@nseo sert
+function registrarc_sc_scorecard_lib($TourId, $customDir = null) {
+    $dir = registrarc_scorecard_module_dir($customDir);
+
+    if ($dir === '' || !registrarc_scorecard_module_lite($TourId)) {
+        return '';
+    }
+
+    return $dir . '/lib/printpdf.inc.php';
+}
+
+// ---------------------------------------------------------------------------
+// Structure qui émet les factures (Paramètres, partie 3) : reprise en haut de
+// chaque facture. Rangée avec les paramètres du concours (clé 'structure'),
+// exportée et importée avec eux.
+// ---------------------------------------------------------------------------
+
+// Champ => longueur maximale
+function registrarc_structure_fields() {
+    return ['name' => 120, 'address' => 300, 'phone' => 40, 'email' => 120, 'contact' => 120, 'contact_phone' => 40];
+}
+
+// Texte nettoyé : l'adresse garde ses retours à la ligne (4 lignes au plus), les
+// autres champs tiennent sur une ligne
+function registrarc_normalize_structure($structure) {
+    $out = [];
+
+    foreach (registrarc_structure_fields() as $key => $max) {
+        $value = is_array($structure) && isset($structure[$key]) && is_scalar($structure[$key]) ? (string)$structure[$key] : '';
+        $value = str_replace(["\r\n", "\r"], "\n", $value);
+
+        if ($key === 'address') {
+            $lines = array_values(array_filter(array_map(function ($line) {
+                return trim(preg_replace('/[ \t]+/u', ' ', $line));
+            }, explode("\n", $value)), 'strlen'));
+            $value = implode("\n", array_slice($lines, 0, 4));
+        } else {
+            $value = trim(preg_replace('/\s+/u', ' ', $value));
+        }
+
+        $out[$key] = function_exists('mb_substr') ? mb_substr($value, 0, $max, 'UTF-8') : substr($value, 0, $max);
+    }
+
+    return $out;
+}
+
+function registrarc_structure_is_empty(array $structure) {
+    foreach (registrarc_structure_fields() as $key => $max) {
+        if (isset($structure[$key]) && $structure[$key] !== '') {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+// Structure du concours : celle enregistrée dans ses paramètres ; sinon celle du
+// dernier concours de ce poste qui en a une (pour ne pas la retaper) ; sinon le
+// nom de l'organisateur saisi dans I@nseo. C'est ce que la page Paramètres
+// affiche et ce que la facture reprend.
+function registrarc_load_structure($TourId) {
+    $data = registrarc_storage_read(registrarc_settings_file_path($TourId));
+
+    if (is_array($data) && isset($data['structure']) && is_array($data['structure'])) {
+        return registrarc_normalize_structure($data['structure']);
+    }
+
+    $latest = null;
+    $latestAt = '';
+    $files = glob(registrarc_data_dir() . '/settings_*.json');
+
+    foreach ($files ? $files : [] as $file) {
+        if (realpath($file) === realpath(registrarc_settings_file_path($TourId))) {
+            continue;
+        }
+
+        $other = registrarc_storage_read($file);
+
+        if (!is_array($other) || !isset($other['structure']) || !is_array($other['structure'])) {
+            continue;
+        }
+
+        $structure = registrarc_normalize_structure($other['structure']);
+        $at = isset($other['saved_at']) ? (string)$other['saved_at'] : '';
+
+        if (!registrarc_structure_is_empty($structure) && ($latest === null || strcmp($at, $latestAt) > 0)) {
+            $latest = $structure;
+            $latestAt = $at;
+        }
+    }
+
+    if ($latest !== null) {
+        return $latest;
+    }
+
+    $tournament = registrarc_get_tournament_info($TourId);
+
+    return registrarc_normalize_structure(['name' => $tournament['organizer_name'] !== '' ? $tournament['organizer_name'] : $tournament['organizer_code']]);
 }
 
 // ---------------------------------------------------------------------------
