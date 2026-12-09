@@ -19,6 +19,7 @@ require_once(dirname(__FILE__) . '/registrarc_exchange.inc.php');
 require_once(dirname(__FILE__) . '/registrarc_dashboard.inc.php');
 require_once(dirname(__FILE__) . '/registrarc_departements.inc.php');
 require_once(dirname(__FILE__) . '/registrarc_clubs.inc.php');
+require_once(dirname(__FILE__) . '/registrarc_mail.inc.php');
 
 // ---------------------------------------------------------------------------
 // Paramètres module avec fallback ancien Greffe2
@@ -843,33 +844,69 @@ function registrarc_load_settings($TourId) {
 }
 
 // ---------------------------------------------------------------------------
-// Feuilles de marque (vue FdM) : celles du module SupervisionCibles quand il est
-// installé à côté de RegistrArc et que le concours est en ISK-NG Lite (le seul
-// cas où le module sert : paramètre « Mode » d'ISK-NG, lu comme le fait le
-// module) ; sinon celles d'I@nseo, sans rien dire. Lecture seule.
-// Retourne l'adresse de l'impression du module, relative à fdm.php, ou ''.
-// $scDir : dossier du module (pour les tests)
+// Feuilles de marque d'un module Custom voisin, quand il y en a un et que le
+// concours est en ISK-NG Lite (paramètre « Mode » d'ISK-NG) ; sinon celles
+// d'I@nseo, sans rien dire. Lecture seule.
+// Le module est reconnu à ce qu'il offre, pas à son nom : un dossier de
+// Modules/Custom avec print.php et lib/printpdf.inc.php, qui définit
+// sc_print_pdf_string(). '' : aucun. $customDir : Modules/Custom (pour les tests)
 // ---------------------------------------------------------------------------
-function registrarc_sc_scorecards_url($TourId, array $ids, $scDir = null) {
-    $ids = array_values(array_filter(array_map('intval', $ids)));
-    $print = ($scDir !== null ? $scDir : dirname(dirname(__DIR__)) . '/SupervisionCibles') . '/print.php';
+function registrarc_scorecard_module_dir($customDir = null) {
+    $customDir = $customDir !== null ? $customDir : dirname(dirname(__DIR__));
+    $self = realpath(dirname(__DIR__));
 
-    if (!$ids || !is_file($print) || (string)getModuleParameter('ISK-NG', 'Mode', '', intval($TourId)) !== 'ng-lite') {
+    foreach (glob($customDir . '/*/lib/printpdf.inc.php') ?: [] as $lib) {
+        $dir = dirname(dirname($lib));
+        $code = @file_get_contents($lib);
+
+        if (realpath($dir) !== $self && is_file($dir . '/print.php')
+            && $code !== false && strpos($code, 'function sc_print_pdf_string(') !== false) {
+            return $dir;
+        }
+    }
+
+    return '';
+}
+
+function registrarc_scorecard_module_lite($TourId) {
+    return (string)getModuleParameter('ISK-NG', 'Mode', '', intval($TourId)) === 'ng-lite';
+}
+
+// Vue FdM : adresse de l'impression du module voisin, relative à fdm.php, ou ''
+function registrarc_sc_scorecards_url($TourId, array $ids, $customDir = null) {
+    $ids = array_values(array_filter(array_map('intval', $ids)));
+    $dir = $ids ? registrarc_scorecard_module_dir($customDir) : '';
+
+    if ($dir === '' || !registrarc_scorecard_module_lite($TourId)) {
         return '';
     }
 
+    $print = '../' . rawurlencode(basename($dir)) . '/print.php';
+
     if (count($ids) === 1) {
-        return '../SupervisionCibles/print.php?id=' . $ids[0];
+        return $print . '?id=' . $ids[0];
     }
 
     // Plusieurs archers : seulement si cette version du module imprime une liste (?ids=)
-    $code = @file_get_contents($print);
+    $code = @file_get_contents($dir . '/print.php');
 
     if ($code === false || strpos($code, "\$_GET['ids']") === false) {
         return '';
     }
 
-    return '../SupervisionCibles/print.php?ids=' . implode(',', $ids);
+    return $print . '?ids=' . implode(',', $ids);
+}
+
+// Envoi par e-mail : bibliothèque du module voisin (lib/printpdf.inc.php, qui rend
+// la feuille d'un archer en PDF), même règle ; '' : la feuille d'I@nseo sert
+function registrarc_sc_scorecard_lib($TourId, $customDir = null) {
+    $dir = registrarc_scorecard_module_dir($customDir);
+
+    if ($dir === '' || !registrarc_scorecard_module_lite($TourId)) {
+        return '';
+    }
+
+    return $dir . '/lib/printpdf.inc.php';
 }
 
 // ---------------------------------------------------------------------------

@@ -463,7 +463,10 @@ function initCollapsibleSections() {
         const banner = section.querySelector('.settings-banner');
         const name = section.dataset.section;
 
-        if (collapsed.indexOf(name) !== -1 && name !== hash && section.dataset.forceOpen !== '1') {
+        // Partie visée par l'adresse (#paiements), ou qui contient l'élément visé (#mail) : ouverte
+        const holdsTarget = hash !== '' && section.querySelector('[id="' + hash.replace(/[^\w-]/g, '') + '"]') !== null;
+
+        if (collapsed.indexOf(name) !== -1 && name !== hash && !holdsTarget && section.dataset.forceOpen !== '1') {
             setCollapsed(section, true);
         }
 

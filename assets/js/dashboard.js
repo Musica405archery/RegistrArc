@@ -27,7 +27,7 @@
     try {
         const saved = localStorage.getItem(PAGE_KEY);
 
-        if (saved === 'greffe' || saved === 'tresorier') {
+        if (saved === 'greffe' || saved === 'tresorier' || saved === 'envois') {
             state.page = saved;
         }
     } catch (e) {
@@ -37,7 +37,7 @@
     // dashboard.php?page=tresorier (retour après un formulaire de la caisse)
     const askedPage = new URLSearchParams(window.location.search).get('page');
 
-    if (askedPage === 'greffe' || askedPage === 'tresorier') {
+    if (askedPage === 'greffe' || askedPage === 'tresorier' || askedPage === 'envois') {
         state.page = askedPage;
     }
 
@@ -1340,13 +1340,15 @@
     function renderPage() {
         const page = PAGES[state.page];
         const pageRoot = document.querySelector('[data-dashboard-page="' + state.page + '"]');
-        const A = compute();
 
         removeMap();
 
-        if (!pageRoot) {
+        // Vue Envois : faite par la page (dashboard.php) et assets/js/mail.js, sans graphique
+        if (!pageRoot || !page) {
             return;
         }
+
+        const A = compute();
 
         pageRoot.querySelectorAll('[data-viz-tiles]').forEach(function (slot) {
             slot.textContent = '';

@@ -18,6 +18,7 @@
 // ============================================================================
 
 require_once(dirname(__FILE__) . '/lib/registrarc_page.inc.php');
+require_once(dirname(__FILE__) . '/lib/registrarc_mail_view.inc.php');
 
 $TourId = registrarc_page_tour_id();
 
@@ -406,6 +407,9 @@ sort($categories, SORT_NATURAL | SORT_FLAG_CASE);
 $sessions = array_keys($sessions);
 sort($sessions, SORT_NUMERIC);
 
+// Envoi par e-mail (menu Actions) : adresse connue, feuille de marque complète, facture déjà émise
+$mailInfo = $canWrite ? registrarc_mail_list_info($TourId, registrarc_load_engagements($TourId)) : [];
+
 // ---------------------------------------------------------------------------
 // Filtrage affiché
 // ---------------------------------------------------------------------------
@@ -576,6 +580,7 @@ include('Common/Templates/head.php');
 ?>
 
 <link rel="stylesheet" href="<?php echo registrarc_asset_url('assets/css/index.css'); ?>">
+<link rel="stylesheet" href="<?php echo registrarc_asset_url('assets/css/mail.css'); ?>">
 
 <?php
 // Lien de tri d'une colonne
@@ -744,6 +749,11 @@ $categoryHtml = function (array $e) {
                     <?php endif; ?>
 
                     <button type="button" id="bulk_invoice_btn" class="btn-invoice bulk-invoice-button" onclick="return factureGroupePrompt();">Facture groupée</button>
+
+                    <?php // Sélection : un seul e-mail, à une seule adresse (fenêtre de registrarc_render_mail_bulk_dialog()) ; affiché à partir de 2 engagements cochés, comme Facture groupée ?>
+                    <?php if ($canWrite): ?>
+                        <button type="button" class="btn-invoice bulk-mail-button" style="display:none" onclick="return openMailBulk();">Envoyer par e-mail… <?php echo registrarc_mail_preview_badge(); ?></button>
+                    <?php endif; ?>
                 </div>
 
                 <div class="filter-actions bulk-tools">
@@ -1240,6 +1250,13 @@ $categoryHtml = function (array $e) {
                                                 Facture
                                             </button>
 
+                                            <?php // Facture et / ou feuille de marque par e-mail : fenêtre de registrarc_render_mail_dialog(), envoi par mail.php ?>
+                                            <?php if ($canWrite && !$e['removed'] && isset($mailInfo[$engagementId])): ?>
+                                                <button type="button" role="menuitem" class="row-menu-item icon-mail" onclick="closeRowMenus(); return openMailDialog(this);"<?php echo registrarc_mail_button_data($e, $mailInfo[$engagementId], $isPaid || !empty($e['receipt_required']), (string)$e['session'] !== '' && !empty($mailInfo[$engagementId]['fdm_done'])); ?>>
+                                                    Envoyer par e-mail… <?php echo registrarc_mail_preview_badge(); ?>
+                                                </button>
+                                            <?php endif; ?>
+
                                             <?php if ($canWrite): ?>
                                                 <button type="button" role="menuitem" class="row-menu-item icon-note" data-id="<?php echo $engagementId; ?>" data-archer="<?php echo htmlspecialchars($archerLabel); ?>" data-note="<?php echo htmlspecialchars($e['note']); ?>" onclick="closeRowMenus(); openNoteDialog(this);">
                                                     <?php echo $e['note'] !== '' ? 'Modifier la note' : 'Note pour le greffe'; ?>
@@ -1429,8 +1446,12 @@ $categoryHtml = function (array $e) {
         </div>
     </form>
 </dialog>
+
+<?php registrarc_render_mail_dialog($TourId, 'index', registrarc_redirect_params($filters, $sortColumn, $sortDirection)); ?>
+<?php registrarc_render_mail_bulk_dialog($TourId, registrarc_redirect_params($filters, $sortColumn, $sortDirection)); ?>
 <?php endif; ?>
 
 <script src="<?php echo registrarc_asset_url('assets/js/index.js'); ?>"></script>
+<script src="<?php echo registrarc_asset_url('assets/js/mail.js'); ?>"></script>
 
 <?php include('Common/Templates/tail.php'); ?>

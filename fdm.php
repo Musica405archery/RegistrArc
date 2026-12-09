@@ -9,8 +9,8 @@
 //   pour les données, ScorePDF::DrawScoreNew() pour le dessin), une page par
 //   archer dans un seul PDF, placées comme le fait CreateSessionScorecard().
 // Lecture seule : rien n'est écrit dans I@nseo.
-// Module SupervisionCibles installé et concours en ISK-NG Lite : renvoi vers
-// son impression (print.php?id= ou ?ids=), qui fait sa propre feuille.
+// Module Custom voisin qui fait ses propres feuilles (registrarc_scorecard_module_dir())
+// et concours en ISK-NG Lite : renvoi vers son impression (print.php?id= ou ?ids=).
 //
 // fdm.php?ids=12,15,40 : numéros d'engagement (EnId), dans l'ordre d'impression
 // ============================================================================
@@ -21,10 +21,8 @@ $TourId = registrarc_page_tour_id();
 // Mêmes droits que l'impression des feuilles de marque dans I@nseo
 checkFullACL(AclQualification, '', AclReadOnly);
 
-require_once('Common/pdf/ScorePDF.inc.php');
-require_once('Common/Fun_FormatText.inc.php');
-require_once('Common/Fun_Sessions.inc.php');
-require_once('Common/Lib/ScorecardsLib.php');
+// Classes d'I@nseo (ScorePDF, feuilles de marque) et réglages de son impression
+require_once(dirname(__FILE__) . '/lib/registrarc_pdf.inc.php');
 
 $message = function ($text) {
     header('Content-Type: text/plain; charset=utf-8');
@@ -52,8 +50,8 @@ if (empty($ids)) {
     $message("Aucune feuille de marque à imprimer : choisissez des archers placés sur un départ.");
 }
 
-// Module SupervisionCibles installé et concours en ISK-NG Lite : sa feuille de marque
-// (feuille d'I@nseo, courbe des points, récap du tir), dans le même ordre ; sinon,
+// Module Custom voisin et concours en ISK-NG Lite : sa feuille de marque, dans le
+// même ordre ; sinon,
 // sans message, celle d'I@nseo ci-dessous (registrarc_sc_scorecards_url())
 $scUrl = registrarc_sc_scorecards_url($TourId, $ids);
 
@@ -62,33 +60,11 @@ if ($scUrl !== '') {
     exit();
 }
 
-// Toutes les distances du concours sur la même feuille
-$numDist = 1;
-$rs = safe_r_sql("SELECT ToNumDist FROM Tournament WHERE ToId = " . intval($TourId));
-
-if ($row = safe_fetch($rs)) {
-    $numDist = max(1, min(8, intval($row->ToNumDist)));
-}
-
+// Réglages de la page d'impression des feuilles de marque d'I@nseo, toutes les distances
+// du concours sur la même feuille : registrarc_fdm_options(), comme la pièce jointe d'un e-mail
+$options = registrarc_fdm_options($TourId);
+$numDist = count($options['ScoreDist']);
 $field3D = !empty($_SESSION['TourField3D']);
-
-// Réglages de la page d'impression des feuilles de marque d'I@nseo
-// (Qualification/PrintScore.php), avec ses choix par défaut pour l'en-tête
-$options = [
-    'ScoreDraw' => 'CompleteTotals',    // feuille complète (schéma + données) + colonne des totaux progressifs
-    'PersonalScore' => '1',             // toutes les distances de l'archer sur une seule page
-    'ScoreFilled' => '1',               // avec les résultats des flèches
-    'ScoreDist' => range(1, $numDist),
-    'ScoreFlags' => '1',                // drapeau / logo du club
-    'ScorePageHeaderFooter' => '1',     // en-tête et pied de page sur la page entière…
-    'ScoreHeader' => '0',               // …qui remplace l'en-tête et le logo de la compétition
-    'ScoreLogos' => '0',
-    'ScoreBarcode' => '0',
-];
-
-if ($field3D) {
-    $options['TourField3D'] = $_SESSION['TourField3D'];
-}
 
 $fileName = 'FdM_' . registrarc_safe_filename_part(registrarc_current_tournament_code()) . '_' . date('Ymd_His') . '.pdf';
 

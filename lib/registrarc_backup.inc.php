@@ -18,6 +18,8 @@ function registrarc_backup_files($TourId) {
         'closures' => registrarc_closures_file_path($TourId),
         'cash_float' => registrarc_cash_float_file_path($TourId),
         'state' => registrarc_state_file_path($TourId),
+        // Demandes, adresses saisies et journal des envois par e-mail (pas le compte d'envoi)
+        'mails' => registrarc_mail_requests_path($TourId),
     ];
 }
 

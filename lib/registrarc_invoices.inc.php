@@ -269,3 +269,101 @@ function registrarc_invoice_for_ids($TourId, array $ids) {
 
     return null;
 }
+
+// ---------------------------------------------------------------------------
+// Lignes de la facture (calcul commun : aperçu, émission, envoi par e-mail)
+// ---------------------------------------------------------------------------
+function registrarc_invoice_rows($TourId, array $engagementIds, array $paymentModes) {
+    $wanted = array_flip(array_map('intval', $engagementIds));
+    $rows = [];
+
+    // Ordre licence / départ / cible, comme dans la liste
+    foreach (registrarc_load_engagements($TourId) as $id => $e) {
+        if (!isset($wanted[$id])) {
+            continue;
+        }
+
+        $method = $e['payment_method'];
+        $specialLabel = registrarc_engagement_special_label($e);
+
+        $rows[] = [
+            'engagement_id' => $id,
+            'licence' => $e['licence'],
+            'nom' => $e['nom'],
+            'prenom' => $e['prenom'],
+            'categorie' => $e['categorie'],
+            'club' => $e['club'],
+            'country_code' => $e['country_code'],
+            'session_no' => $e['session'],
+            'numero_engagement' => $e['numero'],
+            'session_label' => $e['session'] !== '' ? 'Départ ' . $e['session'] : '—',
+            'target_label' => $e['target_label'],
+            'payment_status_label' => registrarc_state_label($e['state']),
+            'payment_method' => $method,
+            'payment_method_label' => $method !== '' ? (isset($paymentModes[$method]) ? $paymentModes[$method] : $method) : '—',
+            'tarif_rule_label' => $specialLabel,
+            'tarif_type_label' => $specialLabel !== '' ? ($e['rule_count'] > 1 ? 'Cumul : ' : '') . $specialLabel : 'Standard',
+            'tarif_type_class' => $specialLabel !== '' ? 'tarif-rule' : 'tarif-standard',
+            'amount' => $e['amount'],
+        ];
+    }
+
+    return $rows;
+}
+
+// Facture groupée : plusieurs archers. Un archer et ses départs : facture individuelle.
+function registrarc_invoice_is_grouped(array $rows) {
+    $archers = [];
+
+    foreach ($rows as $row) {
+        $licence = trim((string)$row['licence']);
+        $archers[$licence !== '' ? $licence : 'n:' . $row['nom'] . '|' . $row['prenom']] = true;
+    }
+
+    return count($archers) > 1;
+}
+
+// ---------------------------------------------------------------------------
+// Destinataire groupé par club
+// ---------------------------------------------------------------------------
+function registrarc_build_invoice_customer_groups(array $rows) {
+    $groups = [];
+
+    foreach ($rows as $row) {
+        $club = trim((string)$row['club']);
+
+        if ($club === '') {
+            $club = 'Sans club';
+        }
+
+        $archer = trim($row['nom'] . ' ' . $row['prenom']);
+
+        if ($archer === '') {
+            continue;
+        }
+
+        if (!isset($groups[$club])) {
+            $groups[$club] = [];
+        }
+
+        $groups[$club][$archer] = true;
+    }
+
+    $out = [];
+
+    foreach ($groups as $club => $archers) {
+        $list = array_keys($archers);
+        sort($list, SORT_NATURAL | SORT_FLAG_CASE);
+
+        $out[] = [
+            'club' => $club,
+            'archers' => $list,
+        ];
+    }
+
+    usort($out, function($a, $b) {
+        return strcmp($a['club'], $b['club']);
+    });
+
+    return $out;
+}
