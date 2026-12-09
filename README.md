@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/module-I%40nseo-14336b" alt="Module I@nseo">
-  <img src="https://img.shields.io/badge/version-1.5.0-14336b" alt="Version 1.5.0">
+  <img src="https://img.shields.io/badge/version-1.5.1-14336b" alt="Version 1.5.1">
   <img src="https://img.shields.io/badge/langue-fran%C3%A7ais-14336b" alt="En français">
   <img src="https://img.shields.io/badge/tir%20%C3%A0%20l'arc-greffe-e3242b" alt="Tir à l'arc, greffe">
 </p>
@@ -467,7 +467,7 @@ La facture et la feuille de marque d'un archer partent en pièce jointe (PDF), d
 
 **Régler l'envoi, une seule fois** : **⚙ Paramètres**, partie **3. Paiements et factures**, carte **Envoi par e-mail**. Choisissez votre messagerie (Gmail, Orange, Free, SFR, La Poste, le serveur de votre club ou une autre), saisissez l'adresse d'envoi et son mot de passe, puis **Enregistrer et envoyer un e-mail de test** : un e-mail part vers votre propre adresse. Ce réglage vaut pour tous les concours de cet ordinateur.
 
-- **Gmail** demande un **mot de passe d'application** (16 lettres), pas votre mot de passe habituel : activez la validation en 2 étapes de votre compte Google, puis créez ce mot de passe dans la partie Sécurité du compte. Gmail accepte jusqu'à 500 e-mails par jour.
+- **Gmail** demande un **mot de passe d'application** (16 lettres), pas votre mot de passe habituel : voir [obtenir un mot de passe d'application](#obtenir-un-mot-de-passe-dapplication), à la fin de cette partie. Gmail accepte jusqu'à 500 e-mails par jour.
 - **Outlook / Hotmail** : incompatible pour le moment.
 - **M'envoyer une copie de chaque e-mail** (décoché au départ) : cochée, une copie cachée de chaque envoi arrive à l'adresse d'envoi, pour les archives du club.
 - **L'objet et le texte** se modifient ; `{archer}`, `{concours}`, `{pieces}` et `{structure}` y sont remplacés à l'envoi ; pour un e-mail qui concerne plusieurs archers, `{archer}` devient leur club, ou « Madame, Monsieur ».
@@ -505,6 +505,25 @@ La facture et la feuille de marque d'un archer partent en pièce jointe (PDF), d
 **Suivre les envois** : **Tableau de bord**, vue **Envois**. Chaque demande de facture (reçus demandés au Kiosk compris) et de feuille de marque y a son état : **Prête**, **Adresse manquante**, **Attend la fin du tir**, **Envoyée** (heure et opérateur) ou **Échec** (avec la raison). Complétez une adresse, **Envoyer** une ligne ou **Envoyer les demandes prêtes** d'un coup ; le **journal des envois** garde la trace de chacun. Les filtres et le choix du départ, en haut, restreignent la liste.
 
 <img src="docs/images/tableau-de-bord-envois.png" alt="Tableau de bord, vue Envois : demandes, état, adresses à compléter" width="100%">
+
+#### Obtenir un mot de passe d'application
+
+**Gmail** refuse le mot de passe habituel du compte : il faut un **mot de passe d'application**, un code de 16 lettres créé pour RegistrArc. À faire une seule fois, avec le compte Google de l'adresse d'envoi :
+
+1. Ouvrez [votre compte Google](https://myaccount.google.com/security), partie **Sécurité**.
+2. Activez la **validation en deux étapes** (un code par SMS, ou une confirmation sur le téléphone). Sans elle, Google ne propose pas de mot de passe d'application.
+3. Ouvrez la page [Mots de passe des applications](https://myaccount.google.com/apppasswords) ; vous pouvez aussi taper « mots de passe des applications » dans la recherche du compte Google.
+4. Donnez un nom, par exemple « RegistrArc », puis **Créer** : Google affiche un code de 16 lettres, en quatre groupes.
+5. Copiez ce code dans **Mot de passe d'application**, carte **Envoi par e-mail** des paramètres (les espaces sont retirées toutes seules), puis **Enregistrer et envoyer un e-mail de test**.
+
+> [!TIP]
+> Le code ne s'affiche qu'une fois. S'il est perdu, supprimez-le sur la même page et créez-en un autre. Changer le mot de passe du compte Google annule les mots de passe d'application : créez-en alors un nouveau.
+
+Si Google indique que ce réglage n'est pas disponible, le compte est géré par une organisation (Google Workspace) dont l'administrateur ne l'autorise pas, ou il est protégé seulement par des clés de sécurité : voyez avec la personne qui gère le compte.
+
+**Orange** : le mot de passe habituel de la messagerie suffit. Si vous avez créé un mot de passe d'application dans votre compte Orange, saisissez-le à la place.
+
+**Free, SFR, La Poste** : pas de code à créer, le mot de passe de la messagerie suffit.
 
 ### Le bilan financier
 
@@ -613,7 +632,7 @@ Le concours a été clôturé depuis le tableau de bord. Rouvrez-le au même end
 
 Le message en donne la raison :
 
-- **Identifiant ou mot de passe refusé** : vérifiez l'adresse d'envoi et le mot de passe dans **⚙ Paramètres**, partie 3, carte **Envoi par e-mail**. Pour Gmail, il faut un mot de passe d'application, pas le mot de passe habituel.
+- **Identifiant ou mot de passe refusé** : vérifiez l'adresse d'envoi et le mot de passe dans **⚙ Paramètres**, partie 3, carte **Envoi par e-mail**. Pour Gmail, il faut un mot de passe d'application, pas le mot de passe habituel : voir [obtenir un mot de passe d'application](#obtenir-un-mot-de-passe-dapplication).
 - **Pas de connexion à internet, ou serveur d'envoi injoignable** : vérifiez la connexion de l'ordinateur, puis renvoyez.
 - **Connexion chiffrée impossible** ou **le serveur refuse STARTTLS** : vérifiez le serveur, le port et la sécurité (ils se règlent tout seuls pour les messageries de la liste).
 
@@ -689,7 +708,7 @@ Le bouton ouvre une page avec la version installée, la nouvelle version et ses 
 
 <br>
 
-La version est indiquée en petit en bas de la page **⚙ Paramètres** (par exemple « RegistrArc 1.5.0 ») et dans le sous-titre de l'aide. Le bouton de mise à jour n'apparaît que pour l'administrateur d'I@nseo, quand l'ordinateur a accès à internet et qu'une nouvelle version existe.
+La version est indiquée en petit en bas de la page **⚙ Paramètres** (par exemple « RegistrArc 1.5.1 ») et dans le sous-titre de l'aide. Le bouton de mise à jour n'apparaît que pour l'administrateur d'I@nseo, quand l'ordinateur a accès à internet et qu'une nouvelle version existe.
 
 </details>
 
@@ -697,7 +716,15 @@ La version est indiquée en petit en bas de la page **⚙ Paramètres** (par exe
 
 Ce qui change pour vous à chaque nouvelle version. La version installée est écrite en petit, en bas de la page **⚙ Paramètres**.
 
-### Version 1.5.0
+### Version 1.5.1
+
+- **Mot de passe d'application** : l'aide explique comment l'obtenir, pas à pas pour Gmail, et ce qu'il faut pour Orange, Free, SFR et La Poste. Sous la carte **Envoi par e-mail** des paramètres, **Comment obtenir ce mot de passe ?** ouvre cette partie de l'aide. Voir [obtenir un mot de passe d'application](#obtenir-un-mot-de-passe-dapplication).
+
+<details>
+<summary><strong>Version 1.5.0</strong></summary>
+
+<br>
+
 
 **Envoi par e-mail** (preview : fonction nouvelle, encore en test)
 
@@ -721,6 +748,8 @@ Ce qui change pour vous à chaque nouvelle version. La version installée est é
 
 - **Les départs par leur nom** : chaque bouton porte le nom saisi dans I@nseo (« Samedi - 14h »), ou « Départ 1 » s'il n'en a pas ; le même nom sur la ligne de chaque archer, au-dessus de sa catégorie.
 - **La butte de tir** n'ouvre plus que la carte des départs choisis qui ont 10 places ou moins.
+
+</details>
 
 <details>
 <summary><strong>Version 1.4.0</strong></summary>
