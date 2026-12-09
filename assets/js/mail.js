@@ -354,7 +354,8 @@
             byId('mailPasswordLabel').textContent = p.password;
 
             const help = byId('mailHelp');
-            help.textContent = p.help;
+            byId('mailHelpText').textContent = p.help;
+            byId('mailHelpGuide').hidden = !p.guide;
             help.classList.toggle('is-error', !!p.unsupported);
 
             if (test) {

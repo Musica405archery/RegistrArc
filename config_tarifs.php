@@ -1272,7 +1272,8 @@ include('Common/Templates/head.php');
                 </label>
             </div>
 
-            <div class="mail-help" id="mailHelp"><?php echo htmlspecialchars($mailProviders[$mailAccount['provider']]['help']); ?></div>
+            <div class="mail-help" id="mailHelp"><span id="mailHelpText"><?php echo htmlspecialchars($mailProviders[$mailAccount['provider']]['help']); ?></span>
+                <a href="aide.php#obtenir-un-mot-de-passe-dapplication" target="_blank" rel="noopener" id="mailHelpGuide"<?php echo empty($mailProviders[$mailAccount['provider']]['guide']) ? ' hidden' : ''; ?>>Comment obtenir ce mot de passe ?</a></div>
 
             <label class="mail-option">
                 <input type="checkbox" name="mail_bcc" value="1" <?php echo $mailAccount['bcc'] ? 'checked' : ''; ?>>
