@@ -34,7 +34,7 @@ $LegacyModuleName = 'Greffe2';
 // ---------------------------------------------------------------------------
 // Base I@nseo simulée : tables Tournament et Entries (avec Countries / Qualifications)
 // ---------------------------------------------------------------------------
-$GLOBALS['test_db'] = ['tournament' => null, 'entries' => [], 'targetfaces' => [], 'defaultfaces' => [], 'sessions' => []];
+$GLOBALS['test_db'] = ['tournament' => null, 'entries' => [], 'targetfaces' => [], 'defaultfaces' => [], 'sessions' => [], 'emails' => [], 'distances' => []];
 
 function test_set_tournament($organizerCode, $organizerName = 'Club organisateur', $name = 'Concours test') {
     $GLOBALS['test_db']['tournament'] = (object)[
@@ -89,6 +89,16 @@ function test_set_session($order, $targets, $perTarget, $firstTarget = 1, $name 
 }
 
 function safe_r_sql($query) {
+    // Adresses e-mail des archers (ExtraData, type E) : objets EdId, EdEmail
+    if (strpos($query, 'FROM ExtraData') !== false) {
+        return ['rows' => $GLOBALS['test_db']['emails']];
+    }
+
+    // Flèches d'un départ complet : objets DiSession, Arrows
+    if (strpos($query, 'FROM DistanceInformation') !== false) {
+        return ['rows' => $GLOBALS['test_db']['distances']];
+    }
+
     // Départs : cibles et archers par cible
     if (strpos($query, 'SesAth4Target') !== false) {
         $rows = $GLOBALS['test_db']['sessions'];
@@ -162,8 +172,10 @@ function test_reset() {
         }
     }
 
-    $GLOBALS['test_db'] = ['tournament' => null, 'entries' => [], 'targetfaces' => [], 'defaultfaces' => [], 'sessions' => []];
+    $GLOBALS['test_db'] = ['tournament' => null, 'entries' => [], 'targetfaces' => [], 'defaultfaces' => [], 'sessions' => [], 'emails' => [], 'distances' => []];
     $GLOBALS['test_module_params'] = [];
+    // Envoi par e-mail : ni réseau ni PDF dans les tests
+    unset($GLOBALS['registrarc_mail_transport'], $GLOBALS['registrarc_mail_pdf_maker'], $GLOBALS['registrarc_mail_invoice_pdf_maker']);
     $_POST = ['operator' => 'Testeur'];
     $_SESSION = [];
     test_set_tournament('1034000');

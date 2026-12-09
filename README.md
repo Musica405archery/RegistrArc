@@ -45,13 +45,13 @@
     </td>
     <td valign="top">
       <strong>La caisse et la banque</strong><br>
-      Chaque opération notée (qui, quand, sur quel appareil), fond de caisse et clôture, bordereau de remise de chèques, factures numérotées pour chaque concours, bilan financier imprimable.
+      Chaque opération notée (qui, quand, sur quel appareil), fond de caisse et clôture, bordereau de remise de chèques, factures numérotées pour chaque concours, envoyées par e-mail avec la feuille de marque, bilan financier imprimable.
     </td>
   </tr>
   <tr>
     <td valign="top">
       <strong>Le tableau de bord</strong><br>
-      Une vue Greffe et une vue Trésorier : chiffres clés, points à vérifier, graphiques, carte des clubs.
+      Une vue Greffe, une vue Trésorier et une vue Envois : chiffres clés, points à vérifier, graphiques, carte des clubs, suivi des e-mails.
     </td>
     <td valign="top">
       <strong>Un seul fichier pour tout</strong><br>
@@ -111,7 +111,7 @@ Tout se règle dans **⚙ Paramètres**, une fois par concours. Le numéro du co
 |:-:|---|
 | **1** | **Catégories** : celles qui paient le tarif jeunes, celles qui paient le tarif adultes |
 | **2** | **Tarifs d'inscription** : le tarif simple par départ, le plafond par archer, les tarifs spéciaux |
-| **3** | **Paiements et factures** : les moyens de paiement acceptés, le pointage au greffe à l'encaissement et, en bas, la [structure qui émet les factures](#les-factures) |
+| **3** | **Paiements et factures** : les moyens de paiement acceptés, le pointage au greffe à l'encaissement et, en bas, la [structure qui émet les factures](#les-factures) et l'[envoi par e-mail](#envoyer-par-e-mail) |
 | **4** | **Export / Import du concours** : un seul fichier pour tout sauvegarder ou tout reprendre |
 
 Un clic sur un bandeau replie ou déplie sa partie ; la page s'en souvient sur ce poste.
@@ -393,12 +393,13 @@ Les paiements importés apparaissent dans la caisse avec l'origine « HelloAsso 
 
 <img src="docs/images/tableau-de-bord.png" alt="Tableau de bord, vue Greffe" width="100%">
 
-En haut, choisissez la **vue** de votre rôle, **Greffe** ou **Trésorier**, et éventuellement un **départ** : tous les chiffres suivent. Chaque vue est découpée en parties numérotées qui se replient d'un clic.
+En haut, choisissez la **vue** de votre rôle, **Greffe**, **Trésorier** ou **Envois**, et éventuellement un **départ** : tous les chiffres suivent. Chaque vue est découpée en parties numérotées qui se replient d'un clic.
 
 | Vue | Ses parties |
 |---|---|
 | **Greffe** | 1. **En bref** : archers, engagements, **passés au greffe**, **à vérifier** (sans cible, surclassés, absents) · 2. **Passage au greffe**, départ par départ · 3. **Qui vient ?** : catégories, clubs, **carte des clubs** · 4. **Outils du greffe** : QR codes, villes des clubs, liste pour le tableur |
 | **Trésorier** | 1. **En bref** : encaissé, reste dû, **chèques à déposer**, **écart de caisse** · 2. **[Caisse](#la-caisse)** · 3. **Recettes** : par mode, par départ, au fil du temps, **reste dû par club** · 4. **Banque et factures** : remises, clôtures, factures émises, fichiers pour le tableur, import HelloAsso · 5. **[Fin du concours](#clôturer-le-concours)** |
+| **Envois** (preview) | 1. **En bref** : réglage de l'envoi, demandes **à envoyer**, **adresse manquante**, **attendent le tir**, envoyées, **échecs** · 2. **Demandes** : une ligne par engagement, facture et feuille de marque, adresse à compléter, **Envoyer** · 3. **Journal des envois**. Voir [envoyer par e-mail](#envoyer-par-e-mail) |
 
 - Les tuiles marquées **⚠** signalent un point à vérifier.
 - Le survol d'une barre ou de la courbe donne le détail ; cliquer sur un départ le sélectionne pour toute la page. Chaque graphique a un bouton **Tableau**.
@@ -450,12 +451,43 @@ Une fois déposés, **Enregistrer comme déposée** : la remise reçoit un numé
 <img src="docs/images/facture.png" alt="Facture" width="100%">
 
 - **Pour un archer** : **Actions ▾** puis **Facture**, au bout de sa ligne.
-- **Pour plusieurs** (par exemple tout un club) : cochez leurs lignes, puis **Facture groupée**.
+- **Pour plusieurs** (par exemple tout un club) : cochez leurs lignes, puis **Facture groupée**. Pour envoyer plutôt à chacun sa propre facture : **Envoyer par e-mail…**, juste à côté (voir [envoyer par e-mail](#envoyer-par-e-mail)).
 - **Reçu demandé** : un archer a demandé un reçu, au paiement ou plus tard depuis le [Kiosk](#encaisser-sur-un-téléphone-kiosk). Le tag orange **Reçu demandé**, au bout de sa ligne, ouvre la facture de tous ses départs en attente de reçu. Dès que vous l'émettez, la demande s'efface : le tag disparaît de la liste et la mention du Kiosk aussi. Si une facture a déjà été émise pour ces départs, l'aperçu propose **Reçu remis** pour effacer la demande sans en émettre une autre.
 
-La facture s'ouvre en **aperçu** dans un nouvel onglet : en haut, la structure qui l'émet ; puis le concours, les archers regroupés par club, le détail de chaque départ et le total. **Émettre la facture** lui donne un numéro définitif, propre au concours : code du concours, numéro d'ordre qui repart à 001 pour chaque concours, puis date et heure d'émission (par exemple `DEMO26-003-20261212-1405` : 3e facture du concours DEMO26, émise le 12/12/2026 à 14 h 05) ; elle se réimprime ensuite à l'identique depuis le tableau de bord. Les factures émises avec une version précédente gardent leur numéro (2026-0012). **Imprimer / Enregistrer en PDF** pour l'imprimer ou l'envoyer par e-mail.
+La facture s'ouvre en **aperçu** dans un nouvel onglet : en haut, la structure qui l'émet ; puis le concours, les archers regroupés par club, le détail de chaque départ et le total. **Émettre la facture** lui donne un numéro définitif, propre au concours : code du concours, numéro d'ordre qui repart à 001 pour chaque concours, puis date et heure d'émission (par exemple `DEMO26-003-20261212-1405` : 3e facture du concours DEMO26, émise le 12/12/2026 à 14 h 05) ; elle se réimprime ensuite à l'identique depuis le tableau de bord. Les factures émises avec une version précédente gardent leur numéro (2026-0012). **Imprimer / Enregistrer en PDF** pour l'imprimer ; **Envoyer par e-mail…** pour l'envoyer directement, l'adresse étant demandée avant l'envoi (voir [envoyer par e-mail](#envoyer-par-e-mail)).
 
 **La structure qui émet les factures** se règle dans **⚙ Paramètres**, partie **3. Paiements et factures**, tout en bas : nom, adresse, téléphone, email, contact (nom et fonction, « Alain TERRIEUR, trésorier ») et son téléphone s'il est différent. Elle s'affiche en haut à gauche de chaque facture ; ce qui reste vide n'apparaît pas. Pour un nouveau concours, elle est reprise du dernier concours de ce poste, sinon le nom vient de l'organisateur saisi dans I@nseo : vérifiez-la, puis **Enregistrer les paramètres**. Elle part avec l'export du concours.
+
+### Envoyer par e-mail
+
+> [!NOTE]
+> **Preview** : cette fonction est nouvelle et encore en test. Faites d'abord un essai avec votre propre adresse, et [signalez tout problème](#signaler-un-problème-ou-proposer-une-idée).
+
+La facture et la feuille de marque d'un archer partent en pièce jointe (PDF), depuis la boîte mail du club.
+
+**Régler l'envoi, une seule fois** : **⚙ Paramètres**, partie **3. Paiements et factures**, carte **Envoi par e-mail**. Choisissez votre messagerie (Gmail, Orange, Free, SFR, La Poste, le serveur de votre club ou une autre), saisissez l'adresse d'envoi et son mot de passe, puis **Enregistrer et envoyer un e-mail de test** : un e-mail part vers votre propre adresse. Ce réglage vaut pour tous les concours de cet ordinateur.
+
+- **Gmail** demande un **mot de passe d'application** (16 lettres), pas votre mot de passe habituel : activez la validation en 2 étapes de votre compte Google, puis créez ce mot de passe dans la partie Sécurité du compte. Gmail accepte jusqu'à 500 e-mails par jour.
+- **Outlook / Hotmail** : incompatible pour le moment.
+- **M'envoyer une copie de chaque e-mail** (décoché au départ) : cochée, une copie cachée de chaque envoi arrive à l'adresse d'envoi, pour les archives du club.
+- **L'objet et le texte** se modifient ; `{archer}`, `{concours}`, `{pieces}` et `{structure}` y sont remplacés à l'envoi.
+
+**Pour un archer** : dans la liste, **Actions ▾** puis **Envoyer par e-mail…**. Vérifiez l'adresse (celle saisie dans I@nseo est proposée) et cochez les pièces jointes :
+
+- **Facture** : l'envoyer émet la facture de l'archer (numéro définitif), comme **Émettre la facture** ; si une facture existe déjà pour lui, c'est elle qui part. Le tag **Reçu demandé** disparaît.
+- **Feuille de marque** : cochée d'office seulement quand toutes les flèches de l'archer sont saisies dans I@nseo ; avant le tir, la fenêtre propose donc la facture seule. Cochée avant la fin du tir, la demande est notée et attend : envoyez-la ensuite depuis le tableau de bord.
+- **Une adresse saisie ici** est gardée pour l'archer dans RegistrArc, si la case est cochée ; I@nseo n'est pas modifié.
+
+**Pour plusieurs départs ou plusieurs archers à la fois** : cochez leurs lignes dans la liste, puis **Envoyer par e-mail…**, dans les actions sur les engagements sélectionnés (à côté de **Facture groupée** ; comme lui, ce bouton apparaît dès 2 engagements cochés, pour un seul passez par **Actions ▾** de sa ligne). La fenêtre rappelle les archers cochés et leurs départs, et demande **une seule adresse** : celle du club, d'un parent ou de l'archer (les adresses connues des archers cochés sont proposées ; si tous ont la même, elle est déjà remplie). Cochez les pièces jointes, puis **Envoyer** :
+
+- **Un seul e-mail** part à cette adresse, avec **une seule facture** pour tous les départs cochés (facture groupée s'ils sont de plusieurs archers), émise à l'envoi. Une facture déjà émise pour un départ est jointe telle quelle : un départ n'est jamais facturé deux fois.
+- **Feuilles de marque** : cochées d'office seulement quand tous les tirs cochés sont finis. Seules les feuilles des tirs finis sont jointes ; les autres ne sont ni jointes ni notées : renvoyez-les à la fin du tir.
+- **Un seul archer coché** : son adresse peut être gardée dans RegistrArc, comme pour une ligne.
+- **En cas d'échec** (pas d'internet, mot de passe refusé), rien n'est parti : le message le dit en haut de la liste, il suffit de réessayer. L'échec est noté au journal des envois.
+
+**Depuis la facture** : sous la facture ouverte, individuelle ou groupée, **Envoyer par e-mail…** demande l'adresse du destinataire (celle de l'archer est proposée pour une facture individuelle ; pour une facture groupée, l'adresse du club par exemple), puis envoie la facture en PDF. Une facture encore en aperçu est d'abord émise (**Émettre et envoyer**) ; une facture déjà émise part telle quelle. Le message en haut de la page dit si elle est partie ; en cas d'échec, la fenêtre se rouvre avec l'adresse tapée.
+
+**Suivre les envois** : **Tableau de bord**, vue **Envois**. Chaque demande de facture (reçus demandés au Kiosk compris) et de feuille de marque y a son état : **Prête**, **Adresse manquante**, **Attend la fin du tir**, **Envoyée** (heure et opérateur) ou **Échec** (avec la raison). Complétez une adresse, **Envoyer** une ligne ou **Envoyer les demandes prêtes** d'un coup ; le **journal des envois** garde la trace de chacun. Les filtres et le choix du départ, en haut, restreignent la liste.
 
 ### Le bilan financier
 
@@ -558,6 +590,21 @@ Le concours a été clôturé depuis le tableau de bord. Rouvrez-le au même end
 </details>
 
 <details>
+<summary>L'e-mail de test ou un envoi échoue</summary>
+
+<br>
+
+Le message en donne la raison :
+
+- **Identifiant ou mot de passe refusé** : vérifiez l'adresse d'envoi et le mot de passe dans **⚙ Paramètres**, partie 3, carte **Envoi par e-mail**. Pour Gmail, il faut un mot de passe d'application, pas le mot de passe habituel.
+- **Pas de connexion à internet, ou serveur d'envoi injoignable** : vérifiez la connexion de l'ordinateur, puis renvoyez.
+- **Connexion chiffrée impossible** ou **le serveur refuse STARTTLS** : vérifiez le serveur, le port et la sécurité (ils se règlent tout seuls pour les messageries de la liste).
+
+Rien n'est perdu : la demande reste dans le tableau de bord, vue **Envois**, marquée **Échec**, et se renvoie d'un clic.
+
+</details>
+
+<details>
 <summary>Comment changer d'ordinateur en cours de concours ?</summary>
 
 <br>
@@ -574,6 +621,7 @@ Sur l'ancien ordinateur : **⚙ Paramètres**, partie 4, **Exporter**. Sur le no
 - **Une copie de secours** de chaque fichier est gardée avant chaque modification (`.bak` dans le dossier `data/`).
 - **Les fichiers pour le tableur sont protégés** : un nom ou une note qui ressemblerait à une formule n'est pas exécuté à l'ouverture dans Excel ou LibreOffice.
 - **Pour sauvegarder**, **⚙ Paramètres**, partie 4, **Exporter** : un seul fichier .zip avec tout le concours.
+- **Le mot de passe de la boîte mail reste sur cet ordinateur** : il n'est ni affiché, ni exporté avec le concours.
 
 > [!WARNING]
 > **Attention aux onglets.** Dans un même navigateur, ouvrir un autre concours dans I@nseo change le concours de tous les onglets. Si vous encaissez depuis un onglet resté sur l'ancien concours, RegistrArc refuse et demande de recharger la page.
@@ -657,6 +705,14 @@ Ce qui change pour vous à chaque nouvelle version. La version installée est é
 
 - **Reçu demandé** : émettre la facture efface la demande, dans la liste comme dans le Kiosk. Si une facture existe déjà pour ces départs, **Reçu remis** efface la demande sans en émettre une autre. Voir [les factures](#les-factures).
 - **Chaque concours range ses factures à part.** Les factures déjà émises y sont réparties toutes seules à la première ouverture, avec leur numéro ; la numérotation continue.
+
+**Envoi par e-mail** (preview : fonction nouvelle, encore en test)
+
+- **La facture et la feuille de marque par e-mail**, en PDF, depuis la boîte mail du club : Gmail, Orange, Free, SFR, La Poste ou le serveur du club. Réglage dans **⚙ Paramètres**, partie **3. Paiements et factures**, avec un e-mail de test. Outlook / Hotmail : incompatible pour le moment. Voir [envoyer par e-mail](#envoyer-par-e-mail).
+- **Dans la liste** et **sous chaque facture** : **Envoyer par e-mail…**, dans le menu **Actions ▾** ou à côté d'**Imprimer** ; l'adresse est demandée avant l'envoi. La feuille de marque, cochée d'office seulement quand toutes les flèches de l'archer sont saisies, part à la fin du tir ; avant, la demande attend.
+- **Plusieurs départs ou archers depuis la liste** : cochez-les, puis **Envoyer par e-mail…** à côté de **Facture groupée** (dès 2 engagements cochés). Une seule adresse, un seul e-mail, avec une seule facture pour les départs cochés et les feuilles de marque des tirs finis.
+- **Copie à l'adresse d'envoi** décochée au départ (Paramètres, partie 3).
+- **Tableau de bord, nouvelle vue Envois** : les demandes de facture (reçus demandés au Kiosk compris) et de feuille de marque, avec leur état, l'adresse à compléter, l'envoi d'une ligne ou de toutes les demandes prêtes, et le journal des envois.
 
 <details>
 <summary><strong>Version 1.3.0</strong></summary>

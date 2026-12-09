@@ -35,6 +35,12 @@ function updateBulkInvoiceButton() {
         counter.textContent = selectedIds.length.toLocaleString('fr-FR') + (selectedIds.length > 1 ? ' cochés' : ' coché');
     }
 
+    // Facture groupée et Envoyer par e-mail : à partir de 2 engagements cochés
+    // (un seul : menu Actions de sa ligne)
+    document.querySelectorAll('.bulk-mail-button').forEach(button => {
+        button.style.display = selectedIds.length >= 2 ? 'inline-flex' : 'none';
+    });
+
     if (!btn) {
         return;
     }
