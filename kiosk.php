@@ -266,17 +266,27 @@ $fewPlaces = function ($session) use ($sessionPlaces) {
 };
 $hasFewPlaces = false;
 
+// Départs commencés (3e volée de la distance 1 reçue de l'ISK, ou scores saisis dans
+// I@nseo) : plus de bouton ni d'archers au Kiosk ; ils restent dans la liste
+$startedSessions = registrarc_started_sessions($TourId);
+
 foreach (array_keys($sessionPlaces) as $session) {
-    $hasFewPlaces = $hasFewPlaces || $fewPlaces((string)$session);
+    $hasFewPlaces = $hasFewPlaces || (!isset($startedSessions[(string)$session]) && $fewPlaces((string)$session));
 }
 
 foreach (array_keys($sessionLayouts) as $session) {
-    $sessions[(string)$session] = true;
+    if (!isset($startedSessions[(string)$session])) {
+        $sessions[(string)$session] = true;
+    }
 }
 
 foreach ($allEngagements as $engagement) {
     // Engagement supprimé d'I@nseo (gardé pour son paiement) : pas au kiosque
     if (!empty($engagement['removed'])) {
+        continue;
+    }
+
+    if ($engagement['session'] !== '' && isset($startedSessions[(string)$engagement['session']])) {
         continue;
     }
 
@@ -566,7 +576,7 @@ foreach ($rows as $r) {
 
             <div class="list">
                 <?php if (empty($rows)): ?>
-                    <div class="empty-state">Aucun engagement dans ce tournoi.</div>
+                    <div class="empty-state"><?php echo !empty($startedSessions) ? 'Aucun archer à afficher.' : 'Aucun engagement dans ce tournoi.'; ?></div>
                 <?php else: ?>
                     <div class="empty-state" id="noResults" hidden>Aucun archer ne correspond à la recherche ou aux filtres.</div>
                 <?php endif; ?>
