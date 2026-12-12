@@ -38,7 +38,7 @@ Pour la personne qui installe, maintient ou fait évoluer le module. Le mode d'e
 | `qrcodes.php` | étiquettes QR codes à imprimer |
 | `clubs.php` | villes des clubs pour la carte du tableau de bord : ville détectée, correction mémorisée par numéro de club |
 | `aide.php` | mode d'emploi : le `README.md` affiché dans le module (`aide.php#la-caisse` ouvre directement une partie) ; bouton « Signaler un problème » vers les issues du dépôt de `module.json` |
-| `update.php` | page de mise à jour |
+| `update.php` | page de mise à jour : notes de la dernière version seulement (`registrarc_update_latest_notes()` coupe les notes cumulées de version.json au deuxième « Version X : » et cite les versions sautées, entre l'installée et la disponible) ; après une installation réussie, bouton vers `aide.php#notes-de-version`. La page qui installe est l'ancienne, déjà chargée : un changement de cette page ne se voit qu'à la mise à jour suivante |
 | `menu.php` | entrée du menu I@nseo |
 | `lib/registrarc_page.inc.php` | début commun des pages : environnement I@nseo, bibliothèques, `registrarc_page_tour_id()` (tournoi ouvert et droit demandé) |
 | `lib/registrarc.inc.php` | fonctions communes : paramètres, tarifs de base, structure des factures (`registrarc_normalize_structure()` ; `registrarc_load_structure()` : celle du concours, sinon la plus récente des autres `settings_*.json` de ce poste, sinon l'organisateur I@nseo), chèques groupés, sécurité des formulaires ; charge les autres fichiers de `lib/` |

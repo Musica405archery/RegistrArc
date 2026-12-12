@@ -70,6 +70,31 @@ test('mise à jour : adresse brute GitHub', function () {
     assert_same('', registrarc_update_raw_base(['github_url' => 'https://exemple.fr/x', 'github_branch' => 'main', 'github_path' => '']));
 });
 
+test('mise à jour : seules les notes de la dernière version, versions sautées citées', function () {
+    $notes = "Version 1.5.4 :\r\n\r\n- Quatre.\r\n- Encore.\r\n\r\nVersion 1.5.3 :\r\n\r\n- Trois.\r\n\r\nVersion 1.5.2 :\r\n\r\n- Deux.\r\n\r\nVersion 1.5.1 :\r\n\r\n- Un.";
+
+    $r = registrarc_update_latest_notes($notes, '1.5.3');
+    assert_same('1.5.4', $r['version']);
+    assert_same("- Quatre.\n- Encore.", $r['text']);
+    assert_same([], $r['skipped']);
+
+    assert_same(['1.5.2', '1.5.3'], registrarc_update_latest_notes($notes, '1.5.1')['skipped']);
+    assert_same(['1.5.1', '1.5.2', '1.5.3'], registrarc_update_latest_notes($notes, '1.4.9')['skipped']);
+
+    // Version installée inconnue : pas de liste
+    assert_same([], registrarc_update_latest_notes($notes, '0.0.0')['skipped']);
+
+    // Ancien format, sans « Version X : » : texte entier
+    $r = registrarc_update_latest_notes("- Une ligne.\n- Deux lignes.", '1.0.0');
+    assert_same('', $r['version']);
+    assert_same("- Une ligne.\n- Deux lignes.", $r['text']);
+
+    // Le mot Version au milieu d'une ligne ne coupe pas les notes
+    $r = registrarc_update_latest_notes("Version 2.0.0 :\n\n- Voir la Version 1.9.0 : rien.\n\nVersion 1.9.0 :\n\n- Ancien.", '1.8.0');
+    assert_same("- Voir la Version 1.9.0 : rien.", $r['text']);
+    assert_same(['1.9.0'], $r['skipped']);
+});
+
 test('mise à jour : version.json à l\'ancien format accepté sans empreintes', function () {
     $r = registrarc_update_expected_hashes(['version' => '1.1.0', 'files' => ['index.php']], ['index.php']);
     assert_same(['hashes' => null, 'error' => ''], $r);
