@@ -203,6 +203,8 @@ dialog.rg-mail-dialog.rg-mail-bulk { width: min(560px, calc(100vw - 32px)); }
 .mail-vars { margin-top: 6px; color: #6b7280; font-size: 12.5px; }
 .mail-vars code { padding: 0 4px; border-radius: 4px; background: #f1f5f9; font-size: 12px; }
 .mail-test { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+.mail-test .mail-forget { color: #b91c1c; }
+.mail-test button:disabled { opacity: .55; cursor: not-allowed; }
 
 @media (max-width: 720px) {
     .mail-grid,

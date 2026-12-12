@@ -336,6 +336,25 @@
         const security = byId('mailSecurity');
         const securityValue = byId('mailSecurityValue');
         const test = byId('mailTestButton');
+        const testHint = byId('mailTestHint');
+        let changed = false;
+
+        // E-mail de test : avec le réglage enregistré ; un champ modifié pas encore
+        // enregistré le bloque (le test essaierait l'ancien réglage)
+        const syncTest = function () {
+            if (!test) {
+                return;
+            }
+
+            const ready = test.dataset.ready === '1';
+            test.disabled = !!presets[provider.value].unsupported || !ready || changed;
+
+            if (testHint) {
+                testHint.textContent = changed
+                    ? "Enregistrez d'abord vos changements (bouton vert en bas de la page), puis envoyez le test."
+                    : (ready ? testHint.dataset.text : "Enregistrez d'abord l'adresse d'envoi et le mot de passe (bouton vert en bas de la page).");
+            }
+        };
 
         const applyProvider = function (initial) {
             const p = presets[provider.value];
@@ -358,9 +377,7 @@
             byId('mailHelpGuide').hidden = !p.guide;
             help.classList.toggle('is-error', !!p.unsupported);
 
-            if (test) {
-                test.disabled = !!p.unsupported;
-            }
+            syncTest();
         };
 
         provider.addEventListener('change', function () {
@@ -368,6 +385,15 @@
         });
         security.addEventListener('change', function () {
             securityValue.value = security.value;
+        });
+
+        ['input', 'change'].forEach(function (type) {
+            byId('mail').addEventListener(type, function (e) {
+                if (e.target.name && e.target.name.indexOf('mail_') === 0) {
+                    changed = true;
+                    syncTest();
+                }
+            });
         });
         applyProvider(true);
     }

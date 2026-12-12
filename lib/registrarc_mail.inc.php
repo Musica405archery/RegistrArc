@@ -185,7 +185,7 @@ function registrarc_load_mail_account() {
 
 // $posted : champs du formulaire des paramètres ; mot de passe vide = garder celui enregistré
 function registrarc_save_mail_account(array $posted) {
-    return registrarc_update_json_file(registrarc_mail_account_path(), function (array &$data) use ($posted) {
+    $ok = registrarc_update_json_file(registrarc_mail_account_path(), function (array &$data) use ($posted) {
         $current = isset($data['account']) && is_array($data['account']) ? $data['account'] : [];
 
         if (!isset($posted['password']) || (string)$posted['password'] === '') {
@@ -197,6 +197,35 @@ function registrarc_save_mail_account(array $posted) {
             'saved_at' => date('Y-m-d H:i:s'),
         ];
     });
+    registrarc_mail_account_drop_backup();
+
+    return $ok;
+}
+
+// « Oublier le mot de passe » (Paramètres, partie 3) : le mot de passe enregistré sur ce
+// poste est effacé, le reste du réglage est gardé ; plus aucun envoi n'est possible.
+function registrarc_forget_mail_password() {
+    $ok = registrarc_update_json_file(registrarc_mail_account_path(), function (array &$data) {
+        if (!isset($data['account']['password']) || $data['account']['password'] === '') {
+            return false;
+        }
+
+        $data['account']['password'] = '';
+        $data['saved_at'] = date('Y-m-d H:i:s');
+    });
+    registrarc_mail_account_drop_backup();
+
+    return $ok;
+}
+
+// Le stockage garde une copie .bak avant chaque écriture : jamais pour ce réglage, elle
+// garderait l'ancien mot de passe (après un changement ou « Oublier le mot de passe »).
+function registrarc_mail_account_drop_backup() {
+    $backup = registrarc_mail_account_path() . '.bak';
+
+    if (is_file($backup)) {
+        @unlink($backup);
+    }
 }
 
 // Champs du formulaire des paramètres (partie 3, carte « Envoi par e-mail »)
