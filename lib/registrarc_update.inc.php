@@ -276,6 +276,50 @@ function registrarc_update_status($force = false) {
     return $status;
 }
 
+// Notes de la dernière version seulement : version.json les cumule, un bloc
+// « Version X : » par version, la plus récente en tête. Retourne
+// ['version' => X, 'text' => notes de X, 'skipped' => versions entre
+// l'installée et X, de la plus ancienne à la plus récente]. Sans bloc
+// reconnu, le texte entier.
+function registrarc_update_latest_notes($notes, $localVer) {
+    $notes = trim(str_replace("\r\n", "\n", (string)$notes));
+    $out = ['version' => '', 'text' => $notes, 'skipped' => []];
+
+    if (!preg_match_all('/^Version\s+(\d+(?:\.\d+)*)\s*:[ \t]*$/m', $notes, $m, PREG_OFFSET_CAPTURE)) {
+        return $out;
+    }
+
+    $count = count($m[0]);
+    $start = $m[0][0][1] + strlen($m[0][0][0]);
+    $end = $count > 1 ? $m[0][1][1] : strlen($notes);
+    $text = trim(substr($notes, $start, $end - $start));
+
+    if ($text === '') {
+        return $out;
+    }
+
+    $out['version'] = $m[1][0][0];
+    $out['text'] = $text;
+
+    // Version installée inconnue (0.0.0) : pas de liste
+    if ((string)$localVer === '' || (string)$localVer === '0.0.0') {
+        return $out;
+    }
+
+    for ($i = 1; $i < $count; $i++) {
+        $v = $m[1][$i][0];
+
+        if (version_compare($v, $localVer, '>') && version_compare($v, $out['version'], '<')) {
+            $out['skipped'][] = $v;
+        }
+    }
+
+    usort($out['skipped'], 'version_compare');
+    $out['skipped'] = array_values(array_unique($out['skipped']));
+
+    return $out;
+}
+
 // ---------------------------------------------------------------------------
 // Installation
 // ---------------------------------------------------------------------------

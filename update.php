@@ -103,6 +103,22 @@ include('Common/Templates/head.php');
         font-size: 13px;
     }
 
+    .update-notes-title {
+        display: block;
+        margin-bottom: 8px;
+        font-size: 14px;
+    }
+
+    .update-skipped {
+        font-size: 13px;
+        color: #6b7280;
+        margin: 8px 0 0;
+    }
+
+    .update-result-actions {
+        margin-top: 10px;
+    }
+
     .update-alert {
         border-radius: 8px;
         padding: 10px 14px;
@@ -166,6 +182,12 @@ include('Common/Templates/head.php');
                     Anciens fichiers sauvegardés dans <?php echo htmlspecialchars($result['backup']); ?>
                 </div>
             <?php endif; ?>
+
+            <?php if ($result['ok'] && $result['to'] !== ''): ?>
+                <div class="update-result-actions">
+                    <a href="aide.php#notes-de-version" class="btn-update-ghost">📖 Voir les nouveautés de la version <?php echo htmlspecialchars($result['to']); ?></a>
+                </div>
+            <?php endif; ?>
         </div>
     <?php endif; ?>
 
@@ -202,7 +224,26 @@ include('Common/Templates/head.php');
         </dl>
 
         <?php if (!empty($status['update']) && $status['notes'] !== ''): ?>
-            <div class="update-notes"><?php echo htmlspecialchars($status['notes']); ?></div>
+            <?php
+            // Nouveautés de la dernière version seulement ; les versions
+            // sautées sont citées, leurs notes sont dans l'aide après l'installation
+            $latestNotes = registrarc_update_latest_notes($status['notes'], $status['local']);
+            $skipped = $latestNotes['skipped'];
+            ?>
+            <div class="update-notes"><strong class="update-notes-title">Nouveautés de la version <?php echo htmlspecialchars($latestNotes['version'] !== '' ? $latestNotes['version'] : $status['remote']); ?></strong><?php echo htmlspecialchars($latestNotes['text']); ?></div>
+
+            <?php if ($skipped): ?>
+                <p class="update-skipped">
+                    <?php if (count($skipped) === 1): ?>
+                        Les nouveautés de la version précédente (<?php echo htmlspecialchars($skipped[0]); ?>)
+                    <?php elseif (count($skipped) <= 3): ?>
+                        Les nouveautés des versions précédentes (<?php echo htmlspecialchars(implode(', ', $skipped)); ?>)
+                    <?php else: ?>
+                        Les nouveautés des <?php echo count($skipped); ?> versions précédentes (<?php echo htmlspecialchars($skipped[0] . ' à ' . $skipped[count($skipped) - 1]); ?>)
+                    <?php endif; ?>
+                    seront dans les notes de version, après l'installation.
+                </p>
+            <?php endif; ?>
         <?php endif; ?>
     </div>
 
