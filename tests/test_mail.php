@@ -32,6 +32,22 @@ function test_mail_hits($id, $hits) {
     registrarc_load_engagements(1, true);
 }
 
+test('envoi par e-mail : oublier le mot de passe, jamais de copie de secours du réglage', function () {
+    registrarc_save_mail_account(['provider' => 'gmail', 'from' => 'club@gmail.com', 'password' => 'abcd efgh ijkl mnop']);
+    registrarc_save_mail_account(['provider' => 'gmail', 'from' => 'club@gmail.com', 'password' => 'qrst uvwx yzab cdef']);
+    $path = registrarc_mail_account_path();
+    assert_same(false, is_file($path . '.bak'), 'pas de .bak avec l\'ancien mot de passe');
+    assert_same('qrstuvwxyzabcdef', registrarc_load_mail_account()['password']);
+
+    assert_true(registrarc_forget_mail_password());
+    $account = registrarc_load_mail_account();
+    assert_same(['', 'club@gmail.com', 'gmail'], [$account['password'], $account['from'], $account['provider']], 'mot de passe effacé, le reste gardé');
+    assert_same(false, is_file($path . '.bak'), 'pas de .bak après l\'oubli');
+    assert_same(false, strpos(file_get_contents($path), 'qrst') !== false, 'plus rien dans le fichier');
+    assert_true(registrarc_mail_account_problem($account) !== '', 'plus d\'envoi possible');
+    assert_true(registrarc_forget_mail_password(), 'déjà oublié : rien à faire, pas une erreur');
+});
+
 test('envoi par e-mail : compte normalisé, mot de passe gardé, Outlook incompatible', function () {
     $a = registrarc_mail_normalize_account(['provider' => 'gmail', 'host' => 'pirate.example', 'port' => 25, 'from' => " club@gmail.com\n", 'password' => 'abcd efgh ijkl mnop', 'subject' => '', 'body' => '']);
     assert_same('smtp.gmail.com', $a['host'], 'serveur imposé');

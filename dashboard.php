@@ -125,20 +125,24 @@ function registrarc_dash_section_close() {
 
     <!-- ================= Vue Greffe ================= -->
     <div class="rg-dash-page" data-dashboard-page="greffe">
-        <?php registrarc_dash_section_open('g-bref', 1, 'En bref', 'Les archers du départ choisi, et ce qu\'il faut vérifier'); ?>
+        <?php registrarc_dash_section_open('g-bref', 1, 'En bref', 'Archers, passage au greffe, places, non payés et ce qu\'il faut vérifier'); ?>
             <div data-viz-tiles="greffe"></div>
         <?php registrarc_dash_section_close(); ?>
 
-        <?php registrarc_dash_section_open('g-passage', 2, 'Passage au greffe', 'Combien d\'archers sont passés, départ par départ'); ?>
-            <div class="rg-viz-cards" data-viz-cards="g-checkin"></div>
+        <?php registrarc_dash_section_open('g-passage', 2, 'Passage au greffe', 'Combien d\'archers sont passés, départ par départ, et à quelle heure'); ?>
+            <div class="rg-viz-cards" data-viz-cards="g-checkin,g-affluence"></div>
             <p class="rg-help rg-dash-hint rg-noprint">Le pointage se fait dans la <a href="index.php?view=archer">liste des engagements, vue Par archer</a>.</p>
         <?php registrarc_dash_section_close(); ?>
 
-        <?php registrarc_dash_section_open('g-qui', 3, 'Qui vient ?', 'Catégories, clubs et carte des clubs'); ?>
-            <div class="rg-viz-cards" data-viz-cards="g-categories,g-clubs,g-map"></div>
+        <?php registrarc_dash_section_open('g-departs', 3, 'Départs et blasons', 'Places prises et libres de chaque départ, blasons à préparer'); ?>
+            <div class="rg-viz-cards" data-viz-cards="g-places,g-faces"></div>
         <?php registrarc_dash_section_close(); ?>
 
-        <?php registrarc_dash_section_open('g-outils', 4, 'Outils du greffe', 'Étiquettes, villes des clubs et liste pour le tableur'); ?>
+        <?php registrarc_dash_section_open('g-qui', 4, 'Qui vient ?', 'Armes, catégories, clubs et carte des clubs'); ?>
+            <div class="rg-viz-cards" data-viz-cards="g-armes,g-categories,g-clubs,g-map"></div>
+        <?php registrarc_dash_section_close(); ?>
+
+        <?php registrarc_dash_section_open('g-outils', 5, 'Outils du greffe', 'Étiquettes, villes des clubs et liste pour le tableur'); ?>
             <div class="rg-card">
                 <div class="rg-form">
                     <a class="rg-btn" href="qrcodes.php">Imprimer les QR codes</a>

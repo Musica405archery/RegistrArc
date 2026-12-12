@@ -34,7 +34,7 @@ $LegacyModuleName = 'Greffe2';
 // ---------------------------------------------------------------------------
 // Base I@nseo simulée : tables Tournament et Entries (avec Countries / Qualifications)
 // ---------------------------------------------------------------------------
-$GLOBALS['test_db'] = ['tournament' => null, 'entries' => [], 'targetfaces' => [], 'defaultfaces' => [], 'sessions' => [], 'emails' => [], 'distances' => []];
+$GLOBALS['test_db'] = ['tournament' => null, 'entries' => [], 'targetfaces' => [], 'defaultfaces' => [], 'sessions' => [], 'emails' => [], 'distances' => [], 'divisions' => []];
 
 function test_set_tournament($organizerCode, $organizerName = 'Club organisateur', $name = 'Concours test') {
     $GLOBALS['test_db']['tournament'] = (object)[
@@ -117,6 +117,23 @@ function safe_r_sql($query) {
         return ['rows' => $GLOBALS['test_db']['targetfaces']];
     }
 
+    // Arme et sexe des archers (tableau de bord) : division et sexe de l'engagement,
+    // sinon les deux premières lettres de sa catégorie, femme si elle finit par F
+    if (strpos($query, 'EnSex') !== false) {
+        return ['rows' => array_map(function ($e) {
+            return (object)[
+                'EnId' => $e->engagement_id,
+                'Division' => isset($e->division) ? $e->division : substr($e->categorie, 0, 2),
+                'EnSex' => isset($e->sex) ? $e->sex : (substr($e->categorie, -1) === 'F' ? 1 : 0),
+            ];
+        }, $GLOBALS['test_db']['entries'])];
+    }
+
+    // Noms des armes du concours
+    if (strpos($query, 'FROM Divisions') !== false) {
+        return ['rows' => isset($GLOBALS['test_db']['divisions']) ? $GLOBALS['test_db']['divisions'] : []];
+    }
+
     if (strpos($query, 'FROM Tournament') !== false) {
         return ['rows' => $GLOBALS['test_db']['tournament'] ? [$GLOBALS['test_db']['tournament']] : []];
     }
@@ -172,7 +189,7 @@ function test_reset() {
         }
     }
 
-    $GLOBALS['test_db'] = ['tournament' => null, 'entries' => [], 'targetfaces' => [], 'defaultfaces' => [], 'sessions' => [], 'emails' => [], 'distances' => []];
+    $GLOBALS['test_db'] = ['tournament' => null, 'entries' => [], 'targetfaces' => [], 'defaultfaces' => [], 'sessions' => [], 'emails' => [], 'distances' => [], 'divisions' => []];
     $GLOBALS['test_module_params'] = [];
     // Envoi par e-mail : ni réseau ni PDF dans les tests
     unset($GLOBALS['registrarc_mail_transport'], $GLOBALS['registrarc_mail_pdf_maker'], $GLOBALS['registrarc_mail_invoice_pdf_maker']);
