@@ -66,3 +66,38 @@ test('carte : département du club d\'après son numéro FFTA, départements uti
     assert_same('{"69":["Rhône",', substr(json_encode($d['departements'], JSON_UNESCAPED_UNICODE), 0, 16), 'objet JSON');
     assert_same(['69'], array_map('strval', array_keys((array)$d['departements'])), 'seuls les départements des clubs présents');
 });
+
+test('greffe : places des départs, blasons, arme, sexe et heure de passage', function () {
+    test_set_session(1, 2, 4);     // 8 places
+    $a = test_add_entry('A1', 'CLS1F', '1069012', 1, '1', 'A', ['division' => 'CL', 'sex' => 1]);
+    $b = test_add_entry('B1', 'COS1H', '1069012', 1, '1', 'B', ['division' => 'CO']);
+    $c = test_add_entry('C1', 'CLS1H', '1069012', 1, '2', 'A', ['division' => 'CL']);
+    $GLOBALS['test_db']['divisions'] = [(object)['DivId' => 'CL', 'DivDescription' => 'Arc Classique'], (object)['DivId' => 'CO', 'DivDescription' => '']];
+
+    $face = function ($id, $name, $size) {
+        $row = ['EnId' => $id, 'TfId' => $size, 'TfName' => $name, 'ToNumDist' => 1];
+
+        for ($i = 1; $i <= 8; $i++) {
+            $row['TfT' . $i] = $i === 1 ? 1 : 0;
+            $row['TfW' . $i] = $i === 1 ? $size : 0;
+        }
+
+        return (object)$row;
+    };
+    $GLOBALS['test_db']['targetfaces'] = [$face($a, 'Blason 122 cm', 122), $face($c, 'Blason 122 cm', 122), $face($b, 'Trispot 40 cm', 40)];
+
+    registrarc_toggle_checkin(1, $a);
+    registrarc_set_absent(1, [$c], true);
+    registrarc_load_engagements(1, true);
+    $d = registrarc_dashboard_data(1);
+    $r = $d['records'];
+
+    assert_same([8, 2, 1], $d['places']->{'1'}, '8 places, 2 prises, l\'absent libère la sienne');
+    assert_same(['Blason 122 cm', 'Trispot 40 cm'], $d['faces']);
+    assert_same([0, 1, 0], array_column($r, 'f'), 'blason de chaque engagement');
+    assert_same(['CL', 'CO', 'CL'], array_column($r, 'dv'));
+    assert_same(['F', 'H', 'H'], array_column($r, 'sx'));
+    assert_same(['Arc Classique', 'CO'], array_values((array)$d['divisions']), 'nom de l\'arme, sinon son code');
+    assert_true((bool)preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/', $r[0]['ct']), 'heure du passage au greffe');
+    assert_same(['', ''], [$r[1]['ct'], $r[2]['ct']], 'pas encore passés');
+});

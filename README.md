@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/module-I%40nseo-14336b" alt="Module I@nseo">
-  <img src="https://img.shields.io/badge/version-1.5.1-14336b" alt="Version 1.5.1">
+  <img src="https://img.shields.io/badge/version-1.5.3-14336b" alt="Version 1.5.3">
   <img src="https://img.shields.io/badge/langue-fran%C3%A7ais-14336b" alt="En français">
   <img src="https://img.shields.io/badge/tir%20%C3%A0%20l'arc-greffe-e3242b" alt="Tir à l'arc, greffe">
 </p>
@@ -114,7 +114,7 @@ Tout se règle dans **⚙ Paramètres**, une fois par concours. Le numéro du co
 | **3** | **Paiements et factures** : les moyens de paiement acceptés, le pointage au greffe à l'encaissement et, en bas, la [structure qui émet les factures](#les-factures) et l'[envoi par e-mail](#envoyer-par-e-mail) |
 | **4** | **Export / Import du concours** : un seul fichier pour tout sauvegarder ou tout reprendre |
 
-Un clic sur un bandeau replie ou déplie sa partie ; la page s'en souvient sur ce poste.
+Toutes les parties sont repliées à l'ouverture de la page : un clic sur un bandeau ouvre ou replie sa partie. Celles que vous ouvrez restent ouvertes tant que l'onglet du navigateur reste ouvert (après un enregistrement, par exemple).
 
 > [!IMPORTANT]
 > Pensez à cliquer sur **Enregistrer les paramètres** : le bouton reste toujours visible en bas de l'écran.
@@ -332,6 +332,8 @@ Le bouton **Kiosk** ouvre un écran fait pour encaisser debout, avec un téléph
 
 **Les départs** : chaque bouton porte le **nom du départ saisi dans I@nseo** (« Samedi - 14h », « Dimanche Matin - 9h »), sur deux ou trois lignes s'il est long ; « Départ 1 », « Départ 2 »… s'il n'a pas de nom. Chaque archer de la liste porte aussi le nom de son départ, sur sa propre ligne au-dessus de sa catégorie et de son club. Dessous chaque bouton, le nombre de places encore libres, en vert, en orange à 10 places ou moins, et « complet » en rouge. Les places d'un départ sont celles réglées dans I@nseo (nombre de cibles × archers par cible) ; un archer signalé absent libère la sienne. Quand les départs ne tiennent pas sur la largeur de l'écran, les flèches **‹ ›** font défiler la rangée.
 
+**Un départ qui a commencé disparaît du Kiosk**, son bouton et ses archers, dès que les scores arrivent : la **3e volée de la distance 1** reçue de l'ISK ou saisie flèche par flèche dans I@nseo, ou un score saisi en total dans I@nseo. Ses archers restent dans la **liste des engagements**, pour un paiement tardif par exemple. Le Kiosk vérifie à chaque chargement de la page.
+
 **La butte de tir**, au bout de la rangée des départs, ouvre ou referme la carte des places ; elle est repliée à l'ouverture du Kiosk. La carte ne montre que les départs choisis qui ont **10 places libres ou moins** : leurs cibles restantes et leur blason, pour placer un archer de dernière minute, par exemple « 2 × Trispot · 40 cm · cible 5 ». Un départ complet, ou avec plus de 10 places, n'y figure pas : le nombre sous son bouton suffit. Sans aucun départ à 10 places ou moins, la butte n'apparaît pas.
 
 Une **pastille rouge** sur la butte signale qu'une place s'est libérée sur un de ces départs à 10 places ou moins : un archer signalé absent, ou un engagement supprimé d'I@nseo. La carte l'indique sous le départ concerné, par exemple « 2 places libérées : 1 absent, 1 supprimé d'I@nseo ». Sur un départ qui a plus de places, la place libérée s'ajoute simplement au nombre de places libres.
@@ -393,11 +395,11 @@ Les paiements importés apparaissent dans la caisse avec l'origine « HelloAsso 
 
 <img src="docs/images/tableau-de-bord.png" alt="Tableau de bord, vue Greffe" width="100%">
 
-En haut, choisissez la **vue** de votre rôle, **Greffe**, **Trésorier** ou **Envois**, et éventuellement un **départ** : tous les chiffres suivent. Chaque vue est découpée en parties numérotées qui se replient d'un clic.
+En haut, choisissez la **vue** de votre rôle, **Greffe**, **Trésorier** ou **Envois**, et éventuellement un **départ** : tous les chiffres suivent. Chaque vue est découpée en parties numérotées, toutes repliées à l'ouverture : un clic sur un bandeau ouvre la partie, qui reste ouverte tant que l'onglet du navigateur reste ouvert. Les graphiques montrent toutes les lignes : tous les clubs, toutes les catégories.
 
 | Vue | Ses parties |
 |---|---|
-| **Greffe** | 1. **En bref** : archers, engagements, **passés au greffe**, **à vérifier** (sans cible, surclassés, absents) · 2. **Passage au greffe**, départ par départ · 3. **Qui vient ?** : catégories, clubs, **carte des clubs** · 4. **Outils du greffe** : QR codes, villes des clubs, liste pour le tableur |
+| **Greffe** | 1. **En bref** : archers, engagements (dont archers sur plusieurs départs), **passés au greffe**, **places occupées** et places libres pour un engagement sur place, **non payés** (montant à encaisser, signalés s'ils sont déjà passés au greffe), **à vérifier** (sans cible, surclassés, absents, notes pour le greffe) · 2. **Passage au greffe** : départ par départ (passés, attendus, absents), et **affluence** par quart d'heure avec l'heure de pointe, pour prévoir les bénévoles · 3. **Départs et blasons** : places prises et libres de chaque départ, **blasons à préparer** (archers présents par blason) · 4. **Qui vient ?** : **armes** (femmes et hommes), catégories, clubs, **carte des clubs** · 5. **Outils du greffe** : QR codes, villes des clubs, liste pour le tableur |
 | **Trésorier** | 1. **En bref** : encaissé, reste dû, **chèques à déposer**, **écart de caisse** · 2. **[Caisse](#la-caisse)** · 3. **Recettes** : par mode, par départ, au fil du temps, **reste dû par club** · 4. **Banque et factures** : remises, clôtures, factures émises, fichiers pour le tableur, import HelloAsso · 5. **[Fin du concours](#clôturer-le-concours)** |
 | **Envois** (preview) | 1. **En bref** : réglage de l'envoi, demandes **à envoyer**, **adresse manquante**, **attendent le tir**, envoyées, **échecs** · 2. **Demandes** : une ligne par engagement, facture et feuille de marque, adresse à compléter, **Envoyer** · 3. **Journal des envois**. Voir [envoyer par e-mail](#envoyer-par-e-mail) |
 
@@ -465,10 +467,12 @@ La facture s'ouvre en **aperçu** dans un nouvel onglet : en haut, la structure 
 
 La facture et la feuille de marque d'un archer partent en pièce jointe (PDF), depuis la boîte mail du club.
 
-**Régler l'envoi, une seule fois** : **⚙ Paramètres**, partie **3. Paiements et factures**, carte **Envoi par e-mail**. Choisissez votre messagerie (Gmail, Orange, Free, SFR, La Poste, le serveur de votre club ou une autre), saisissez l'adresse d'envoi et son mot de passe, puis **Enregistrer et envoyer un e-mail de test** : un e-mail part vers votre propre adresse. Ce réglage vaut pour tous les concours de cet ordinateur.
+**Régler l'envoi, une seule fois** : **⚙ Paramètres**, partie **3. Paiements et factures**, carte **Envoi par e-mail**. Choisissez votre messagerie (Gmail, Orange, Free, SFR, La Poste, le serveur de votre club ou une autre), saisissez l'adresse d'envoi et son mot de passe, puis **Enregistrer les paramètres** (bouton vert en bas de la page) et **Envoyer un e-mail de test** : un e-mail part vers votre propre adresse. Ce réglage vaut pour tous les concours de cet ordinateur.
 
 - **Gmail** demande un **mot de passe d'application** (16 lettres), pas votre mot de passe habituel : voir [obtenir un mot de passe d'application](#obtenir-un-mot-de-passe-dapplication), à la fin de cette partie. Gmail accepte jusqu'à 500 e-mails par jour.
 - **Outlook / Hotmail** : incompatible pour le moment.
+- **Envoyer un e-mail de test** essaie le réglage enregistré, sans rien modifier ; tant qu'un changement n'est pas enregistré, il reste grisé.
+- **Oublier le mot de passe** efface le mot de passe enregistré sur cet ordinateur, par exemple à la fin du concours sur un ordinateur prêté. Pour Gmail, supprimez-le aussi dans votre compte Google, page **Mots de passe des applications**.
 - **M'envoyer une copie de chaque e-mail** (décoché au départ) : cochée, une copie cachée de chaque envoi arrive à l'adresse d'envoi, pour les archives du club.
 - **L'objet et le texte** se modifient ; `{archer}`, `{concours}`, `{pieces}` et `{structure}` y sont remplacés à l'envoi ; pour un e-mail qui concerne plusieurs archers, `{archer}` devient leur club, ou « Madame, Monsieur ».
 
@@ -514,7 +518,7 @@ La facture et la feuille de marque d'un archer partent en pièce jointe (PDF), d
 2. Activez la **validation en deux étapes** (un code par SMS, ou une confirmation sur le téléphone). Sans elle, Google ne propose pas de mot de passe d'application.
 3. Ouvrez la page [Mots de passe des applications](https://myaccount.google.com/apppasswords) ; vous pouvez aussi taper « mots de passe des applications » dans la recherche du compte Google.
 4. Donnez un nom, par exemple « RegistrArc », puis **Créer** : Google affiche un code de 16 lettres, en quatre groupes.
-5. Copiez ce code dans **Mot de passe d'application**, carte **Envoi par e-mail** des paramètres (les espaces sont retirées toutes seules), puis **Enregistrer et envoyer un e-mail de test**.
+5. Copiez ce code dans **Mot de passe d'application**, carte **Envoi par e-mail** des paramètres (les espaces sont retirées toutes seules), puis **Enregistrer les paramètres** et **Envoyer un e-mail de test**.
 
 > [!TIP]
 > Le code ne s'affiche qu'une fois. S'il est perdu, supprimez-le sur la même page et créez-en un autre. Changer le mot de passe du compte Google annule les mots de passe d'application : créez-en alors un nouveau.
@@ -657,7 +661,7 @@ Sur l'ancien ordinateur : **⚙ Paramètres**, partie 4, **Exporter**. Sur le no
 - **Une copie de secours** de chaque fichier est gardée avant chaque modification (`.bak` dans le dossier `data/`).
 - **Les fichiers pour le tableur sont protégés** : un nom ou une note qui ressemblerait à une formule n'est pas exécuté à l'ouverture dans Excel ou LibreOffice.
 - **Pour sauvegarder**, **⚙ Paramètres**, partie 4, **Exporter** : un seul fichier .zip avec tout le concours.
-- **Le mot de passe de la boîte mail reste sur cet ordinateur** : il n'est ni affiché, ni exporté avec le concours.
+- **Le mot de passe de la boîte mail reste sur cet ordinateur** : il n'est ni affiché, ni exporté avec le concours, ni gardé dans une copie de secours. **Oublier le mot de passe** (⚙ Paramètres, partie 3) l'efface.
 
 > [!WARNING]
 > **Attention aux onglets.** Dans un même navigateur, ouvrir un autre concours dans I@nseo change le concours de tous les onglets. Si vous encaissez depuis un onglet resté sur l'ancien concours, RegistrArc refuse et demande de recharger la page.
@@ -708,7 +712,7 @@ Le bouton ouvre une page avec la version installée, la nouvelle version et ses 
 
 <br>
 
-La version est indiquée en petit en bas de la page **⚙ Paramètres** (par exemple « RegistrArc 1.5.1 ») et dans le sous-titre de l'aide. Le bouton de mise à jour n'apparaît que pour l'administrateur d'I@nseo, quand l'ordinateur a accès à internet et qu'une nouvelle version existe.
+La version est indiquée en petit en bas de la page **⚙ Paramètres** (par exemple « RegistrArc 1.5.3 ») et dans le sous-titre de l'aide. Le bouton de mise à jour n'apparaît que pour l'administrateur d'I@nseo, quand l'ordinateur a accès à internet et qu'une nouvelle version existe.
 
 </details>
 
@@ -716,9 +720,40 @@ La version est indiquée en petit en bas de la page **⚙ Paramètres** (par exe
 
 Ce qui change pour vous à chaque nouvelle version. La version installée est écrite en petit, en bas de la page **⚙ Paramètres**.
 
-### Version 1.5.1
+### Version 1.5.3
+
+- **Kiosk : un départ qui a commencé disparaît**, son bouton et ses archers, dès la **3e volée de la distance 1** reçue de l'ISK ou saisie flèche par flèche dans I@nseo, ou dès un score saisi en total dans I@nseo. Ses archers restent dans la liste des engagements. Voir [encaisser sur un téléphone](#encaisser-sur-un-téléphone-kiosk).
+
+<details>
+<summary><strong>Version 1.5.2</strong></summary>
+
+<br>
+
+**Tableau de bord et paramètres**
+
+- **Toutes les parties repliées à l'ouverture**, dans le tableau de bord comme dans les paramètres : un clic sur un bandeau ouvre la partie, qui reste ouverte tant que l'onglet du navigateur reste ouvert.
+- **Vue Greffe, nouveaux indicateurs** dans **En bref** : **places occupées** et places libres pour un engagement sur place, **non payés** (montant à encaisser, signalés s'ils sont déjà passés au greffe), archers sur plusieurs départs, notes pour le greffe dans **À vérifier**.
+- **Affluence au greffe** : les passages par quart d'heure et l'heure de pointe, pour prévoir les bénévoles ; les absents apparaissent dans le graphique de chaque départ.
+- **Départs et blasons**, nouvelle partie : places prises et libres de chaque départ, **blasons à préparer** (archers présents par blason).
+- **Engagements par arme**, femmes et hommes, dans **Qui vient ?**
+- **Toutes les lignes** dans les graphiques : plus de regroupement « Autres clubs » ou « Autres catégories ».
+
+**Envoi par e-mail** (preview)
+
+- **Envoyer un e-mail de test** devient un bouton à part : **Enregistrer les paramètres** n'envoie plus d'e-mail.
+- **Oublier le mot de passe** efface le mot de passe d'envoi de cet ordinateur.
+- Plus aucune copie de secours du réglage d'envoi, qui pouvait garder un ancien mot de passe.
+
+</details>
+
+<details>
+<summary><strong>Version 1.5.1</strong></summary>
+
+<br>
 
 - **Mot de passe d'application** : l'aide explique comment l'obtenir, pas à pas pour Gmail, et ce qu'il faut pour Orange, Free, SFR et La Poste. Sous la carte **Envoi par e-mail** des paramètres, **Comment obtenir ce mot de passe ?** ouvre cette partie de l'aide. Voir [obtenir un mot de passe d'application](#obtenir-un-mot-de-passe-dapplication).
+
+</details>
 
 <details>
 <summary><strong>Version 1.5.0</strong></summary>

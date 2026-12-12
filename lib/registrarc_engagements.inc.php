@@ -850,6 +850,74 @@ function registrarc_load_session_layouts($TourId) {
     return $out;
 }
 
+// ---------------------------------------------------------------------------
+// Départs commencés (lecture seule) : le tir a commencé dès qu'un archer du départ a
+// - sa 3e volée de la distance 1 saisie, par l'ISK (table IskData, avant ou après
+//   l'import dans Qualifications) ou à la flèche dans I@nseo (QuD1Arrowstring) ;
+// - ou un score saisi en total dans I@nseo (score sans aucune flèche en distance 1).
+// Retourne [départ => true]. Le Kiosk n'affiche plus ces départs.
+// ---------------------------------------------------------------------------
+function registrarc_started_sessions($TourId) {
+    $TourId = intval($TourId);
+    $started = [];
+
+    // Flèches par volée de la distance 1, par départ (3 si le départ n'est pas réglé)
+    $arrowsPerEnd = [];
+    $rs = safe_r_sql("
+        SELECT DiSession, DiArrows
+        FROM DistanceInformation
+        WHERE DiTournament = $TourId
+          AND DiType = 'Q'
+          AND DiDistance = 1
+    ");
+
+    while ($rs && ($row = safe_fetch($rs))) {
+        $arrowsPerEnd[(string)intval($row->DiSession)] = max(1, intval($row->DiArrows));
+    }
+
+    $rs = safe_r_sql("
+        SELECT q.QuSession, q.QuD1Arrowstring, q.QuD1Score, q.QuScore
+        FROM Qualifications q
+        INNER JOIN Entries e
+            ON e.EnId = q.QuId
+           AND e.EnTournament = $TourId
+           AND e.EnAthlete = 1
+        WHERE q.QuSession > 0
+          AND (q.QuScore > 0 OR q.QuD1Score > 0 OR TRIM(q.QuD1Arrowstring) <> '')
+    ");
+
+    while ($rs && ($row = safe_fetch($rs))) {
+        $session = (string)intval($row->QuSession);
+        $arrows = (string)$row->QuD1Arrowstring;
+        $perEnd = isset($arrowsPerEnd[$session]) ? $arrowsPerEnd[$session] : 3;
+
+        if (trim(substr($arrows, 2 * $perEnd, $perEnd)) !== ''
+            || (trim($arrows) === '' && (intval($row->QuD1Score) > 0 || intval($row->QuScore) > 0))) {
+            $started[$session] = true;
+        }
+    }
+
+    // Volées reçues de l'ISK pas encore importées (cible « départ.cible lettre ») ;
+    // sans table IskData (ancienne version d'I@nseo) : rien, sans erreur
+    $rs = safe_r_sql("
+        SELECT DISTINCT SUBSTRING_INDEX(IskDtTargetNo, '.', 1) AS IskSession
+        FROM IskData
+        WHERE IskDtTournament = $TourId
+          AND IskDtType = 'Q'
+          AND IskDtDistance = 1
+          AND IskDtEndNo >= 3
+          AND TRIM(IskDtArrowstring) <> ''
+    ", false, true);
+
+    while ($rs && ($row = safe_fetch($rs))) {
+        if (intval($row->IskSession) > 0) {
+            $started[(string)intval($row->IskSession)] = true;
+        }
+    }
+
+    return $started;
+}
+
 // Places libres de chaque départ réglé dans I@nseo.
 // $engagements : registrarc_load_engagements() ; $targetFaces : registrarc_load_target_faces().
 // Un archer signalé absent libère sa place ; un engagement supprimé d'I@nseo n'en occupe

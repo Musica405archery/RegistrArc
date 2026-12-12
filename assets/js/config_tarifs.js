@@ -425,27 +425,29 @@ function initTarifTiers() {
     update();
 }
 
-// Parties de la page repliables (chevron) ; l'état est retenu sur ce poste
+// Parties de la page repliables (chevron) : toutes repliées à l'ouverture ; celles
+// qu'on ouvre restent ouvertes dans cet onglet (retour après un enregistrement)
 function initCollapsibleSections() {
-    const KEY = 'registrarc.settings.collapsed';
-    let collapsed = [];
+    const KEY = 'registrarc.settings.open';
+    let opened = [];
 
     try {
-        collapsed = JSON.parse(localStorage.getItem(KEY) || '[]') || [];
+        opened = JSON.parse(sessionStorage.getItem(KEY) || '[]') || [];
+        localStorage.removeItem('registrarc.settings.collapsed');   // ancien réglage (parties ouvertes par défaut)
     } catch (e) {
-        collapsed = [];
+        opened = [];
     }
 
     const hash = window.location.hash.replace('#', '');
 
     function save() {
         const list = [];
-        document.querySelectorAll('.settings-section.is-collapsed').forEach(function(section) {
+        document.querySelectorAll('.settings-section:not(.is-collapsed)').forEach(function(section) {
             list.push(section.dataset.section);
         });
 
         try {
-            localStorage.setItem(KEY, JSON.stringify(list));
+            sessionStorage.setItem(KEY, JSON.stringify(list));
         } catch (e) {
             // Pas de stockage : l'état n'est simplement pas retenu
         }
@@ -466,7 +468,7 @@ function initCollapsibleSections() {
         // Partie visée par l'adresse (#paiements), ou qui contient l'élément visé (#mail) : ouverte
         const holdsTarget = hash !== '' && section.querySelector('[id="' + hash.replace(/[^\w-]/g, '') + '"]') !== null;
 
-        if (collapsed.indexOf(name) !== -1 && name !== hash && !holdsTarget && section.dataset.forceOpen !== '1') {
+        if (opened.indexOf(name) === -1 && name !== hash && !holdsTarget && section.dataset.forceOpen !== '1') {
             setCollapsed(section, true);
         }
 

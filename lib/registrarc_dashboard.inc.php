@@ -12,6 +12,10 @@
 function registrarc_dashboard_data($TourId) {
     $engagements = registrarc_load_engagements($TourId);
     $ageClasses = registrarc_load_age_classes($TourId);
+    $targetFaces = registrarc_load_target_faces($TourId);
+    $people = registrarc_dashboard_people($TourId);
+    $faces = [];
+    $faceIndex = [];
 
     $clubs = [];
     $clubDeps = [];
@@ -41,6 +45,16 @@ function registrarc_dashboard_data($TourId) {
 
         $sessions[$e['session']] = true;
         $special = registrarc_engagement_special_label($e);
+        $id = intval($e['engagement_id']);
+        $person = isset($people[$id]) ? $people[$id] : ['', ''];
+
+        // Blason de l'archer dans I@nseo, par son libellé (« Blason 40 cm »)
+        $face = isset($targetFaces[$id]) ? registrarc_target_face_label($targetFaces[$id]) : '';
+
+        if ($face !== '' && !isset($faceIndex[$face])) {
+            $faceIndex[$face] = count($faces);
+            $faces[] = $face;
+        }
 
         $records[] = [
             's' => (string)$e['session'],
@@ -58,6 +72,10 @@ function registrarc_dashboard_data($TourId) {
             'n' => $e['note'] !== '' ? 1 : 0,                                          // note
             'dep' => $e['deposit_id'] !== '' ? 1 : 0,                                  // chèque déposé
             'ci' => $e['checked_in'] !== '' ? 1 : 0,                                   // passé au greffe
+            'ct' => (string)substr((string)$e['checked_in'], 0, 16),                         // heure du passage (AAAA-MM-JJ HH:MM)
+            'f' => $face !== '' ? $faceIndex[$face] : -1,                              // blason (data.faces)
+            'dv' => $person[0],                                                        // arme (division I@nseo)
+            'sx' => $person[1],                                                        // F, H, '' si inconnu
             'ab' => $e['absent'] !== '' ? 1 : 0,                                       // signalé absent
             'rm' => !empty($e['removed']) ? 1 : 0,                                     // supprimé d'I@nseo, gardé pour son paiement
         ];
@@ -65,6 +83,13 @@ function registrarc_dashboard_data($TourId) {
 
     $sessions = array_map('strval', array_keys($sessions));
     sort($sessions, SORT_NATURAL);
+
+    // Places des départs réglés dans I@nseo : [capacité, prises, absents]
+    $places = [];
+
+    foreach (registrarc_session_places(registrarc_load_session_layouts($TourId), $engagements, $targetFaces) as $session => $p) {
+        $places[(string)$session] = [$p['capacity'], $p['taken'], $p['absent']];
+    }
 
     // Opérations de caisse : [date, type, montant, mode, départ, opérateur]
     $journal = [];
@@ -129,11 +154,54 @@ function registrarc_dashboard_data($TourId) {
         'club_places' => $clubPlaces,      // [commune, latitude, longitude, manual|auto|departement] ou null
         'departements' => (object)$departements,   // code => [nom, latitude, longitude], toujours un objet JSON
         'sessions' => $sessions,
+        'places' => (object)$places,       // départ => [capacité, places prises, absents], toujours un objet JSON
+        'faces' => $faces,                 // libellés des blasons
+        'divisions' => (object)registrarc_dashboard_divisions($TourId),   // code de l'arme => nom dans I@nseo
         'modes' => registrarc_load_payment_modes($TourId),
         'journal' => $journal,
         'deposits' => $deposits,
         'closures' => $closures,
     ];
+}
+
+// Arme (division) et sexe de chaque archer d'I@nseo (lecture seule) :
+// [EnId => [code de l'arme, 'F' ou 'H']]
+function registrarc_dashboard_people($TourId) {
+    $TourId = intval($TourId);
+    $out = [];
+
+    $rs = safe_r_sql("
+        SELECT EnId, TRIM(EnDivision) AS Division, EnSex
+        FROM Entries
+        WHERE EnTournament = $TourId
+          AND EnAthlete = 1
+    ");
+
+    while ($rs && ($row = safe_fetch($rs))) {
+        $out[intval($row->EnId)] = [(string)$row->Division, intval($row->EnSex) === 1 ? 'F' : 'H'];
+    }
+
+    return $out;
+}
+
+// Noms des armes du concours, dans l'ordre d'I@nseo : [code => nom]
+function registrarc_dashboard_divisions($TourId) {
+    $TourId = intval($TourId);
+    $out = [];
+
+    $rs = safe_r_sql("
+        SELECT TRIM(DivId) AS DivId, DivDescription
+        FROM Divisions
+        WHERE DivTournament = $TourId
+        ORDER BY DivViewOrder, DivId
+    ");
+
+    while ($rs && ($row = safe_fetch($rs))) {
+        $name = trim((string)$row->DivDescription);
+        $out[(string)$row->DivId] = $name !== '' ? $name : (string)$row->DivId;
+    }
+
+    return $out;
 }
 
 // Département d'un club d'après son numéro FFTA (3e et 4e chiffres, comme les

@@ -549,7 +549,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $message = $result['message'];
             $messageType = $result['type'];
         }
-    } elseif (isset($_POST['save_settings']) || isset($_POST['mail_test'])) {
+    } elseif (isset($_POST['mail_test'])) {
+        // E-mail de test (bouton de la carte Envoi par e-mail) : réglage enregistré, rien n'est modifié
+        $problem = registrarc_mail_account_problem(registrarc_load_mail_account());
+
+        if ($problem !== '') {
+            $message = 'E-mail de test non envoyé : ' . $problem;
+            $messageType = 'error';
+        } else {
+            $test = registrarc_mail_send_test($TourId);
+            $testTo = registrarc_load_mail_account()['from'];
+            $message = $test['ok']
+                ? 'E-mail de test envoyé à ' . $testTo . ' : vérifiez votre boîte de réception.'
+                : "L'e-mail de test n'est pas parti : " . $test['error'] . '.';
+            $messageType = $test['ok'] ? 'success' : 'error';
+        }
+    } elseif (isset($_POST['mail_forget'])) {
+        // Oublier le mot de passe d'envoi enregistré sur ce poste (copie de secours comprise)
+        $wasGmail = registrarc_load_mail_account()['provider'] === 'gmail';
+
+        if (!$dataDirStatus['ok'] || !registrarc_forget_mail_password()) {
+            $message = 'Mot de passe non effacé.' . registrarc_storage_error_suffix();
+            $messageType = 'error';
+        } else {
+            $message = "Mot de passe d'envoi effacé de cet ordinateur : aucun e-mail ne part tant qu'un nouveau n'est pas enregistré."
+                . ($wasGmail ? " Supprimez-le aussi dans votre compte Google, page Mots de passe des applications." : '');
+            $messageType = 'success';
+        }
+    } elseif (isset($_POST['save_settings'])) {
         if (!$dataDirStatus['ok']) {
             $message = "Enregistrement impossible : le dossier JSON n'est pas accessible en écriture.";
             $messageType = 'error';
@@ -686,13 +713,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!registrarc_save_mail_account(registrarc_mail_posted_account($_POST))) {
                     $message = "Paramètres enregistrés, sauf l'envoi par e-mail." . registrarc_storage_error_suffix();
                     $messageType = 'error';
-                } elseif (isset($_POST['mail_test'])) {
-                    $test = registrarc_mail_send_test($TourId);
-                    $testTo = registrarc_load_mail_account()['from'];
-                    $message = $test['ok']
-                        ? 'Paramètres enregistrés. E-mail de test envoyé à ' . $testTo . ' : vérifiez votre boîte de réception.'
-                        : "Paramètres enregistrés, mais l'e-mail de test n'est pas parti : " . $test['error'] . '.';
-                    $messageType = $test['ok'] ? 'success' : 'error';
                 }
             } else {
                 $message = "Erreur lors de l'écriture du fichier JSON." . registrarc_storage_error_suffix();
@@ -1296,10 +1316,14 @@ include('Common/Templates/head.php');
                 <code>{pieces}</code> « votre facture », « votre feuille de marque » ou les deux, <code>{structure}</code> nom affiché.
             </div>
 
+            <?php // Test et oubli : formulaire à part (#mailActionsForm), jamais déclenchés par Entrée ni par Enregistrer ?>
             <?php if ($canWrite): ?>
                 <div class="mail-test">
-                    <button type="submit" name="mail_test" value="1" formaction="#mail" class="btn-ghost" id="mailTestButton">Enregistrer et envoyer un e-mail de test</button>
-                    <span class="mail-vars">Les paramètres sont enregistrés, puis un e-mail part vers l'adresse d'envoi.</span>
+                    <button type="submit" form="mailActionsForm" name="mail_test" value="1" class="btn-ghost" id="mailTestButton" data-ready="<?php echo $mailAccount['saved'] && registrarc_mail_account_problem($mailAccount) === '' ? '1' : '0'; ?>">Envoyer un e-mail de test</button>
+                    <?php if ($mailAccount['password'] !== ''): ?>
+                        <button type="submit" form="mailActionsForm" name="mail_forget" value="1" class="btn-ghost mail-forget" onclick="return confirm('Effacer le mot de passe d\'envoi enregistré sur cet ordinateur ? Aucun e-mail ne partira tant qu\'un nouveau ne sera pas enregistré.');">Oublier le mot de passe</button>
+                    <?php endif; ?>
+                    <span class="mail-vars" id="mailTestHint" data-text="Avec le réglage enregistré : un e-mail part vers l'adresse d'envoi, rien n'est modifié.">Avec le réglage enregistré : un e-mail part vers l'adresse d'envoi, rien n'est modifié.</span>
                 </div>
             <?php endif; ?>
         </div>
@@ -1308,6 +1332,11 @@ include('Common/Templates/head.php');
         </div>
 
     </form>
+
+    <?php if ($canWrite): ?>
+        <?php // Envoi par e-mail : e-mail de test, oubli du mot de passe (boutons de la carte, attribut form) ?>
+        <form method="POST" action="#mail" id="mailActionsForm"><?php echo registrarc_form_fields($TourId); ?></form>
+    <?php endif; ?>
 
     <div class="settings-section" data-section="export"<?php echo $exchangePending ? ' data-force-open="1"' : ''; ?>>
     <div class="settings-banner" id="export" role="button" tabindex="0" aria-expanded="true" title="Replier / déplier cette partie">

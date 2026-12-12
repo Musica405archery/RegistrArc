@@ -21,7 +21,6 @@
     const data = JSON.parse(dataEl.textContent);
     const SVG_NS = 'http://www.w3.org/2000/svg';
     const PAGE_KEY = 'RegistrArcDashboardPage';
-    const MAX_ROWS = 12;
     const state = { page: 'greffe', session: '*', views: {} };
 
     try {
@@ -296,7 +295,6 @@
     }
 
     function compute() {
-        const inSession = function (s) { return state.session === '*' || s === state.session; };
         const R = data.records.filter(function (r) { return inSession(r.s); });
         const J = OPS.filter(function (op) { return inSession(op.session); });
         // Engagements supprimés d'I@nseo (gardés pour leur paiement) : comptés dans
@@ -322,7 +320,13 @@
             upgraded: 0,
             special: 0,
             notes: 0,
-            chequesPending: { count: 0, amount: 0 }
+            chequesPending: { count: 0, amount: 0 },
+            faces: {},            // blason => archers présents (absents exclus)
+            armes: {},            // arme => { F, H, X } (X : sexe inconnu)
+            checkins: [],         // heures de passage au greffe
+            dueChecked: 0,        // passés au greffe sans avoir payé
+            perArcher: {},        // archer => nombre d'engagements
+            places: { capacity: 0, taken: 0, absent: 0, sessions: 0 }
         };
 
         R.forEach(function (r) {
@@ -363,7 +367,7 @@
                 }
             }
 
-            add(A.sessions, r.s, { paid: paid, due: due, other: other, collected: r.p, remaining: r.d, checked: r.ci ? 1 : 0, count: 1 });
+            add(A.sessions, r.s, { paid: paid, due: due, other: other, collected: r.p, remaining: r.d, checked: r.ci ? 1 : 0, absent: r.ab ? 1 : 0, count: 1 });
             A.checked += r.ci ? 1 : 0;
             A.absent += r.ab ? 1 : 0;
             add(A.categories, r.cat, { count: 1 });
@@ -377,6 +381,28 @@
             A.upgraded += r.up;
             A.special += r.t !== 'Standard' ? 1 : 0;
             A.notes += r.n;
+            A.dueChecked += r.ci && due ? 1 : 0;
+            A.perArcher[r.a] = (A.perArcher[r.a] || 0) + 1;
+            add(A.armes, r.dv || '', { F: r.sx === 'F' ? 1 : 0, H: r.sx === 'H' ? 1 : 0, X: r.sx ? 0 : 1 });
+
+            if (!r.ab) {
+                add(A.faces, String(r.f), { count: 1 });
+            }
+
+            if (r.ct) {
+                A.checkins.push(r.ct);
+            }
+        });
+
+        // Places des départs réglés dans I@nseo : [capacité, prises, absents]
+        Object.keys(data.places || {}).forEach(function (s) {
+            if (inSession(s)) {
+                const p = data.places[s];
+                A.places.capacity += p[0];
+                A.places.taken += p[1];
+                A.places.absent += p[2];
+                A.places.sessions++;
+            }
         });
 
         A.expected = A.collected + A.remaining;
@@ -385,25 +411,54 @@
         return A;
     }
 
-    // Classement décroissant, avec regroupement de la fin en « Autres »
-    function topRows(rows, label) {
-        rows.sort(function (a, b) {
+    // Classement décroissant puis par nom, toutes les lignes (aucun regroupement en « Autres »)
+    function ranked(rows) {
+        return rows.sort(function (a, b) {
             return b.values.reduce(sum, 0) - a.values.reduce(sum, 0) || a.label.localeCompare(b.label, 'fr');
         });
+    }
 
-        if (rows.length <= MAX_ROWS) {
-            return rows;
+    function inSession(s) {
+        return state.session === '*' || s === state.session;
+    }
+
+    function bySessionOrder(a, b) {
+        return a.localeCompare(b, 'fr', { numeric: true });
+    }
+
+    // Passages au greffe par quart d'heure : [{ key: 'AAAA-MM-JJ HH:MM', count }], dans l'ordre
+    function checkinSlots(A) {
+        const slots = {};
+
+        A.checkins.forEach(function (t) {
+            const m = /^(\d{4}-\d{2}-\d{2}) (\d{2}):(\d{2})/.exec(t);
+
+            if (m) {
+                const key = m[1] + ' ' + m[2] + ':' + String(Math.floor(Number(m[3]) / 15) * 15).padStart(2, '0');
+                slots[key] = (slots[key] || 0) + 1;
+            }
+        });
+
+        return Object.keys(slots).sort().map(function (key) {
+            return { key: key, count: slots[key] };
+        });
+    }
+
+    // « 8h15 – 8h30 », précédé du jour si le greffe a ouvert plusieurs jours
+    function slotLabel(key, withDay) {
+        const h = Number(key.slice(11, 13));
+        const m = Number(key.slice(14, 16));
+        const end = h * 60 + m + 15;
+        const hm = function (hh, mm) { return hh + 'h' + String(mm).padStart(2, '0'); };
+        const label = hm(h, m) + ' – ' + hm(Math.floor(end / 60) % 24, end % 60);
+
+        if (!withDay) {
+            return label;
         }
 
-        const rest = rows.slice(MAX_ROWS - 1);
+        const day = new Date(key.slice(0, 10) + 'T12:00:00');
 
-        return rows.slice(0, MAX_ROWS - 1).concat([{
-            label: label + ' (' + rest.length + ')',
-            title: rest.length + ' ' + label.toLowerCase(),
-            values: rows[0].values.map(function (v, j) {
-                return rest.reduce(function (s, r) { return s + r.values[j]; }, 0);
-            })
-        }]);
+        return day.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' }) + ' · ' + label;
     }
 
     function sum(a, b) {
@@ -450,7 +505,8 @@
 
     // -----------------------------------------------------------------------
     // Barres horizontales (empilées si plusieurs séries)
-    // rows : [{ label, title, values: [..], extra: [{ value, label }], onSelect }]
+    // rows : [{ label, title, values: [..], extra: [{ value, label }], onSelect, valueLabel }]
+    // valueLabel : texte au bout de la barre à la place du total
     // -----------------------------------------------------------------------
     function renderBars(card, body, rows, series, opts) {
         const fmt = opts.format;
@@ -522,7 +578,7 @@
                 }
             });
 
-            group.appendChild(svg('text', { x: x(totals[i]) + 6, y: i * band + band / 2 + 4, class: 'rg-viz-value' }, fmt.v(totals[i])));
+            group.appendChild(svg('text', { x: x(totals[i]) + 6, y: i * band + band / 2 + 4, class: 'rg-viz-value' }, row.valueLabel || fmt.v(totals[i])));
 
             const show = function (px, py) {
                 const lines = series.map(function (s, j) {
@@ -647,8 +703,11 @@
         const jeunes = archers.filter(function (a) { return A.archers[a] === 'jeunes'; }).length;
         const clubs = Object.keys(A.clubArchers).length;
         const pct = percent(A.checked, A.R.length);
-        const toCheck = A.unassigned + A.upgraded + A.absent;
+        const toCheck = A.unassigned + A.upgraded + A.absent + A.notes;
         const checks = [];
+        const multi = Object.keys(A.perArcher).filter(function (a) { return A.perArcher[a] > 1; }).length;
+        const waiting = Math.max(0, A.R.length - A.checked - A.absent);
+        const free = Math.max(0, A.places.capacity - A.places.taken);
 
         if (A.unassigned) {
             checks.push(plural(A.unassigned, 'sans cible', 'sans cible'));
@@ -662,55 +721,163 @@
             checks.push(plural(A.absent, 'absent', 'absents'));
         }
 
-        return [
+        if (A.notes) {
+            checks.push(plural(A.notes, 'note pour le greffe', 'notes pour le greffe'));
+        }
+
+        const tiles = [
             { label: 'Archers', value: nf0.format(archers.length), sub: plural(jeunes, 'jeune', 'jeunes') + ' · ' + plural(archers.length - jeunes, 'adulte', 'adultes') + ' · ' + plural(clubs, 'club', 'clubs') },
-            { label: 'Engagements', value: nf0.format(A.R.length), sub: plural(A.counts.free, 'gratuit', 'gratuits') + ' · ' + plural(A.counts.refunded, 'remboursé', 'remboursés') },
-            { label: 'Passés au greffe', value: nf0.format(A.checked) + ' / ' + nf0.format(A.R.length), meter: pct, sub: A.R.length - A.checked ? plural(A.R.length - A.checked, 'engagement attendu', 'engagements attendus') : 'tout le monde est passé' },
-            { label: 'À vérifier', value: nf0.format(toCheck), warn: toCheck > 0, sub: toCheck ? checks.join(' · ') : 'rien à signaler' }
+            { label: 'Engagements', value: nf0.format(A.R.length), sub: plural(A.counts.free, 'gratuit', 'gratuits') + ' · ' + plural(A.counts.refunded, 'remboursé', 'remboursés') + (multi ? ' · ' + plural(multi, 'archer sur plusieurs départs', 'archers sur plusieurs départs') : '') },
+            { label: 'Passés au greffe', value: nf0.format(A.checked) + ' / ' + nf0.format(A.R.length), meter: pct, sub: waiting ? plural(waiting, 'engagement attendu', 'engagements attendus') : 'tout le monde est passé' }
         ];
+
+        // Places : seulement si les départs sont réglés dans I@nseo (cibles et archers par cible)
+        if (A.places.sessions) {
+            tiles.push({ label: 'Places occupées', value: nf0.format(A.places.taken) + ' / ' + nf0.format(A.places.capacity), meter: percent(A.places.taken, A.places.capacity), sub: free ? plural(free, 'place libre', 'places libres') + ' pour un engagement sur place' : 'complet' });
+        }
+
+        tiles.push(
+            { label: 'Non payés', value: nf0.format(A.counts.due), warn: A.dueChecked > 0, sub: A.counts.due ? euro(A.remaining) + ' à encaisser' + (A.dueChecked ? ' · ' + plural(A.dueChecked, 'déjà passé au greffe', 'déjà passés au greffe') : '') : 'tout est réglé' },
+            { label: 'À vérifier', value: nf0.format(toCheck), warn: toCheck > 0, sub: toCheck ? checks.join(' · ') : 'rien à signaler' }
+        );
+
+        return tiles;
+    }
+
+    // Une ligne par départ réglé dans I@nseo (filtre du départ appliqué)
+    function placeRows() {
+        const keys = Object.keys(data.places || {}).filter(inSession).sort(bySessionOrder);
+
+        return keys.map(function (k) {
+            const p = data.places[k];
+
+            return {
+                label: sessionLabel(k),
+                values: [p[1], Math.max(0, p[0] - p[1])],
+                valueLabel: nf0.format(p[1]) + ' / ' + nf0.format(p[0]),
+                extra: [{ value: nf0.format(p[2]), label: 'absents (place libérée)' }],
+                onSelect: state.session === '*' && keys.length > 1 ? function () { setSession(k); } : null
+            };
+        });
     }
     const GREFFE_CARDS = [
         {
             id: 'g-checkin',
             wide: true,
             title: 'Archers passés au greffe par départ',
-            subtitle: function () { return 'Passés et encore attendus.' + (state.session === '*' && data.sessions.length > 1 ? ' Cliquez sur un départ pour filtrer.' : ''); },
+            subtitle: function () { return 'Passés, encore attendus et signalés absents.' + (state.session === '*' && data.sessions.length > 1 ? ' Cliquez sur un départ pour filtrer.' : ''); },
             render: function (card, body, A, asTable) {
-                const keys = Object.keys(A.sessions).sort(function (a, b) { return a.localeCompare(b, 'fr', { numeric: true }); });
+                const keys = Object.keys(A.sessions).sort(bySessionOrder);
                 const rows = keys.map(function (k) {
                     const g = A.sessions[k];
+                    const checked = g.checked || 0;
+                    const absent = g.absent || 0;
 
                     return {
                         label: sessionLabel(k),
-                        values: [g.checked || 0, (g.count || 0) - (g.checked || 0)],
-                        extra: [{ value: nf0.format(g.checked || 0) + ' / ' + nf0.format(g.count || 0), label: 'passés' }],
+                        values: [checked, Math.max(0, (g.count || 0) - checked - absent), absent],
+                        extra: [{ value: nf0.format(checked) + ' / ' + nf0.format(g.count || 0), label: 'passés' }],
                         onSelect: state.session === '*' && keys.length > 1 ? function () { setSession(k); } : null
                     };
                 });
 
                 barsOrTable(card, body, asTable, rows, [
                     { name: 'Passés au greffe', color: COLOR.paid },
-                    { name: 'Attendus', color: COLOR.due }
+                    { name: 'Attendus', color: COLOR.due },
+                    { name: 'Absents', color: COLOR.other }
                 ], { format: FMT.count, header: 'Départ', empty: 'Aucun engagement.' });
+            }
+        },
+        {
+            id: 'g-affluence',
+            wide: true,
+            title: 'Affluence au greffe',
+            subtitle: function (A) {
+                const slots = checkinSlots(A);
+                const peak = slots.reduce(function (best, s) { return !best || s.count > best.count ? s : best; }, null);
+
+                return 'Passages au greffe par quart d\'heure, pour prévoir les bénévoles du prochain concours.'
+                    + (peak ? ' Pointe : ' + slotLabel(peak.key, false) + ' (' + plural(peak.count, 'passage', 'passages') + ').' : '');
+            },
+            render: function (card, body, A, asTable) {
+                const slots = checkinSlots(A);
+                const days = {};
+
+                slots.forEach(function (s) {
+                    days[s.key.slice(0, 10)] = true;
+                });
+
+                const withDay = Object.keys(days).length > 1;
+                const rows = slots.map(function (s) {
+                    return { label: slotLabel(s.key, withDay), values: [s.count] };
+                });
+
+                barsOrTable(card, body, asTable, rows, [{ name: 'Passages', color: COLOR.paid }],
+                    { format: FMT.count, header: 'Quart d\'heure', empty: 'Personne n\'est encore passé au greffe.' });
+            }
+        },
+        {
+            id: 'g-places',
+            title: 'Places des départs',
+            subtitle: function () { return 'Places prises et libres (cibles × archers par cible dans I@nseo) ; un absent libère sa place.'; },
+            render: function (card, body, A, asTable) {
+                barsOrTable(card, body, asTable, placeRows(), [
+                    { name: 'Places prises', color: COLOR.paid },
+                    { name: 'Places libres', color: 'var(--viz-series-1-track)' }
+                ], { format: FMT.count, header: 'Départ', empty: 'Aucun départ réglé dans I@nseo (nombre de cibles et d\'archers par cible).' });
+            }
+        },
+        {
+            id: 'g-faces',
+            title: 'Blasons à préparer',
+            subtitle: function () { return 'Archers présents par blason, absents exclus.' + (state.session === '*' && data.sessions.length > 1 ? ' Choisissez un départ en haut pour celui-ci seulement.' : ''); },
+            render: function (card, body, A, asTable) {
+                const rows = Object.keys(A.faces).map(function (f) {
+                    return { label: data.faces[Number(f)] || 'Blason non renseigné', values: [A.faces[f].count] };
+                });
+
+                barsOrTable(card, body, asTable, ranked(rows), [{ name: 'Archers', color: COLOR.paid }],
+                    { format: FMT.count, header: 'Blason', empty: 'Aucun archer présent.' });
+            }
+        },
+        {
+            id: 'g-armes',
+            title: 'Engagements par arme',
+            subtitle: function () { return 'Arcs classiques, à poulies, nus… femmes et hommes.'; },
+            render: function (card, body, A, asTable) {
+                const codes = Object.keys(A.armes);
+                const unknown = codes.some(function (d) { return A.armes[d].X > 0; });
+                const series = [
+                    { name: 'Femmes', color: COLOR.due },
+                    { name: 'Hommes', color: COLOR.paid }
+                ].concat(unknown ? [{ name: 'Non précisé', color: COLOR.other }] : []);
+                const rows = codes.map(function (d) {
+                    const g = A.armes[d];
+
+                    return { label: (data.divisions && data.divisions[d]) || d || 'Arme non précisée', values: [g.F || 0, g.H || 0].concat(unknown ? [g.X || 0] : []) };
+                });
+
+                barsOrTable(card, body, asTable, ranked(rows), series, { format: FMT.count, header: 'Arme', empty: 'Aucun engagement.' });
             }
         },
         {
             id: 'g-categories',
             title: 'Engagements par catégorie',
-            subtitle: function () { return 'Les catégories les plus nombreuses en premier.'; },
+            subtitle: function () { return 'Toutes les catégories, les plus nombreuses en premier.'; },
             render: function (card, body, A, asTable) {
                 const rows = Object.keys(A.categories).map(function (c) {
                     return { label: c || 'Sans catégorie', values: [A.categories[c].count] };
                 });
 
-                barsOrTable(card, body, asTable, asTable ? rows.sort(function (a, b) { return b.values[0] - a.values[0]; }) : topRows(rows, 'Autres catégories'),
+                barsOrTable(card, body, asTable, ranked(rows),
                     [{ name: 'Engagements', color: COLOR.paid }], { format: FMT.count, header: 'Catégorie', empty: 'Aucun engagement.' });
             }
         },
         {
             id: 'g-clubs',
-            title: 'Clubs les plus représentés',
-            subtitle: function () { return 'Nombre d\'archers par club.'; },
+            wide: true,
+            title: 'Archers par club',
+            subtitle: function () { return 'Tous les clubs, les plus représentés en premier.'; },
             render: function (card, body, A, asTable) {
                 const rows = Object.keys(A.clubArchers).map(function (c) {
                     const archers = Object.keys(A.clubArchers[c]).length;
@@ -718,7 +885,7 @@
                     return { label: data.clubs[c], values: [archers], extra: [{ value: nf0.format(A.clubs[c].count), label: 'engagements' }] };
                 });
 
-                barsOrTable(card, body, asTable, asTable ? rows.sort(function (a, b) { return b.values[0] - a.values[0]; }) : topRows(rows, 'Autres clubs'),
+                barsOrTable(card, body, asTable, ranked(rows),
                     [{ name: 'Archers', color: COLOR.paid }], { format: FMT.count, header: 'Club', empty: 'Aucun engagement.' });
             }
         },
@@ -1006,7 +1173,7 @@
                     return { label: data.clubs[c], values: [A.clubs[c].remaining], extra: [{ value: nf0.format(A.clubs[c].due), label: 'engagements à payer' }] };
                 });
 
-                barsOrTable(card, body, asTable, asTable ? rows.sort(function (a, b) { return b.values[0] - a.values[0]; }) : topRows(rows, 'Autres clubs'),
+                barsOrTable(card, body, asTable, ranked(rows),
                     [{ name: 'Reste dû', color: COLOR.due }], { format: FMT.euro, header: 'Club', empty: 'Rien à recouvrer : tout est réglé.' });
             }
         },
@@ -1379,15 +1546,18 @@
     }
 
     // -----------------------------------------------------------------------
-    // Parties repliables (bandeau + chevron), état retenu sur ce poste
+    // Parties repliables (bandeau + chevron) : toutes repliées à l'ouverture ;
+    // celles qu'on ouvre restent ouvertes dans cet onglet (retour après un
+    // formulaire), et la partie visée par l'adresse (#caisse) s'ouvre
     // -----------------------------------------------------------------------
-    const COLLAPSED_KEY = 'registrarc.dashboard.collapsed';
-    let collapsed = [];
+    const OPEN_KEY = 'registrarc.dashboard.open';
+    let opened = [];
 
     try {
-        collapsed = JSON.parse(localStorage.getItem(COLLAPSED_KEY) || '[]') || [];
+        opened = JSON.parse(sessionStorage.getItem(OPEN_KEY) || '[]') || [];
+        localStorage.removeItem('registrarc.dashboard.collapsed');   // ancien réglage (parties ouvertes par défaut)
     } catch (e) {
-        collapsed = [];
+        opened = [];
     }
 
     const hashSection = window.location.hash.replace('#', '');
@@ -1395,12 +1565,12 @@
     function saveCollapsed() {
         const list = [];
 
-        document.querySelectorAll('.rg-dash-section.is-collapsed').forEach(function (section) {
+        document.querySelectorAll('.rg-dash-section:not(.is-collapsed)').forEach(function (section) {
             list.push(section.getAttribute('data-section'));
         });
 
         try {
-            localStorage.setItem(COLLAPSED_KEY, JSON.stringify(list));
+            sessionStorage.setItem(OPEN_KEY, JSON.stringify(list));
         } catch (e) {
             // stockage indisponible : l'état n'est simplement pas retenu
         }
@@ -1415,7 +1585,7 @@
         const banner = section.querySelector('.rg-dash-banner');
         const name = section.getAttribute('data-section');
 
-        if (collapsed.indexOf(name) !== -1 && name !== hashSection) {
+        if (opened.indexOf(name) === -1 && name !== hashSection) {
             setCollapsed(section, true);
         }
 
