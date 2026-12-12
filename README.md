@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/module-I%40nseo-14336b" alt="Module I@nseo">
-  <img src="https://img.shields.io/badge/version-1.5.3-14336b" alt="Version 1.5.3">
+  <img src="https://img.shields.io/badge/version-1.5.4-14336b" alt="Version 1.5.4">
   <img src="https://img.shields.io/badge/langue-fran%C3%A7ais-14336b" alt="En français">
   <img src="https://img.shields.io/badge/tir%20%C3%A0%20l'arc-greffe-e3242b" alt="Tir à l'arc, greffe">
 </p>
@@ -697,11 +697,12 @@ Quand une nouvelle version existe, un bouton vert **⬆ Mise à jour** apparaît
 
 <img src="docs/images/bouton-mise-a-jour.png" alt="Bouton de mise à jour" width="100%">
 
-Le bouton ouvre une page avec la version installée, la nouvelle version et ses nouveautés : cliquez sur **Installer la version…**.
+Le bouton ouvre une page avec la version installée, la nouvelle version et ses nouveautés : cliquez sur **Installer la version…**. Seules les nouveautés de la dernière version sont affichées ; si vous sautez des versions, elles sont citées en dessous.
 
 <img src="docs/images/mise-a-jour.png" alt="Page de mise à jour" width="100%">
 
 - Vos paiements et vos réglages ne sont pas touchés.
+- Une fois la mise à jour faite, **📖 Voir les nouveautés de la version…** ouvre les [notes de version](#notes-de-version) de l'aide, celles des versions sautées comprises.
 - Chaque fichier téléchargé est vérifié avant d'être installé ; si un seul ne correspond pas, ou si l'installation échoue, rien n'est changé.
 - La mise à jour installe toujours la dernière version publiée, tous ses fichiers ensemble.
 - Le module vérifie s'il existe une nouvelle version toutes les 6 heures ; pour vérifier tout de suite, l'administrateur ouvre `update.php?force=1`.
@@ -712,7 +713,7 @@ Le bouton ouvre une page avec la version installée, la nouvelle version et ses 
 
 <br>
 
-La version est indiquée en petit en bas de la page **⚙ Paramètres** (par exemple « RegistrArc 1.5.3 ») et dans le sous-titre de l'aide. Le bouton de mise à jour n'apparaît que pour l'administrateur d'I@nseo, quand l'ordinateur a accès à internet et qu'une nouvelle version existe.
+La version est indiquée en petit en bas de la page **⚙ Paramètres** (par exemple « RegistrArc 1.5.4 ») et dans le sous-titre de l'aide. Le bouton de mise à jour n'apparaît que pour l'administrateur d'I@nseo, quand l'ordinateur a accès à internet et qu'une nouvelle version existe.
 
 </details>
 
@@ -720,9 +721,18 @@ La version est indiquée en petit en bas de la page **⚙ Paramètres** (par exe
 
 Ce qui change pour vous à chaque nouvelle version. La version installée est écrite en petit, en bas de la page **⚙ Paramètres**.
 
-### Version 1.5.3
+### Version 1.5.4
+
+- **Mise à jour du module : seules les nouveautés de la dernière version** sont affichées avant l'installation ; les versions sautées sont citées en dessous. Une fois la mise à jour faite, un bouton ouvre ces notes de version. Visible dès la mise à jour suivante. Voir [mettre à jour le module](#mettre-à-jour-le-module).
+
+<details>
+<summary><strong>Version 1.5.3</strong></summary>
+
+<br>
 
 - **Kiosk : un départ qui a commencé disparaît**, son bouton et ses archers, dès la **3e volée de la distance 1** reçue de l'ISK ou saisie flèche par flèche dans I@nseo, ou dès un score saisi en total dans I@nseo. Ses archers restent dans la liste des engagements. Voir [encaisser sur un téléphone](#encaisser-sur-un-téléphone-kiosk).
+
+</details>
 
 <details>
 <summary><strong>Version 1.5.2</strong></summary>
