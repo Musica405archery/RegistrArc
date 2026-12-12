@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/module-I%40nseo-14336b" alt="Module I@nseo">
-  <img src="https://img.shields.io/badge/version-1.5.2-14336b" alt="Version 1.5.2">
+  <img src="https://img.shields.io/badge/version-1.5.3-14336b" alt="Version 1.5.3">
   <img src="https://img.shields.io/badge/langue-fran%C3%A7ais-14336b" alt="En français">
   <img src="https://img.shields.io/badge/tir%20%C3%A0%20l'arc-greffe-e3242b" alt="Tir à l'arc, greffe">
 </p>
@@ -331,6 +331,8 @@ Le bouton **Kiosk** ouvre un écran fait pour encaisser debout, avec un téléph
 **En haut de l'écran** : **←** revient à la liste complète ; votre prénom, à droite, est retenu sur le téléphone et noté avec chaque paiement. Dessous, les archers à encaisser, la somme restante, les reçus demandés (pas encore faits), et les payés / gratuits avec leur interrupteur.
 
 **Les départs** : chaque bouton porte le **nom du départ saisi dans I@nseo** (« Samedi - 14h », « Dimanche Matin - 9h »), sur deux ou trois lignes s'il est long ; « Départ 1 », « Départ 2 »… s'il n'a pas de nom. Chaque archer de la liste porte aussi le nom de son départ, sur sa propre ligne au-dessus de sa catégorie et de son club. Dessous chaque bouton, le nombre de places encore libres, en vert, en orange à 10 places ou moins, et « complet » en rouge. Les places d'un départ sont celles réglées dans I@nseo (nombre de cibles × archers par cible) ; un archer signalé absent libère la sienne. Quand les départs ne tiennent pas sur la largeur de l'écran, les flèches **‹ ›** font défiler la rangée.
+
+**Un départ qui a commencé disparaît du Kiosk**, son bouton et ses archers, dès que les scores arrivent : la **3e volée de la distance 1** reçue de l'ISK ou saisie flèche par flèche dans I@nseo, ou un score saisi en total dans I@nseo. Ses archers restent dans la **liste des engagements**, pour un paiement tardif par exemple. Le Kiosk vérifie à chaque chargement de la page.
 
 **La butte de tir**, au bout de la rangée des départs, ouvre ou referme la carte des places ; elle est repliée à l'ouverture du Kiosk. La carte ne montre que les départs choisis qui ont **10 places libres ou moins** : leurs cibles restantes et leur blason, pour placer un archer de dernière minute, par exemple « 2 × Trispot · 40 cm · cible 5 ». Un départ complet, ou avec plus de 10 places, n'y figure pas : le nombre sous son bouton suffit. Sans aucun départ à 10 places ou moins, la butte n'apparaît pas.
 
@@ -710,7 +712,7 @@ Le bouton ouvre une page avec la version installée, la nouvelle version et ses 
 
 <br>
 
-La version est indiquée en petit en bas de la page **⚙ Paramètres** (par exemple « RegistrArc 1.5.2 ») et dans le sous-titre de l'aide. Le bouton de mise à jour n'apparaît que pour l'administrateur d'I@nseo, quand l'ordinateur a accès à internet et qu'une nouvelle version existe.
+La version est indiquée en petit en bas de la page **⚙ Paramètres** (par exemple « RegistrArc 1.5.3 ») et dans le sous-titre de l'aide. Le bouton de mise à jour n'apparaît que pour l'administrateur d'I@nseo, quand l'ordinateur a accès à internet et qu'une nouvelle version existe.
 
 </details>
 
@@ -718,7 +720,14 @@ La version est indiquée en petit en bas de la page **⚙ Paramètres** (par exe
 
 Ce qui change pour vous à chaque nouvelle version. La version installée est écrite en petit, en bas de la page **⚙ Paramètres**.
 
-### Version 1.5.2
+### Version 1.5.3
+
+- **Kiosk : un départ qui a commencé disparaît**, son bouton et ses archers, dès la **3e volée de la distance 1** reçue de l'ISK ou saisie flèche par flèche dans I@nseo, ou dès un score saisi en total dans I@nseo. Ses archers restent dans la liste des engagements. Voir [encaisser sur un téléphone](#encaisser-sur-un-téléphone-kiosk).
+
+<details>
+<summary><strong>Version 1.5.2</strong></summary>
+
+<br>
 
 **Tableau de bord et paramètres**
 
@@ -734,6 +743,8 @@ Ce qui change pour vous à chaque nouvelle version. La version installée est é
 - **Envoyer un e-mail de test** devient un bouton à part : **Enregistrer les paramètres** n'envoie plus d'e-mail.
 - **Oublier le mot de passe** efface le mot de passe d'envoi de cet ordinateur.
 - Plus aucune copie de secours du réglage d'envoi, qui pouvait garder un ancien mot de passe.
+
+</details>
 
 <details>
 <summary><strong>Version 1.5.1</strong></summary>

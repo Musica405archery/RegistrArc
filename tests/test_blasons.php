@@ -146,3 +146,29 @@ test('places des départs : un absent libère sa place, blason potentiel de chaq
     assert_same([3, 1, 4], array_column($faces, 'count'), 'cible 2 : C, D et la place de l\'absent');
     assert_same([[2], [1], [3]], array_column($faces, 'targets'));
 });
+
+test('départs commencés : 3e volée de la distance 1 (ISK ou flèches), ou score en total', function () {
+    $GLOBALS['test_db']['ends'] = [(object)['DiSession' => 1, 'DiArrows' => 3], (object)['DiSession' => 2, 'DiArrows' => 6]];
+
+    // Départ 1 : deux volées seulement ; départ 2 (6 flèches) : deux volées aussi
+    test_add_entry('A1', 'CLS1H', '1069012', 1, '1', 'A', ['d1_arrows' => 'AA9' . '987' . str_repeat(' ', 54)]);
+    test_add_entry('B1', 'CLS1H', '1069012', 2, '1', 'A', ['d1_arrows' => str_repeat('9', 12) . str_repeat(' ', 48)]);
+    assert_same([], registrarc_started_sessions(1), 'pas encore la 3e volée');
+
+    // Départ 1 : 3e volée saisie à la flèche (ISK importé ou saisie dans I@nseo)
+    $GLOBALS['test_db']['entries'][0]->d1_arrows = 'AA9987' . '876' . str_repeat(' ', 51);
+    assert_same(['1'], array_map('strval', array_keys(registrarc_started_sessions(1))));
+
+    // Départ 3 : score saisi en total dans I@nseo, sans flèche
+    test_add_entry('C1', 'CLS1H', '1069012', 3, '1', 'A', ['d1_score' => 280]);
+    // Départ 4 : 3e volée reçue de l'ISK, pas encore importée ; 2e volée seulement au départ 5
+    test_add_entry('D1', 'CLS1H', '1069012', 4);
+    $isk = function ($target, $end, $arrows, $distance = 1) {
+        return (object)['IskDtTargetNo' => $target, 'IskDtType' => 'Q', 'IskDtDistance' => $distance, 'IskDtEndNo' => $end, 'IskDtArrowstring' => $arrows];
+    };
+    $GLOBALS['test_db']['isk'] = [$isk('4.001A', 3, '987'), $isk('5.002B', 2, '999'), $isk('5.002B', 3, '999', 2)];
+
+    $started = array_map('strval', array_keys(registrarc_started_sessions(1)));
+    sort($started);
+    assert_same(['1', '3', '4'], $started, 'départ 2 : 2 volées de 6 flèches ; départ 5 : 3e volée de la distance 2 seulement');
+});

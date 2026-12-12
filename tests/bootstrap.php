@@ -34,7 +34,7 @@ $LegacyModuleName = 'Greffe2';
 // ---------------------------------------------------------------------------
 // Base I@nseo simulée : tables Tournament et Entries (avec Countries / Qualifications)
 // ---------------------------------------------------------------------------
-$GLOBALS['test_db'] = ['tournament' => null, 'entries' => [], 'targetfaces' => [], 'defaultfaces' => [], 'sessions' => [], 'emails' => [], 'distances' => [], 'divisions' => []];
+$GLOBALS['test_db'] = ['tournament' => null, 'entries' => [], 'targetfaces' => [], 'defaultfaces' => [], 'sessions' => [], 'emails' => [], 'distances' => [], 'divisions' => [], 'ends' => [], 'isk' => []];
 
 function test_set_tournament($organizerCode, $organizerName = 'Club organisateur', $name = 'Concours test') {
     $GLOBALS['test_db']['tournament'] = (object)[
@@ -92,6 +92,42 @@ function safe_r_sql($query) {
     // Adresses e-mail des archers (ExtraData, type E) : objets EdId, EdEmail
     if (strpos($query, 'FROM ExtraData') !== false) {
         return ['rows' => $GLOBALS['test_db']['emails']];
+    }
+
+    // Flèches par volée de la distance 1 : objets DiSession, DiArrows
+    if (strpos($query, 'DiDistance = 1') !== false) {
+        return ['rows' => isset($GLOBALS['test_db']['ends']) ? $GLOBALS['test_db']['ends'] : []];
+    }
+
+    // Scores de la distance 1 (départs commencés) : flèches et scores fixés sur
+    // l'engagement (d1_arrows, d1_score, score), comme la condition de la requête
+    if (strpos($query, 'QuD1Arrowstring') !== false) {
+        $rows = [];
+
+        foreach ($GLOBALS['test_db']['entries'] as $e) {
+            $arrows = isset($e->d1_arrows) ? $e->d1_arrows : '';
+            $d1 = isset($e->d1_score) ? $e->d1_score : 0;
+
+            if (intval($e->session_no) > 0 && (intval($e->score) > 0 || $d1 > 0 || trim($arrows) !== '')) {
+                $rows[] = (object)['QuSession' => $e->session_no, 'QuD1Arrowstring' => $arrows, 'QuD1Score' => $d1, 'QuScore' => $e->score];
+            }
+        }
+
+        return ['rows' => $rows];
+    }
+
+    // Volées reçues de l'ISK : objets IskDtTargetNo (« départ.cible lettre »), IskDtType,
+    // IskDtDistance, IskDtEndNo, IskDtArrowstring, filtrés comme la requête
+    if (strpos($query, 'FROM IskData') !== false) {
+        $rows = [];
+
+        foreach (isset($GLOBALS['test_db']['isk']) ? $GLOBALS['test_db']['isk'] : [] as $d) {
+            if ($d->IskDtType === 'Q' && intval($d->IskDtDistance) === 1 && intval($d->IskDtEndNo) >= 3 && trim($d->IskDtArrowstring) !== '') {
+                $rows[] = (object)['IskSession' => explode('.', $d->IskDtTargetNo)[0]];
+            }
+        }
+
+        return ['rows' => $rows];
     }
 
     // Flèches d'un départ complet : objets DiSession, Arrows
@@ -189,7 +225,7 @@ function test_reset() {
         }
     }
 
-    $GLOBALS['test_db'] = ['tournament' => null, 'entries' => [], 'targetfaces' => [], 'defaultfaces' => [], 'sessions' => [], 'emails' => [], 'distances' => [], 'divisions' => []];
+    $GLOBALS['test_db'] = ['tournament' => null, 'entries' => [], 'targetfaces' => [], 'defaultfaces' => [], 'sessions' => [], 'emails' => [], 'distances' => [], 'divisions' => [], 'ends' => [], 'isk' => []];
     $GLOBALS['test_module_params'] = [];
     // Envoi par e-mail : ni réseau ni PDF dans les tests
     unset($GLOBALS['registrarc_mail_transport'], $GLOBALS['registrarc_mail_pdf_maker'], $GLOBALS['registrarc_mail_invoice_pdf_maker']);
