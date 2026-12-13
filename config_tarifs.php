@@ -763,25 +763,18 @@ include('Common/Templates/head.php');
 <link rel="stylesheet" href="<?php echo registrarc_asset_url('assets/css/config_tarifs.css'); ?>">
 <link rel="stylesheet" href="<?php echo registrarc_asset_url('assets/css/mail.css'); ?>">
 
-<div class="registrarc-container">
-    <div class="registrarc-header">
-        <div>
-            <div class="registrarc-header-title">Paramètres</div>
-            <div class="registrarc-header-sub"><?php echo htmlspecialchars($tournamentName ?: "RegistrArc, le module de greffe pour I@nseo"); ?></div>
-            <!-- Numéro du concours : c'est lui qui figure dans le nom des fichiers JSON (data/settings_<n°>.json…) -->
-            <div class="registrarc-header-id">
-                Concours n° <strong><?php echo intval($TourId); ?></strong><?php echo $tournamentCode !== '' ? ' · code ' . htmlspecialchars($tournamentCode) : ''; ?>
-            </div>
-        </div>
+<?php
+// Bandeau commun (lib/registrarc_ui.inc.php). Numéro du concours, sur la ligne du
+// nom pour garder la hauteur du bandeau : c'est lui qui figure dans le nom des
+// fichiers JSON (data/settings_<n°>.json…)
+registrarc_page_header('Paramètres',
+    htmlspecialchars($tournamentName ?: "RegistrArc, le module de greffe pour I@nseo")
+    . ' <span class="rg-header-id">Concours n° <strong>' . intval($TourId) . '</strong>'
+    . ($tournamentCode !== '' ? ' · code ' . htmlspecialchars($tournamentCode) : '') . '</span>',
+    'settings', ['help' => 'aide.php#2-préparer-le-concours']);
+?>
 
-        <div class="header-actions">
-            <a href="index.php">Liste</a>
-            <a href="dashboard.php">Tableau de bord</a>
-            <a href="kiosk.php">Kiosk</a>
-            <a href="config_tarifs.php" class="is-active">⚙ Paramètres</a>
-            <a href="aide.php#2-préparer-le-concours">? Aide</a>
-        </div>
-    </div>
+<div class="registrarc-container">
 
     <?php if (!$dataDirStatus['ok']): ?>
         <div class="alert alert-warning">

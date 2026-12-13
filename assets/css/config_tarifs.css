@@ -29,41 +29,6 @@ body {
     color: var(--text);
 }
 
-/* --- En-tête -------------------------------------------------------------- */
-.registrarc-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px 24px;
-    background: var(--accent);
-    color: var(--on-accent);
-    margin: 0 -16px 16px;
-    padding: 14px 16px;
-}
-
-.registrarc-header-title {
-    font-size: 20px;
-    font-weight: 700;
-}
-
-.registrarc-header-sub {
-    color: var(--on-accent-muted);
-    font-size: 13px;
-    margin-top: 2px;
-}
-
-/* Numéro du concours (nom des fichiers JSON) */
-.registrarc-header-id {
-    display: inline-block;
-    margin-top: 6px;
-    padding: 2px 10px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.14);
-    color: var(--on-accent);
-    font-size: 12px;
-}
-
 /* --- Bandeaux de partie : séparation visuelle des grandes étapes ------------ */
 .settings-banner {
     display: flex;
@@ -141,28 +106,6 @@ body {
 .pm-chip strong { color: #1f2937; }
 .pm-chip .pm-icon { width: 24px; height: 24px; border-radius: 999px; }
 .pm-chip .pm-icon svg { width: 15px; height: 15px; }
-
-.header-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-.header-actions a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 34px;
-    padding: 0 12px;
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    border-radius: var(--radius);
-    color: var(--on-accent);
-    text-decoration: none;
-    font-weight: 600;
-    font-size: 13px;
-}
-
-.header-actions a:hover { background: rgba(255, 255, 255, 0.12); }
-.header-actions a.is-active { background: #fff; color: var(--accent); }
 
 /* --- Cartes --------------------------------------------------------------- */
 .registrarc-container .card {

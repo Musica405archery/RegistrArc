@@ -59,17 +59,22 @@ select {
     border: 0;
 }
 
-.app-shell {
+/* Colonne du Kiosk : 860 px au plus, centrée (recherche, départs, archers) ;
+   l'en-tête bleu prend toute la largeur de l'écran */
+.toolbar,
+.app-content {
     max-width: 860px;
-    margin: 0 auto;
+    margin-left: auto;
+    margin-right: auto;
 }
 
 /* --- En-tête ---------------------------------------------------------- */
-/* Ligne 1 : retour, titre et concours, opérateur ; ligne 2 : chiffres en tuiles */
+/* Ligne 1 : retour, titre et concours, opérateur ; ligne 2 : chiffres en tuiles.
+   Fond sur toute la largeur de l'écran, contenu aligné sur la colonne (860 px) */
 .topbar {
     background: var(--accent);
     color: var(--on-accent);
-    padding: 8px 12px 10px;
+    padding: 8px max(12px, calc((100% - 836px) / 2)) 10px;
 }
 
 .topbar-line {
@@ -290,7 +295,7 @@ select {
 .search-input-wrap input[type="text"] {
     width: 100%;
     height: 42px;
-    padding: 0 40px 0 12px;
+    padding: 0 12px;
     border: 1px solid var(--line-strong);
     border-radius: var(--radius);
     background: var(--surface);
@@ -303,18 +308,26 @@ select {
     box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15);
 }
 
-.search-clear {
-    position: absolute;
-    right: 4px;
-    top: 4px;
-    width: 34px;
-    height: 34px;
-    border: none;
-    background: none;
-    color: var(--muted);
+/* Croix rouge, comme dans la liste : efface la recherche et remet tous les filtres */
+.search-reset {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border: 1px solid #f3c4c4;
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--unpaid);
     font-size: 20px;
+    font-weight: 700;
+    line-height: 1;
     cursor: pointer;
 }
+
+.search-reset:hover { background: var(--unpaid); border-color: var(--unpaid); color: #fff; }
 
 /* Départs : défilent de gauche à droite (flèches au-delà de 4), bouton des places au bout */
 .sessions-row {

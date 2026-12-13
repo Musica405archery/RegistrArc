@@ -432,8 +432,10 @@ foreach ($rows as $r) {
             <div class="search-row">
                 <div class="search-input-wrap">
                     <input type="text" id="kioskSearch" placeholder="Nom, licence ou club" oninput="filterCards();" autocomplete="off" aria-label="Rechercher un nom, une licence, un club">
-                    <button type="button" class="search-clear" onclick="clearSearch();" aria-label="Effacer la recherche">×</button>
                 </div>
+
+                <!-- Croix rouge, comme dans la liste : efface la recherche et remet tous les filtres -->
+                <button type="button" class="search-reset" onclick="resetKioskFilters();" title="Effacer la recherche et réinitialiser les filtres" aria-label="Effacer la recherche et réinitialiser les filtres">✕</button>
 
                 <button type="button" id="selectAllBtn" class="select-all" onclick="toggleSelectAllVisible();">
                     <span id="selectAllLabel">Tout sélectionner</span>

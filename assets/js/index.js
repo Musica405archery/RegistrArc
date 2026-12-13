@@ -48,6 +48,9 @@ function updateSelectionTotals(selectedIds) {
     document.querySelectorAll('.js-sel-amount').forEach(node => {
         node.textContent = selected ? formatMontant(total) : node.dataset.shown;
     });
+
+    // Texte plus long avec une sélection : le récapitulatif peut passer sur deux lignes
+    syncStickyBottoms();
 }
 
 function updateBulkInvoiceButton() {
@@ -455,6 +458,7 @@ document.addEventListener('DOMContentLoaded', function() {
     initRowMenus();
     initFdm();
     initHorizontalScrollbars();
+    window.addEventListener('resize', syncStickyBottoms);
 });
 
 // Tableau plus large que la fenêtre : sa barre de défilement horizontale est
@@ -471,17 +475,6 @@ function initHorizontalScrollbars() {
         bar.appendChild(inner);
         box.after(bar);
         box.classList.add('has-hscroll');
-
-        // Cadre défilant d'I@nseo (#Content) : sa marge basse est compensée
-        // pour que la barre touche le bas de l'écran
-        for (let el = box.parentElement; el; el = el.parentElement) {
-            const style = getComputedStyle(el);
-
-            if (style.overflowY === 'auto' || style.overflowY === 'scroll') {
-                bar.style.bottom = '-' + (parseFloat(style.paddingBottom) || 0) + 'px';
-                break;
-            }
-        }
 
         const update = () => {
             inner.style.width = box.scrollWidth + 'px';
@@ -513,6 +506,46 @@ function initHorizontalScrollbars() {
         }
 
         update();
+    });
+
+    syncStickyBottoms();
+}
+
+// Marge basse du cadre défilant d'I@nseo (#Content) : compensée pour que les
+// barres collées en bas de la liste touchent le bas de l'écran
+function scrollerBottomPadding(el) {
+    for (let node = el ? el.parentElement : null; node; node = node.parentElement) {
+        const style = getComputedStyle(node);
+
+        if (style.overflowY === 'auto' || style.overflowY === 'scroll') {
+            return parseFloat(style.paddingBottom) || 0;
+        }
+    }
+
+    return 0;
+}
+
+// Récapitulatif (nombre, montant) collé en bas de l'écran ; la barre de
+// défilement horizontal du tableau se place juste au-dessus. Rappelée après la
+// recherche en direct, au redimensionnement et quand la sélection change le texte
+function syncStickyBottoms() {
+    const list = document.getElementById('engagementsList');
+
+    if (!list) {
+        return;
+    }
+
+    const pad = scrollerBottomPadding(list);
+    const summary = list.querySelector('.summary-footer');
+
+    if (summary) {
+        summary.style.bottom = (-pad) + 'px';
+    }
+
+    const height = summary ? summary.offsetHeight : 0;
+
+    list.querySelectorAll('.table-hscroll').forEach(bar => {
+        bar.style.bottom = (height - pad) + 'px';
     });
 }
 
