@@ -322,15 +322,36 @@ function syncPaymentModes() {
     });
 }
 
-function clearSearch() {
+// Croix rouge à côté de la recherche, comme dans la liste : efface la recherche et remet
+// tous les filtres (tous les départs cochés, payés et gratuits masqués), puis le curseur
+// revient dans la recherche
+function resetKioskFilters() {
     const input = document.getElementById('kioskSearch');
+    const showPaidCheckbox = document.getElementById('showPaidCheckbox');
+    const scroller = document.getElementById('sessionsScroll');
 
     if (input) {
         input.value = '';
-        input.focus();
+    }
+
+    sessionCheckboxes().forEach(cb => {
+        cb.checked = true;
+    });
+
+    if (showPaidCheckbox) {
+        showPaidCheckbox.checked = false;
+    }
+
+    if (scroller) {
+        scroller.scrollLeft = 0;
     }
 
     filterCards();
+    updateSessionArrows();
+
+    if (input) {
+        input.focus();
+    }
 }
 
 function selectedBulkCheckboxes() {

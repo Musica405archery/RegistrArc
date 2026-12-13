@@ -614,21 +614,14 @@ $categoryHtml = function (array $e) {
 };
 ?>
 
-<div class="registrarc-container">
-    <div class="registrarc-header">
-        <div>
-            <div class="registrarc-header-title">Gestion des engagements</div>
-            <div class="registrarc-header-sub"><?php echo htmlspecialchars($tournamentName ?: "RegistrArc, le module de greffe pour I@nseo"); ?></div>
-        </div>
+<?php
+// Bandeau commun (lib/registrarc_ui.inc.php), avec le bouton Mise à jour affiché par checkModuleUpdate()
+registrarc_page_header('Gestion des engagements', htmlspecialchars($tournamentName ?: "RegistrArc, le module de greffe pour I@nseo"), 'index', [
+    'before' => '<a href="update.php" id="registrarcUpdateBtn" class="btn-update" hidden>⬆ Mise à jour</a>',
+]);
+?>
 
-        <div class="header-actions">
-            <a href="update.php" id="registrarcUpdateBtn" class="btn-update" hidden>⬆ Mise à jour</a>
-            <a href="dashboard.php">Tableau de bord</a>
-            <a href="kiosk.php">Kiosk</a>
-            <a href="config_tarifs.php">⚙ Paramètres</a>
-            <a href="aide.php">? Aide</a>
-        </div>
-    </div>
+<div class="registrarc-container">
 
     <?php if ($isClosed): ?>
         <div class="alert alert-info">
