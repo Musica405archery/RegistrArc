@@ -20,30 +20,42 @@ function registrarc_asset_url($rel) {
     return htmlspecialchars($rel . (is_file($file) ? '?v=' . filemtime($file) : ''));
 }
 
-function registrarc_page_open($title, $subtitle, $active) {
+// Bandeau commun à toutes les pages du module (liste, tableau de bord,
+// paramètres, aide…) : même taille partout, hors de la colonne de la page, et
+// le bouton de la page ouverte en blanc. $subtitleHtml est déjà échappé.
+// $options : 'help' = adresse du bouton Aide (partie de l'aide utile ici),
+// 'before' = HTML placé avant les boutons (bouton Mise à jour de la liste)
+function registrarc_page_header($title, $subtitleHtml, $active, array $options = []) {
     $links = [
         'index' => ['index.php', 'Liste'],
-        'dashboard' => ['dashboard.php', 'Tableau de bord'],
         'kiosk' => ['kiosk.php', 'Kiosk'],
+        'dashboard' => ['dashboard.php', 'Tableau de bord'],
         'settings' => ['config_tarifs.php', '⚙ Paramètres'],
-        'aide' => ['aide.php', '? Aide'],
+        'aide' => [isset($options['help']) ? $options['help'] : 'aide.php', '? Aide'],
     ];
     ?>
     <link rel="stylesheet" href="<?php echo registrarc_asset_url('assets/css/admin.css'); ?>">
 
-    <div class="rg">
-        <div class="rg-header">
-            <div>
-                <h1><?php echo htmlspecialchars($title); ?></h1>
-                <div class="rg-sub"><?php echo htmlspecialchars($subtitle); ?></div>
-            </div>
-
-            <nav class="rg-nav">
-                <?php foreach ($links as $key => $link): ?>
-                    <a href="<?php echo $link[0]; ?>" class="<?php echo $key === $active ? 'is-active' : ''; ?>"><?php echo htmlspecialchars($link[1]); ?></a>
-                <?php endforeach; ?>
-            </nav>
+    <div class="rg-header">
+        <div class="rg-header-text">
+            <h1 class="rg-title"><?php echo htmlspecialchars($title); ?></h1>
+            <div class="rg-sub"><?php echo $subtitleHtml; ?></div>
         </div>
+
+        <nav class="rg-nav" aria-label="Pages de RegistrArc">
+            <?php echo isset($options['before']) ? $options['before'] : ''; ?>
+            <?php foreach ($links as $key => $link): ?>
+                <a href="<?php echo htmlspecialchars($link[0]); ?>"<?php echo $key === $active ? ' class="is-active" aria-current="page"' : ''; ?>><?php echo htmlspecialchars($link[1]); ?></a>
+            <?php endforeach; ?>
+        </nav>
+    </div>
+    <?php
+}
+
+function registrarc_page_open($title, $subtitle, $active) {
+    registrarc_page_header($title, htmlspecialchars($subtitle), $active);
+    ?>
+    <div class="rg">
     <?php
 }
 

@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/module-I%40nseo-14336b" alt="Module I@nseo">
-  <img src="https://img.shields.io/badge/version-1.5.5-14336b" alt="Version 1.5.5">
+  <img src="https://img.shields.io/badge/version-1.5.6-14336b" alt="Version 1.5.6">
   <img src="https://img.shields.io/badge/langue-fran%C3%A7ais-14336b" alt="En français">
   <img src="https://img.shields.io/badge/tir%20%C3%A0%20l'arc-greffe-e3242b" alt="Tir à l'arc, greffe">
 </p>
@@ -215,6 +215,7 @@ C'est l'écran principal. Chaque ligne est un départ d'un archer : licence, nom
 
 - **Chercher** : par club (repéré par son numéro de structure, affiché en petit après le nom : deux clubs au même nom restent distincts), catégorie, départ, statut (payés, non payés, gratuits, remboursés, absents) ou en tapant un nom, une licence, un club. La liste suit la frappe. Pour **plusieurs archers à la fois**, séparez les recherches par un point-virgule : `terrieur ; 812137B ; dupont`. La **croix rouge** ✕ remet tous les filtres à zéro.
 - **Trier** : cliquez sur le titre d'une colonne, puis à nouveau pour inverser l'ordre.
+- **Récapitulatif toujours visible** : le nombre de lignes et le montant total restent collés en bas de l'écran pendant que la liste défile, comme la barre du Kiosk.
 - **Petit écran** : dans les trois vues, si la fenêtre est trop étroite, seul le tableau défile de gauche à droite, avec une barre collée en bas de l'écran, toujours visible sans descendre au dernier archer (ou Maj + molette sur le tableau) ; la page ne s'élargit pas et les boutons restent à l'écran.
 - **Trois vues**, avec l'interrupteur à droite du titre « Actions sur les engagements sélectionnés » :
 
@@ -238,7 +239,7 @@ Au bout de chaque ligne, toujours au même endroit :
 | **Actions ▾** | un menu avec ce qui est possible pour la ligne : **Facture**, **Note pour le greffe**, **Présent : retirer l'absence** pour un archer [signalé absent](#les-archers-absents), puis, pour un archer payé, **Rembourser…** et **Annuler le paiement** (en rouge) ; pour un archer remboursé, **Supprimer le paiement**. Payé en mode Gratuit ou à 0 € : rien à rembourser ni à annuler, seulement **Facture** et **Note**, et **Changer le mode de paiement…**, qui corrige une erreur de saisie (voir [rembourser, corriger, noter](#rembourser-corriger-noter)). Sur un chèque déjà déposé, « Annuler le paiement » est grisé : il ne peut plus qu'être remboursé. |
 | **Reçu demandé** | le tag orange d'un archer qui attend un reçu : il ouvre sa facture (voir [les factures](#les-factures)) |
 
-- **Plusieurs archers** : cochez leurs lignes, choisissez le mode de paiement en haut de la liste, puis **Valider**. Le nombre de lignes cochées s'affiche devant les boutons, et le total en bas de la liste devient celui des engagements cochés (« Total sélectionné ») ; sans rien de coché, c'est le total des engagements affichés. **Valider**, **Supprimer le paiement** et **Rembourser** s'activent à partir de 2 engagements cochés ; pour un seul, utilisez les boutons de sa ligne.
+- **Plusieurs archers** : cochez leurs lignes, choisissez le mode de paiement en haut de la liste, puis **Valider**. Le nombre de lignes cochées s'affiche devant les boutons, et le total en bas de l'écran devient celui des engagements cochés (« Total sélectionné ») ; sans rien de coché, c'est le total des engagements affichés. **Valider**, **Supprimer le paiement** et **Rembourser** s'activent à partir de 2 engagements cochés ; pour un seul, utilisez les boutons de sa ligne.
 - **Un chèque pour plusieurs archers** : en validant au moins 2 archers par chèque, RegistrArc propose un **chèque groupé** ; ils iront ensemble sur la remise de chèques.
 
 Les autres boutons : **Facture** et **Facture groupée** ([les factures](#les-factures)), **Remise de chèque** ([la remise de chèques](#la-remise-de-chèques)), **Accueil greffe** ([la feuille d'accueil du greffe](#la-feuille-daccueil-du-greffe)).
@@ -322,7 +323,7 @@ Le bouton **Kiosk** ouvre un écran fait pour encaisser debout, avec un téléph
   </tr>
 </table>
 
-1. **Trouvez l'archer** : nom, licence ou club dans la recherche, ou choix du départ. Seuls les archers qui doivent encore payer sont affichés ; l'interrupteur **payés / gratuits**, en haut, montre tout le monde.
+1. **Trouvez l'archer** : nom, licence ou club dans la recherche, ou choix du départ. Seuls les archers qui doivent encore payer sont affichés ; l'interrupteur **payés / gratuits**, en haut, montre tout le monde. La **croix rouge** à côté de la recherche efface la recherche et remet tous les filtres : tous les départs, payés et gratuits masqués.
 2. **Touchez sa ligne**, ou plusieurs. **Tout sélectionner**, à côté de la recherche, coche toutes les lignes affichées (le nombre est écrit dessous). Le total apparaît en bas.
 3. **Choisissez le mode de paiement**, cochez **Reçu demandé** si besoin, puis **Encaisser**. En mode **Gratuit**, le total et le bouton indiquent **0 €**.
 
@@ -713,7 +714,7 @@ Le bouton ouvre une page avec la version installée, la nouvelle version et ses 
 
 <br>
 
-La version est indiquée en petit en bas de la page **⚙ Paramètres** (par exemple « RegistrArc 1.5.5 ») et dans le sous-titre de l'aide. Le bouton de mise à jour n'apparaît que pour l'administrateur d'I@nseo, quand l'ordinateur a accès à internet et qu'une nouvelle version existe.
+La version est indiquée en petit en bas de la page **⚙ Paramètres** (par exemple « RegistrArc 1.5.6 ») et dans le sous-titre de l'aide. Le bouton de mise à jour n'apparaît que pour l'administrateur d'I@nseo, quand l'ordinateur a accès à internet et qu'une nouvelle version existe.
 
 </details>
 
@@ -721,7 +722,9 @@ La version est indiquée en petit en bas de la page **⚙ Paramètres** (par exe
 
 Ce qui change pour vous à chaque nouvelle version. La version installée est écrite en petit, en bas de la page **⚙ Paramètres**.
 
-### Version 1.5.5
+### Version 1.5.6
+
+Avec les nouveautés de la 1.5.5, publiée le même jour.
 
 - **Kiosk : tous les départs sont de nouveau affichés**, même ceux qui ont commencé, avec leurs archers. La 1.5.3 les masquait.
 - **Kiosk : plus de places libres sous un départ commencé**, dès la 3e volée de la distance 1 reçue de l'ISK ou saisie flèche par flèche dans I@nseo, ou dès un score saisi en total ; il sort aussi de la carte des places. Voir [encaisser sur un téléphone](#encaisser-sur-un-téléphone-kiosk).
@@ -730,6 +733,10 @@ Ce qui change pour vous à chaque nouvelle version. La version installée est é
 - **Liste : barre d'actions resserrée**, elle tient sur une ligne dès un écran de 1 280 px ; l'envoi par e-mail des engagements cochés est réduit à une enveloppe et au badge **Preview**.
 - **Liste : total des engagements cochés** : dès qu'un engagement est coché, le total et le nombre en bas de la liste sont ceux de la sélection, plus ceux des engagements affichés. Voir [encaisser à l'ordinateur](#encaisser-à-lordinateur).
 - **Tableau de bord : graphique « Encaissé au fil du temps » retiré** de la vue Trésorier ; les opérations restent dans la [caisse](#la-caisse).
+- **Bandeau du haut identique sur toutes les pages** : même taille partout, sauf dans le Kiosk qui garde le sien (liste, tableau de bord, paramètres, aide, caisse…) ; les boutons restent à la même place d'une page à l'autre et celui de la page ouverte est en blanc, **Liste** compris. Ordre des boutons : Liste, Kiosk, Tableau de bord, ⚙ Paramètres, ? Aide.
+- **Liste : récapitulatif toujours visible** : le nombre de lignes et le montant total restent collés en bas de l'écran pendant que la liste défile, comme la barre du Kiosk, dans les trois vues.
+- **Kiosk : croix rouge à côté de la recherche**, comme dans la liste : elle efface la recherche et remet tous les filtres (tous les départs, payés et gratuits masqués). Voir [encaisser sur un téléphone](#encaisser-sur-un-téléphone-kiosk).
+- **Kiosk : en-tête bleu sur toute la largeur de l'écran** ; la recherche et les archers restent dans la colonne du milieu.
 
 <details>
 <summary><strong>Version 1.5.4</strong></summary>
