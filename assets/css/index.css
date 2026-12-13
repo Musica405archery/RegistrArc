@@ -129,37 +129,42 @@ body {
 }
 
 /* Actions : titre et barre à gauche ; à droite, le choix de la vue
-   (à la hauteur du titre) et l'opérateur dessous */
+   (à la hauteur du titre) et l'opérateur dessous. Grille : la colonne de
+   droite n'a que la largeur du champ Opérateur, le choix de la vue passe
+   sur la ligne du titre, ce qui laisse la place aux boutons de la barre */
 .actions-layout {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px 18px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0 12px;
 }
 
-.actions-main { flex: 1; min-width: 0; }
+.actions-main,
+.actions-side { display: contents; }
 
-.actions-side {
-    display: flex;
-    flex: none;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 8px;
-    margin-top: -4px;
-}
+.actions-layout .card-title { grid-area: 1 / 1; }
+.actions-layout #bulkForm { grid-area: 2 / 1; min-width: 0; }
+.actions-layout .view-switch { grid-area: 1 / 1 / 2 / 3; justify-self: end; margin: -4px 0 8px; }
+.actions-layout .operator-field { grid-area: 2 / 2; }
 
-.operator-field input { width: 150px; min-width: 0; }
+.actions-layout .operator-field input[type="text"] { width: 120px; min-width: 0; }
 
 @media (max-width: 700px) {
-    .actions-layout { flex-direction: column; align-items: stretch; }
-    .actions-side { align-items: flex-start; margin-top: 0; }
+    .actions-layout { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
+    .actions-layout .card-title { margin-bottom: 0; }
+    .actions-layout .view-switch { justify-self: start; margin: 0; }
+    .actions-layout .card-title,
+    .actions-layout #bulkForm,
+    .actions-layout .view-switch,
+    .actions-layout .operator-field { grid-area: auto; }
 }
 
-/* Boutons un peu plus serrés */
-.bulk-row { gap: 10px 12px; }
-.bulk-row .filter-actions { gap: 6px; }
+/* Boutons serrés : toute la barre tient sur une ligne dès 1 280 px environ */
+.filters-row.bulk-row { gap: 8px; }
+.bulk-row .filter-actions { gap: 5px; }
 .bulk-row .filter-actions > button,
-.bulk-row .filter-actions > a { padding: 0 10px; font-size: 13px; }
-.bulk-row .filter-group select { min-width: 140px; }
+.bulk-row .filter-actions > a { padding: 0 8px; font-size: 13px; }
+.bulk-row .filter-group select { min-width: 130px; }
 
 
 /* Barre d'action compacte : boutons sur une ligne, un seul compteur */
@@ -170,7 +175,7 @@ body {
     display: inline-flex;
     align-items: center;
     height: 34px;
-    padding: 0 10px;
+    padding: 0 8px;
     border-radius: 999px;
     background: var(--accent-soft);
     color: var(--accent);

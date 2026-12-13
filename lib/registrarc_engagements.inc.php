@@ -94,7 +94,7 @@ function registrarc_toggle_checkin($TourId, $engagementId) {
         } else {
             $entry['checked_in'] = date('Y-m-d H:i:s');
             $entry['checked_in_by'] = registrarc_operator_name();
-            unset($entry['absent'], $entry['absent_by']);
+            unset($entry['absent'], $entry['absent_by'], $entry['absent_seen']);
         }
 
         $info[$key] = $entry;
@@ -121,7 +121,7 @@ function registrarc_mark_checked_in($TourId, array $ids) {
             if (empty($entry['checked_in'])) {
                 $entry['checked_in'] = $now;
                 $entry['checked_in_by'] = $operator;
-                unset($entry['absent'], $entry['absent_by']);
+                unset($entry['absent'], $entry['absent_by'], $entry['absent_seen']);
                 $info[$key] = $entry;
             }
         }
@@ -154,7 +154,7 @@ function registrarc_set_absent($TourId, array $ids, $absent) {
 
                 unset($entry['checked_in'], $entry['checked_in_by']);
             } else {
-                unset($entry['absent'], $entry['absent_by']);
+                unset($entry['absent'], $entry['absent_by'], $entry['absent_seen']);
             }
 
             $info[$key] = $entry;
@@ -200,6 +200,28 @@ function registrarc_normalize_greffe_options($options) {
     }
 
     return $out;
+}
+
+// Le greffe a pris en compte le signalement « absent » (clic sur l'archer dans le bandeau
+// « Signalés absents » de la liste) : l'archer quitte le bandeau mais reste signalé absent
+// (liste, factures, Kiosk). L'heure du signalement vu est retenue : signalé de nouveau
+// après un retrait, il revient dans le bandeau.
+function registrarc_ack_absent($TourId, array $ids) {
+    $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+
+    if (empty($ids)) {
+        return true;
+    }
+
+    return registrarc_update_archer_info($TourId, function (array &$info) use ($ids) {
+        foreach ($ids as $id) {
+            $key = (string)$id;
+
+            if (isset($info[$key]) && is_array($info[$key]) && !empty($info[$key]['absent'])) {
+                $info[$key]['absent_seen'] = (string)$info[$key]['absent'];
+            }
+        }
+    });
 }
 
 function registrarc_load_greffe_options($TourId) {
@@ -317,6 +339,7 @@ function registrarc_removed_engagement($id, array $payment, array $info, $journa
         'checked_in_by' => '',
         'absent' => '',
         'absent_by' => '',
+        'absent_seen' => false,
         'adjustments' => [],
         'amount_due' => $amount,
         'payment' => $payment,
@@ -503,6 +526,8 @@ function registrarc_load_engagements($TourId, $refresh = false) {
         // Signalé absent (Kiosk) : date du signalement, '' sinon
         $entry['absent'] = isset($info['absent']) ? (string)$info['absent'] : '';
         $entry['absent_by'] = isset($info['absent_by']) ? (string)$info['absent_by'] : '';
+        // Signalement vu par le greffe (bandeau de la liste) : seulement celui-là, pas un plus récent
+        $entry['absent_seen'] = $entry['absent'] !== '' && isset($info['absent_seen']) && (string)$info['absent_seen'] === $entry['absent'];
         $entry['removed'] = false;
 
         $entry['adjustments'] = [];

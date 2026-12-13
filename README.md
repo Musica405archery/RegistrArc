@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/module-I%40nseo-14336b" alt="Module I@nseo">
-  <img src="https://img.shields.io/badge/version-1.5.4-14336b" alt="Version 1.5.4">
+  <img src="https://img.shields.io/badge/version-1.5.5-14336b" alt="Version 1.5.5">
   <img src="https://img.shields.io/badge/langue-fran%C3%A7ais-14336b" alt="En français">
   <img src="https://img.shields.io/badge/tir%20%C3%A0%20l'arc-greffe-e3242b" alt="Tir à l'arc, greffe">
 </p>
@@ -238,7 +238,7 @@ Au bout de chaque ligne, toujours au même endroit :
 | **Actions ▾** | un menu avec ce qui est possible pour la ligne : **Facture**, **Note pour le greffe**, **Présent : retirer l'absence** pour un archer [signalé absent](#les-archers-absents), puis, pour un archer payé, **Rembourser…** et **Annuler le paiement** (en rouge) ; pour un archer remboursé, **Supprimer le paiement**. Payé en mode Gratuit ou à 0 € : rien à rembourser ni à annuler, seulement **Facture** et **Note**, et **Changer le mode de paiement…**, qui corrige une erreur de saisie (voir [rembourser, corriger, noter](#rembourser-corriger-noter)). Sur un chèque déjà déposé, « Annuler le paiement » est grisé : il ne peut plus qu'être remboursé. |
 | **Reçu demandé** | le tag orange d'un archer qui attend un reçu : il ouvre sa facture (voir [les factures](#les-factures)) |
 
-- **Plusieurs archers** : cochez leurs lignes, choisissez le mode de paiement en haut de la liste, puis **Valider**. Le nombre de lignes cochées s'affiche devant les boutons. **Valider**, **Supprimer le paiement** et **Rembourser** s'activent à partir de 2 engagements cochés ; pour un seul, utilisez les boutons de sa ligne.
+- **Plusieurs archers** : cochez leurs lignes, choisissez le mode de paiement en haut de la liste, puis **Valider**. Le nombre de lignes cochées s'affiche devant les boutons, et le total en bas de la liste devient celui des engagements cochés (« Total sélectionné ») ; sans rien de coché, c'est le total des engagements affichés. **Valider**, **Supprimer le paiement** et **Rembourser** s'activent à partir de 2 engagements cochés ; pour un seul, utilisez les boutons de sa ligne.
 - **Un chèque pour plusieurs archers** : en validant au moins 2 archers par chèque, RegistrArc propose un **chèque groupé** ; ils iront ensemble sur la remise de chèques.
 
 Les autres boutons : **Facture** et **Facture groupée** ([les factures](#les-factures)), **Remise de chèque** ([la remise de chèques](#la-remise-de-chèques)), **Accueil greffe** ([la feuille d'accueil du greffe](#la-feuille-daccueil-du-greffe)).
@@ -295,7 +295,7 @@ Comme à l'écran, une catégorie en rouge signale un archer surclassé, un blas
 
 Un archer manque à l'appel ? Signalez-le depuis le [Kiosk](#encaisser-sur-un-téléphone-kiosk) avec le bouton **Absent**. Dans la liste des engagements :
 
-- **en haut de la liste**, quelle que soit la vue : un bouton par archer absent, avec un petit girophare, **ABSENT**, son nom et sa cible. Un clic l'affiche dans la liste ;
+- **en haut de la liste**, quelle que soit la vue : un bouton par archer absent, avec un petit girophare, **ABSENT**, son nom et sa cible. Un clic l'affiche dans la liste et vaut prise en compte par le greffe : son bouton quitte le bandeau. Il reste signalé absent partout ailleurs (nom barré, statut **Absents**, mention sur la facture) ; signalé de nouveau plus tard, il revient dans le bandeau ;
 - son **nom est barré** ;
 - le statut **Absents** du filtre **Statut paiement** les montre tous ensemble ;
 - il est finalement là (en retard, erreur de signalement) : dans la vue **Par engagement**, **Actions ▾** puis **Présent : retirer l'absence**, sur sa ligne. Son nom n'est plus barré et sa place redevient occupée dans le Kiosk ; son paiement ne change pas (un remboursement « Archer absent » se défait avec **Supprimer le paiement**). Le badge **ABSENT** sous son nom fait la même chose.
@@ -332,7 +332,7 @@ Le bouton **Kiosk** ouvre un écran fait pour encaisser debout, avec un téléph
 
 **Les départs** : chaque bouton porte le **nom du départ saisi dans I@nseo** (« Samedi - 14h », « Dimanche Matin - 9h »), sur deux ou trois lignes s'il est long ; « Départ 1 », « Départ 2 »… s'il n'a pas de nom. Chaque archer de la liste porte aussi le nom de son départ, sur sa propre ligne au-dessus de sa catégorie et de son club. Dessous chaque bouton, le nombre de places encore libres, en vert, en orange à 10 places ou moins, et « complet » en rouge. Les places d'un départ sont celles réglées dans I@nseo (nombre de cibles × archers par cible) ; un archer signalé absent libère la sienne. Quand les départs ne tiennent pas sur la largeur de l'écran, les flèches **‹ ›** font défiler la rangée.
 
-**Un départ qui a commencé disparaît du Kiosk**, son bouton et ses archers, dès que les scores arrivent : la **3e volée de la distance 1** reçue de l'ISK ou saisie flèche par flèche dans I@nseo, ou un score saisi en total dans I@nseo. Ses archers restent dans la **liste des engagements**, pour un paiement tardif par exemple. Le Kiosk vérifie à chaque chargement de la page.
+**Un départ qui a commencé n'affiche plus de places libres** sous son bouton, et sort de la carte des places : dès la **3e volée de la distance 1** reçue de l'ISK ou saisie flèche par flèche dans I@nseo, ou dès un score saisi en total dans I@nseo. Son bouton et ses archers restent dans le Kiosk.
 
 **La butte de tir**, au bout de la rangée des départs, ouvre ou referme la carte des places ; elle est repliée à l'ouverture du Kiosk. La carte ne montre que les départs choisis qui ont **10 places libres ou moins** : leurs cibles restantes et leur blason, pour placer un archer de dernière minute, par exemple « 2 × Trispot · 40 cm · cible 5 ». Un départ complet, ou avec plus de 10 places, n'y figure pas : le nombre sous son bouton suffit. Sans aucun départ à 10 places ou moins, la butte n'apparaît pas.
 
@@ -400,11 +400,11 @@ En haut, choisissez la **vue** de votre rôle, **Greffe**, **Trésorier** ou **E
 | Vue | Ses parties |
 |---|---|
 | **Greffe** | 1. **En bref** : archers, engagements (dont archers sur plusieurs départs), **passés au greffe**, **places occupées** et places libres pour un engagement sur place, **non payés** (montant à encaisser, signalés s'ils sont déjà passés au greffe), **à vérifier** (sans cible, surclassés, absents, notes pour le greffe) · 2. **Passage au greffe** : départ par départ (passés, attendus, absents), et **affluence** par quart d'heure avec l'heure de pointe, pour prévoir les bénévoles · 3. **Départs et blasons** : places prises et libres de chaque départ, **blasons à préparer** (archers présents par blason) · 4. **Qui vient ?** : **armes** (femmes et hommes), catégories, clubs, **carte des clubs** · 5. **Outils du greffe** : QR codes, villes des clubs, liste pour le tableur |
-| **Trésorier** | 1. **En bref** : encaissé, reste dû, **chèques à déposer**, **écart de caisse** · 2. **[Caisse](#la-caisse)** · 3. **Recettes** : par mode, par départ, au fil du temps, **reste dû par club** · 4. **Banque et factures** : remises, clôtures, factures émises, fichiers pour le tableur, import HelloAsso · 5. **[Fin du concours](#clôturer-le-concours)** |
+| **Trésorier** | 1. **En bref** : encaissé, reste dû, **chèques à déposer**, **écart de caisse** · 2. **[Caisse](#la-caisse)** · 3. **Recettes** : par mode, par départ, **reste dû par club** · 4. **Banque et factures** : remises, clôtures, factures émises, fichiers pour le tableur, import HelloAsso · 5. **[Fin du concours](#clôturer-le-concours)** |
 | **Envois** (preview) | 1. **En bref** : réglage de l'envoi, demandes **à envoyer**, **adresse manquante**, **attendent le tir**, envoyées, **échecs** · 2. **Demandes** : une ligne par engagement, facture et feuille de marque, adresse à compléter, **Envoyer** · 3. **Journal des envois**. Voir [envoyer par e-mail](#envoyer-par-e-mail) |
 
 - Les tuiles marquées **⚠** signalent un point à vérifier.
-- Le survol d'une barre ou de la courbe donne le détail ; cliquer sur un départ le sélectionne pour toute la page. Chaque graphique a un bouton **Tableau**.
+- Le survol d'une barre donne le détail ; cliquer sur un départ le sélectionne pour toute la page. Chaque graphique a un bouton **Tableau**.
 
 <p align="center">
   <img src="docs/images/tableau-de-bord-tresorier.png" alt="Vue Trésorier" width="70%"><br>
@@ -453,10 +453,10 @@ Une fois déposés, **Enregistrer comme déposée** : la remise reçoit un numé
 <img src="docs/images/facture.png" alt="Facture" width="100%">
 
 - **Pour un archer** : **Actions ▾** puis **Facture**, au bout de sa ligne.
-- **Pour plusieurs** (par exemple tout un club) : cochez leurs lignes, puis **Facture groupée**. Pour envoyer plutôt à chacun sa propre facture : **Envoyer par e-mail…**, juste à côté (voir [envoyer par e-mail](#envoyer-par-e-mail)).
+- **Pour plusieurs** (par exemple tout un club) : cochez leurs lignes, puis **Facture groupée**. Pour envoyer plutôt à chacun sa propre facture : le bouton **enveloppe Preview**, juste à côté (voir [envoyer par e-mail](#envoyer-par-e-mail)).
 - **Reçu demandé** : un archer a demandé un reçu, au paiement ou plus tard depuis le [Kiosk](#encaisser-sur-un-téléphone-kiosk). Le tag orange **Reçu demandé**, au bout de sa ligne, ouvre la facture de tous ses départs en attente de reçu. Dès que vous l'émettez, la demande s'efface : le tag disparaît de la liste et la mention du Kiosk aussi. Si une facture a déjà été émise pour ces départs, l'aperçu propose **Reçu remis** pour effacer la demande sans en émettre une autre.
 
-La facture s'ouvre en **aperçu** dans un nouvel onglet : en haut, la structure qui l'émet ; puis le concours, les archers regroupés par club, le détail de chaque départ et le total. **Émettre la facture** lui donne un numéro définitif, propre au concours : code du concours, numéro d'ordre qui repart à 001 pour chaque concours, puis date et heure d'émission (par exemple `DEMO26-003-20261212-1405` : 3e facture du concours DEMO26, émise le 12/12/2026 à 14 h 05) ; elle se réimprime ensuite à l'identique depuis le tableau de bord. Les factures émises avec une version précédente gardent leur numéro (2026-0012). **Imprimer / Enregistrer en PDF** pour l'imprimer ; **Envoyer par e-mail…** pour l'envoyer directement, l'adresse étant demandée avant l'envoi (voir [envoyer par e-mail](#envoyer-par-e-mail)).
+La facture s'ouvre en **aperçu** dans un nouvel onglet : en haut, la structure qui l'émet ; puis le concours, les archers regroupés par club, le détail de chaque départ et le total. Un archer qui a payé puis a été signalé absent y figure toujours, avec la mention **Absent** sous son nom. **Émettre la facture** lui donne un numéro définitif, propre au concours : code du concours, numéro d'ordre qui repart à 001 pour chaque concours, puis date et heure d'émission (par exemple `DEMO26-003-20261212-1405` : 3e facture du concours DEMO26, émise le 12/12/2026 à 14 h 05) ; elle se réimprime ensuite à l'identique depuis le tableau de bord. Les factures émises avec une version précédente gardent leur numéro (2026-0012). **Imprimer / Enregistrer en PDF** pour l'imprimer ; **Envoyer par e-mail…** pour l'envoyer directement, l'adresse étant demandée avant l'envoi (voir [envoyer par e-mail](#envoyer-par-e-mail)).
 
 **La structure qui émet les factures** se règle dans **⚙ Paramètres**, partie **3. Paiements et factures**, tout en bas : nom, adresse, téléphone, email, contact (nom et fonction, « Alain TERRIEUR, trésorier ») et son téléphone s'il est différent. Elle s'affiche en haut à gauche de chaque facture ; ce qui reste vide n'apparaît pas. Pour un nouveau concours, elle est reprise du dernier concours de ce poste, sinon le nom vient de l'organisateur saisi dans I@nseo : vérifiez-la, puis **Enregistrer les paramètres**. Elle part avec l'export du concours.
 
@@ -484,7 +484,7 @@ La facture et la feuille de marque d'un archer partent en pièce jointe (PDF), d
 - **Feuille de marque** : cochée d'office seulement quand toutes les flèches de l'archer sont saisies dans I@nseo ; avant le tir, la fenêtre propose donc la facture seule. Cochée avant la fin du tir, la demande est notée et attend : envoyez-la ensuite depuis le tableau de bord.
 - **Une adresse saisie ici** est gardée pour l'archer dans RegistrArc, si la case est cochée ; I@nseo n'est pas modifié.
 
-**Pour plusieurs départs ou plusieurs archers à la fois** : cochez leurs lignes dans la liste, puis **Envoyer par e-mail…**, dans les actions sur les engagements sélectionnés (à côté de **Facture groupée** ; comme lui, ce bouton apparaît dès 2 engagements cochés, pour un seul passez par **Actions ▾** de sa ligne). La fenêtre rappelle les archers cochés et leurs départs, et demande **une seule adresse** : celle du club, d'un parent ou de l'archer (les adresses connues des archers cochés sont proposées ; si tous ont la même, elle est déjà remplie). Cochez les pièces jointes, puis **Envoyer** :
+**Pour plusieurs départs ou plusieurs archers à la fois** : cochez leurs lignes dans la liste, puis le bouton **enveloppe Preview**, dans les actions sur les engagements sélectionnés (à côté de **Facture groupée** ; comme lui, ce bouton apparaît dès 2 engagements cochés, pour un seul passez par **Actions ▾** de sa ligne). La fenêtre rappelle les archers cochés et leurs départs, et demande **une seule adresse** : celle du club, d'un parent ou de l'archer (les adresses connues des archers cochés sont proposées ; si tous ont la même, elle est déjà remplie). Cochez les pièces jointes, puis **Envoyer** :
 
 - **Un seul e-mail** part à cette adresse, avec **une seule facture** pour tous les départs cochés (facture groupée s'ils sont de plusieurs archers), émise à l'envoi. Une facture déjà émise pour un départ est jointe telle quelle : un départ n'est jamais facturé deux fois.
 - **Feuilles de marque** : cochées d'office seulement quand tous les tirs cochés sont finis. Seules les feuilles des tirs finis sont jointes ; les autres ne sont ni jointes ni notées : renvoyez-les à la fin du tir.
@@ -713,7 +713,7 @@ Le bouton ouvre une page avec la version installée, la nouvelle version et ses 
 
 <br>
 
-La version est indiquée en petit en bas de la page **⚙ Paramètres** (par exemple « RegistrArc 1.5.4 ») et dans le sous-titre de l'aide. Le bouton de mise à jour n'apparaît que pour l'administrateur d'I@nseo, quand l'ordinateur a accès à internet et qu'une nouvelle version existe.
+La version est indiquée en petit en bas de la page **⚙ Paramètres** (par exemple « RegistrArc 1.5.5 ») et dans le sous-titre de l'aide. Le bouton de mise à jour n'apparaît que pour l'administrateur d'I@nseo, quand l'ordinateur a accès à internet et qu'une nouvelle version existe.
 
 </details>
 
@@ -721,9 +721,24 @@ La version est indiquée en petit en bas de la page **⚙ Paramètres** (par exe
 
 Ce qui change pour vous à chaque nouvelle version. La version installée est écrite en petit, en bas de la page **⚙ Paramètres**.
 
-### Version 1.5.4
+### Version 1.5.5
+
+- **Kiosk : tous les départs sont de nouveau affichés**, même ceux qui ont commencé, avec leurs archers. La 1.5.3 les masquait.
+- **Kiosk : plus de places libres sous un départ commencé**, dès la 3e volée de la distance 1 reçue de l'ISK ou saisie flèche par flèche dans I@nseo, ou dès un score saisi en total ; il sort aussi de la carte des places. Voir [encaisser sur un téléphone](#encaisser-sur-un-téléphone-kiosk).
+- **Factures : mention Absent** sous le nom d'un archer signalé absent, à l'écran comme dans le PDF envoyé par e-mail. Il reste sur la facture avec son paiement. Voir [les factures](#les-factures).
+- **Liste : bandeau « Signalés absents »** : un clic sur un archer vaut prise en compte par le greffe, son bouton quitte le bandeau. Il reste signalé absent dans la liste et sur les factures. Voir [les archers absents](#les-archers-absents).
+- **Liste : barre d'actions resserrée**, elle tient sur une ligne dès un écran de 1 280 px ; l'envoi par e-mail des engagements cochés est réduit à une enveloppe et au badge **Preview**.
+- **Liste : total des engagements cochés** : dès qu'un engagement est coché, le total et le nombre en bas de la liste sont ceux de la sélection, plus ceux des engagements affichés. Voir [encaisser à l'ordinateur](#encaisser-à-lordinateur).
+- **Tableau de bord : graphique « Encaissé au fil du temps » retiré** de la vue Trésorier ; les opérations restent dans la [caisse](#la-caisse).
+
+<details>
+<summary><strong>Version 1.5.4</strong></summary>
+
+<br>
 
 - **Mise à jour du module : seules les nouveautés de la dernière version** sont affichées avant l'installation ; les versions sautées sont citées en dessous. Une fois la mise à jour faite, un bouton ouvre ces notes de version. Visible dès la mise à jour suivante. Voir [mettre à jour le module](#mettre-à-jour-le-module).
+
+</details>
 
 <details>
 <summary><strong>Version 1.5.3</strong></summary>

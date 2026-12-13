@@ -263,6 +263,20 @@ th {
     white-space: normal;
 }
 
+/* Archer signalé absent : mention sous son nom */
+.mention-absent {
+    display: inline-flex;
+    margin-top: 2px;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: #fee2e2;
+    color: #991b1b;
+    font-size: 9px;
+    font-weight: 700;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
 .bottom-image-wrapper {
     margin-top: 12mm;
     text-align: center;

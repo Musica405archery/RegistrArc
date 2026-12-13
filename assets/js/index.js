@@ -13,6 +13,43 @@ function getSelectedEngagementIds() {
     return Array.from(uniqueValues);
 }
 
+// Montant affiché comme registrarc_format_montant() : 12 ou 1 234,50
+function formatMontant(value) {
+    if (Number.isInteger(value)) {
+        return String(value);
+    }
+
+    return value.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+}
+
+// Vue par engagement : avec une sélection, le nombre et le montant total sont ceux
+// des engagements cochés ; sans sélection, ceux des engagements affichés
+function updateSelectionTotals(selectedIds) {
+    const amounts = new Map();
+
+    document.querySelectorAll('.engagement-checkbox:checked').forEach(cb => {
+        if (cb.value !== '') {
+            amounts.set(cb.value, Number(cb.dataset.amount) || 0);
+        }
+    });
+
+    let total = 0;
+    amounts.forEach(amount => { total += amount; });
+    total = Math.round(total * 100) / 100;
+
+    const selected = selectedIds.length > 0;
+
+    document.querySelectorAll('.js-sel-label').forEach(node => {
+        node.textContent = selected ? node.dataset.selectedLabel : node.dataset.shownLabel;
+    });
+    document.querySelectorAll('.js-sel-count').forEach(node => {
+        node.textContent = selected ? selectedIds.length.toLocaleString('fr-FR') : node.dataset.shown;
+    });
+    document.querySelectorAll('.js-sel-amount').forEach(node => {
+        node.textContent = selected ? formatMontant(total) : node.dataset.shown;
+    });
+}
+
 function updateBulkInvoiceButton() {
     const btn = document.getElementById('bulk_invoice_btn');
     const selectedIds = getSelectedEngagementIds();
@@ -34,6 +71,8 @@ function updateBulkInvoiceButton() {
         counter.hidden = selectedIds.length === 0;
         counter.textContent = selectedIds.length.toLocaleString('fr-FR') + (selectedIds.length > 1 ? ' cochés' : ' coché');
     }
+
+    updateSelectionTotals(selectedIds);
 
     // Facture groupée et Envoyer par e-mail : à partir de 2 engagements cochés
     // (un seul : menu Actions de sa ligne)
@@ -624,15 +663,34 @@ function initLiveFilters() {
     });
 
     // Bouton « ABSENT » en haut de la liste : affiche cet archer (les autres filtres
-    // sont remis à zéro pour qu'il soit bien visible)
+    // sont remis à zéro pour qu'il soit bien visible). Avec le droit d'écriture, le clic
+    // vaut prise en compte par le greffe : l'archer quitte le bandeau au rafraîchissement,
+    // mais reste signalé absent
     document.addEventListener('click', event => {
         const chip = event.target.closest ? event.target.closest('.absent-chip') : null;
 
-        if (chip) {
-            form.querySelectorAll('select').forEach(select => { select.value = 'all'; });
-            form.querySelector('#search').value = chip.dataset.search || '';
-            schedule(0);
+        if (!chip) {
+            return;
         }
+
+        form.querySelectorAll('select').forEach(select => { select.value = 'all'; });
+        form.querySelector('#search').value = chip.dataset.search || '';
+
+        const ackForm = document.getElementById('checkinForm');
+
+        if (!ackForm || !chip.dataset.id) {
+            schedule(0);
+            return;
+        }
+
+        chip.disabled = true;
+
+        const data = new FormData(ackForm);
+        data.append('ack_absent', chip.dataset.id);
+
+        fetch(window.location.pathname + window.location.search, { method: 'POST', body: data, credentials: 'same-origin' })
+            .catch(() => {})
+            .then(() => schedule(0));
     });
 
     // Pointage au greffe (vue par archer) : enregistré sans recharger la page
