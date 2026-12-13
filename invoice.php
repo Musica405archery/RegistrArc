@@ -589,7 +589,12 @@ Date : <?php echo htmlspecialchars($tournament['when_label']); ?>
                     <tr>
                         <td class="center">n° <?php echo intval($row['numero_engagement']); ?></td>
                         <td><?php echo htmlspecialchars($row['licence']); ?></td>
-                        <td><?php echo htmlspecialchars(trim($row['nom'] . ' ' . $row['prenom'])); ?></td>
+                        <td>
+                            <?php echo htmlspecialchars(trim($row['nom'] . ' ' . $row['prenom'])); ?>
+                            <?php if (!empty($row['absent'])): ?>
+                                <br><span class="mention-absent">Absent</span>
+                            <?php endif; ?>
+                        </td>
                         <td><?php echo htmlspecialchars($row['categorie']); ?></td>
                         <td><?php echo htmlspecialchars($row['session_label']); ?></td>
                         <td><?php echo htmlspecialchars($row['target_label']); ?></td>

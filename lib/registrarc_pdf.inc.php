@@ -234,7 +234,8 @@ function registrarc_invoice_pdf_content($TourId, array $invoice) {
         $cells = [
             'n° ' . intval($row['numero_engagement']),
             $h($row['licence']),
-            $h(trim($row['nom'] . ' ' . $row['prenom'])),
+            $h(trim($row['nom'] . ' ' . $row['prenom']))
+                . (!empty($row['absent']) ? '<br><span style="font-size:6.5pt;font-weight:bold;color:#991b1b;">ABSENT</span>' : ''),
             $h($row['categorie']),
             $h($row['session_label']),
             $h($row['target_label']),

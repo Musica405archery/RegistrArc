@@ -305,6 +305,8 @@ function registrarc_invoice_rows($TourId, array $engagementIds, array $paymentMo
             'tarif_type_label' => $specialLabel !== '' ? ($e['rule_count'] > 1 ? 'Cumul : ' : '') . $specialLabel : 'Standard',
             'tarif_type_class' => $specialLabel !== '' ? 'tarif-rule' : 'tarif-standard',
             'amount' => $e['amount'],
+            // Signalé absent (Kiosk ou liste) et pas passé au greffe, comme dans la liste
+            'absent' => $e['absent'] !== '' && $e['checked_in'] === '',
         ];
     }
 

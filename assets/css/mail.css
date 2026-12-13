@@ -196,7 +196,12 @@ dialog.rg-mail-dialog.rg-mail-bulk { width: min(560px, calc(100vw - 32px)); }
 .rg-mail-bulk-list small { display: block; color: #64748b; }
 .rg-mail-bulk-summary { margin: 8px 0 0; color: #334155; font-size: 13px; line-height: 1.5; }
 .rg-mail-check[hidden] { display: none; }
-.bulk-mail-button { gap: 6px; }
+.bulk-mail-button { gap: 5px; }
+
+/* Liste : bouton de la sélection réduit à l'icône e-mail et au badge Preview,
+   pour garder toutes les actions sur une ligne */
+.bulk-mail-icon { flex: none; width: 17px; height: 17px; background-color: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='M3.5 6.5l8.5 6.5 8.5-6.5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='M3.5 6.5l8.5 6.5 8.5-6.5'/%3E%3C/svg%3E") center / contain no-repeat; }
+.bulk-mail-button .mail-preview { margin-left: 0; padding: 0 5px; font-size: 10px; letter-spacing: .02em; }
 
 /* Fonction en preview : badge à côté de chaque entrée */
 .mail-preview { display: inline-block; margin-left: 6px; padding: 1px 7px; border: 1px solid #f0d58a; border-radius: 999px; background: #fff4d6; color: #8a5a00; font-size: 11px; font-weight: 700; line-height: 1.5; letter-spacing: .03em; vertical-align: middle; white-space: nowrap; }
