@@ -92,7 +92,6 @@
         return (data.modes && data.modes[code]) || code || 'Non précisé';
     }
 
-    const OPERATION_LABELS = { payment: 'Encaissement', cancel: 'Annulation', refund: 'Remboursement', refund_cancel: 'Remboursement annulé' };
 
     function parseDate(s) {
         const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/.exec(s || '');
@@ -301,7 +300,6 @@
         // l'argent encaissé seulement, plus dans les archers ni le passage au greffe
         const A = {
             R: R.filter(function (r) { return !r.rm; }),
-            J: J,
             counts: { paid: 0, due: 0, free: 0, refunded: 0 },
             collected: 0,
             remaining: 0,
@@ -1132,13 +1130,6 @@
     }
     const TRESORIER_CARDS = [
         {
-            id: 't-timeline',
-            wide: true,
-            title: 'Encaissé au fil du temps',
-            subtitle: function () { return 'Montant encaissé cumulé, d\'après le journal de caisse ; la ligne grise est le montant attendu.'; },
-            render: renderTimeline
-        },
-        {
             id: 't-modes',
             title: 'Encaissé par mode de paiement',
             subtitle: function () { return 'Montant et nombre d\'engagements payés.'; },
@@ -1202,241 +1193,6 @@
             }
         }
     ];
-
-    // Courbe en escalier de l'encaissé cumulé, avec la ligne du montant attendu
-    function renderTimeline(card, body, A, asTable) {
-        let total = 0;
-        const points = A.J.map(function (op) {
-            total = Math.round((total + op.amount) * 100) / 100;
-
-            return { t: op.t, type: op.type, delta: op.amount, method: op.method, operator: op.operator, v: total };
-        });
-        const target = A.expected;
-        const last = points.length ? points[points.length - 1].v : 0;
-        const fmt = FMT.euro;
-
-        if (asTable) {
-            body.appendChild(table(['Date', 'Opération', 'Mode', 'Opérateur', 'Montant', 'Cumul'], points.slice().reverse().map(function (p) {
-                return [dateFull.format(p.t), OPERATION_LABELS[p.type] || p.type, modeLabel(p.method), p.operator || '—', signedEuro(p.delta), euro(p.v)];
-            }), 4));
-            return;
-        }
-
-        if (!points.length) {
-            empty(body, 'Aucune opération de caisse pour l\'instant.');
-            return;
-        }
-
-        const tip = tooltip(card);
-        const width = Math.max(280, body.clientWidth);
-        const height = 260;
-        const yScale = niceTicks(Math.max(last, target, Math.max.apply(null, points.map(function (p) { return p.v; }))), 4, false);
-        const margin = {
-            top: 18,
-            right: 18,
-            bottom: 28,
-            left: Math.ceil(Math.max.apply(null, yScale.ticks.map(function (t) { return textWidth(fmt.tick(t), 11); }))) + 12
-        };
-        const plotW = width - margin.left - margin.right;
-        const plotH = height - margin.top - margin.bottom;
-
-        let t0 = points[0].t;
-        let t1 = points[points.length - 1].t;
-
-        if (t1 - t0 < 30 * 60000) {
-            t0 -= 15 * 60000;
-            t1 += 15 * 60000;
-        }
-
-        const x = function (t) { return margin.left + (t - t0) / (t1 - t0) * plotW; };
-        const xTicks = timeTicks(t0, t1, Math.max(2, Math.floor(plotW / 95)));
-        const y = function (v) { return margin.top + plotH - Math.max(0, v) / yScale.max * plotH; };
-
-        const chart = svg('svg', {
-            width: width,
-            height: height,
-            viewBox: '0 0 ' + width + ' ' + height,
-            role: 'img',
-            'aria-label': 'Encaissé au total : ' + euro(last) + ' sur ' + euro(target) + ' attendus.'
-        });
-
-        yScale.ticks.forEach(function (t) {
-            chart.appendChild(svg('line', { x1: margin.left, x2: width - margin.right, y1: y(t), y2: y(t), class: t === 0 ? 'rg-viz-axis' : 'rg-viz-grid' }));
-            chart.appendChild(svg('text', { x: margin.left - 8, y: y(t) + 4, class: 'rg-viz-tick', 'text-anchor': 'end' }, fmt.tick(t)));
-        });
-
-        xTicks.forEach(function (tk) {
-            // Aux extrémités, le libellé reste dans le graphique
-            const anchor = x(tk.t) - textWidth(tk.label, 11) / 2 < margin.left ? 'start'
-                : x(tk.t) + textWidth(tk.label, 11) / 2 > width ? 'end' : 'middle';
-            chart.appendChild(svg('text', { x: x(tk.t), y: height - 8, class: 'rg-viz-tick', 'text-anchor': anchor }, tk.label));
-        });
-
-        // Montant attendu : trait fin plein, libellé discret
-        if (target > 0) {
-            chart.appendChild(svg('line', { x1: margin.left, x2: width - margin.right, y1: y(target), y2: y(target), class: 'rg-viz-ref' }));
-            chart.appendChild(svg('text', { x: margin.left + 6, y: y(target) - 6, class: 'rg-viz-ref-label' }, 'Attendu : ' + euro(target)));
-        }
-
-        // Escalier : la valeur ne change qu'à chaque opération
-        let d = 'M' + x(points[0].t) + ',' + y(0);
-
-        points.forEach(function (p, i) {
-            if (i > 0) {
-                d += 'H' + x(p.t);
-            }
-
-            d += 'V' + y(p.v);
-        });
-
-        const endX = x(points[points.length - 1].t);
-        chart.appendChild(svg('path', { d: d + 'V' + y(0) + 'H' + x(points[0].t) + 'Z', class: 'rg-viz-area' }));
-        chart.appendChild(svg('path', { d: d, class: 'rg-viz-line' }));
-        chart.appendChild(svg('circle', { cx: endX, cy: y(last), r: 4, class: 'rg-viz-dot' }));
-
-        const endLabel = euro(last);
-        const endLabelX = endX + 8 + textWidth(endLabel, 12) > width ? endX - 8 : endX + 8;
-        chart.appendChild(svg('text', {
-            x: endLabelX,
-            y: y(last) + (y(last) - margin.top < 14 ? 16 : -8),
-            class: 'rg-viz-value',
-            'text-anchor': endLabelX < endX ? 'end' : 'start'
-        }, endLabel));
-
-        // Réticule : suit le pointeur et se cale sur l'opération la plus proche
-        const cross = svg('g', { class: 'rg-viz-cross' });
-        const crossLine = svg('line', { y1: margin.top, y2: margin.top + plotH });
-        const crossDot = svg('circle', { r: 4, class: 'rg-viz-dot' });
-        cross.appendChild(crossLine);
-        cross.appendChild(crossDot);
-        cross.style.display = 'none';
-        chart.appendChild(cross);
-
-        const overlay = svg('rect', {
-            x: margin.left,
-            y: margin.top,
-            width: plotW,
-            height: plotH,
-            class: 'rg-viz-overlay',
-            tabindex: '0',
-            'aria-label': 'Parcourir les opérations avec les flèches gauche et droite'
-        });
-        chart.appendChild(overlay);
-
-        let currentIndex = points.length - 1;
-
-        function nearest(px) {
-            let best = 0;
-
-            points.forEach(function (p, i) {
-                if (Math.abs(x(p.t) - px) < Math.abs(x(points[best].t) - px)) {
-                    best = i;
-                }
-            });
-
-            return best;
-        }
-
-        function focusPoint(i) {
-            currentIndex = i;
-            const p = points[i];
-            const px = x(p.t);
-
-            crossLine.setAttribute('x1', px);
-            crossLine.setAttribute('x2', px);
-            crossDot.setAttribute('cx', px);
-            crossDot.setAttribute('cy', y(p.v));
-            cross.style.display = '';
-
-            const box = chart.getBoundingClientRect();
-            const pos = pointIn(card, box.left + px, box.top + y(p.v));
-            const detail = signedEuro(p.delta) + ' · ' + (OPERATION_LABELS[p.type] || p.type) + ' · ' + modeLabel(p.method) + (p.operator ? ' · ' + p.operator : '');
-
-            tip.show(dateFull.format(p.t), [{ value: euro(p.v), label: 'Encaissé au total', color: 'var(--viz-series-1)' }], detail, pos.x, pos.y);
-        }
-
-        function leave() {
-            cross.style.display = 'none';
-            tip.hide();
-        }
-
-        overlay.addEventListener('pointermove', function (ev) {
-            const box = chart.getBoundingClientRect();
-            focusPoint(nearest(ev.clientX - box.left));
-        });
-        overlay.addEventListener('pointerleave', leave);
-        overlay.addEventListener('focus', function () { focusPoint(currentIndex); });
-        overlay.addEventListener('blur', leave);
-        overlay.addEventListener('keydown', function (ev) {
-            if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
-                ev.preventDefault();
-                focusPoint(Math.min(points.length - 1, Math.max(0, currentIndex + (ev.key === 'ArrowLeft' ? -1 : 1))));
-            }
-        });
-
-        body.appendChild(chart);
-
-        // Le journal ne couvre pas tout (paiements antérieurs, tarif changé après coup)
-        const gap = Math.round((A.collected - last) * 100) / 100;
-
-        if (Math.abs(gap) >= 0.01) {
-            body.appendChild(el('p', { class: 'rg-help rg-viz-note' },
-                'Écart de ' + euro(Math.abs(gap)) + ' entre la courbe et l\'encaissé actuel : paiements enregistrés avant la mise en place '
-                + 'du journal de caisse, ou tarifs modifiés après encaissement.'));
-        }
-    }
-
-    // Graduations de temps : heures sur une journée, jours au-delà
-    function timeTicks(t0, t1, count) {
-        const MIN = 60000;
-        const HOUR = 60 * MIN;
-        const DAY = 24 * HOUR;
-        const steps = [15 * MIN, 30 * MIN, HOUR, 2 * HOUR, 3 * HOUR, 6 * HOUR, 12 * HOUR, DAY, 2 * DAY, 7 * DAY, 14 * DAY, 30 * DAY];
-        const step = steps.find(function (s) { return (t1 - t0) / s <= count; }) || 30 * DAY;
-        const start = new Date(t0);
-
-        if (step < DAY) {
-            start.setMinutes(0, 0, 0);
-        } else {
-            start.setHours(0, 0, 0, 0);
-        }
-
-        const ticks = [];
-        let previousDay = '';
-
-        // Par jours du calendrier au-delà d'une journée : un pas fixe de 24 h se
-        // décalerait au changement d'heure (dernier dimanche de mars et d'octobre)
-        const next = function (t) {
-            if (step < DAY) {
-                return t + step;
-            }
-
-            const d = new Date(t);
-            d.setDate(d.getDate() + Math.round(step / DAY));
-
-            return d.getTime();
-        };
-
-        for (let t = start.getTime(); t <= t1; t = next(t)) {
-            if (t < t0) {
-                continue;
-            }
-
-            const day = dateDay.format(t);
-            const label = step >= DAY ? day : (day !== previousDay ? day + ' ' + dateTime.format(t) : dateTime.format(t));
-            previousDay = day;
-            ticks.push({ t: t, label: label });
-        }
-
-        // Écran étroit : au moins le début et la fin
-        if (ticks.length < 2) {
-            return [t0, t1].map(function (t) {
-                return { t: t, label: dateDay.format(t) + (t1 - t0 < 2 * DAY ? ' ' + dateTime.format(t) : '') };
-            });
-        }
-
-        return ticks;
-    }
 
     // -----------------------------------------------------------------------
     // Pages : tuiles puis cartes ; chaque carte peut passer en tableau

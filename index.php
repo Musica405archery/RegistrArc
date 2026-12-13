@@ -283,6 +283,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $redirect();
     }
+
+    // Bandeau « Signalés absents » : un clic sur l'archer vaut prise en compte par le
+    // greffe ; il quitte le bandeau mais reste signalé absent
+    if (isset($_POST['ack_absent'])) {
+        if (!registrarc_ack_absent($TourId, [intval($_POST['ack_absent'])])) {
+            $setMessage("Erreur : impossible d'enregistrer la prise en compte de l'absence." . registrarc_storage_error_suffix(), 'error');
+        }
+
+        $redirect();
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -333,6 +343,7 @@ foreach (registrarc_load_engagements($TourId) as $engagement) {
         'checked_in_by'        => $engagement['checked_in_by'],
         'absent'               => $engagement['absent'],
         'absent_by'            => $engagement['absent_by'],
+        'absent_seen'          => $engagement['absent_seen'],
         // Supprimé d'I@nseo, gardé pour son paiement
         'removed'              => !empty($engagement['removed']),
         'EnIndClEvent'         => $engagement['EnIndClEvent'],
@@ -752,7 +763,7 @@ $categoryHtml = function (array $e) {
 
                     <?php // Sélection : un seul e-mail, à une seule adresse (fenêtre de registrarc_render_mail_bulk_dialog()) ; affiché à partir de 2 engagements cochés, comme Facture groupée ?>
                     <?php if ($canWrite): ?>
-                        <button type="button" class="btn-invoice bulk-mail-button" style="display:none" onclick="return openMailBulk();">Envoyer par e-mail… <?php echo registrarc_mail_preview_badge(); ?></button>
+                        <button type="button" class="btn-invoice bulk-mail-button" style="display:none" title="Envoyer par e-mail les engagements cochés" aria-label="Envoyer par e-mail les engagements cochés" onclick="return openMailBulk();"><span class="bulk-mail-icon" aria-hidden="true"></span><?php echo registrarc_mail_preview_badge(); ?></button>
                     <?php endif; ?>
                 </div>
 
@@ -802,9 +813,10 @@ $categoryHtml = function (array $e) {
     $statusClasses = ['paid' => 'status-paid', 'due' => 'status-unpaid', 'free' => 'status-free', 'refunded' => 'status-refunded'];
 
     // Archers signalés absents depuis le Kiosk : tous, quels que soient les
-    // filtres, le plus récent en premier
+    // filtres, le plus récent en premier ; sauf ceux que le greffe a déjà pris en
+    // compte (clic dans le bandeau), qui restent signalés absents dans la liste
     $absentEngagements = array_values(array_filter($engagementsData, function ($e) {
-        return !$e['removed'] && $e['absent'] !== '' && $e['checked_in'] === '';
+        return !$e['removed'] && $e['absent'] !== '' && $e['checked_in'] === '' && empty($e['absent_seen']);
     }));
 
     usort($absentEngagements, function ($a, $b) {
@@ -815,7 +827,8 @@ $categoryHtml = function (array $e) {
     <!-- Remplacé pendant la recherche en direct (assets/js/index.js) -->
     <div id="engagementsList">
     <?php if (!empty($absentEngagements)): ?>
-        <!-- Un bouton par archer signalé absent : un clic l'affiche dans la liste -->
+        <!-- Un bouton par archer signalé absent : un clic l'affiche dans la liste et,
+             avec le droit d'écriture, le retire du bandeau (pris en compte par le greffe) -->
         <div class="absent-strip" role="region" aria-label="Archers signalés absents">
             <span class="absent-strip-title">Signalés absents</span>
             <?php foreach ($absentEngagements as $e): ?>
@@ -823,7 +836,7 @@ $categoryHtml = function (array $e) {
                 $absentName = trim($e['nom'] . ' ' . $e['prenom']);
                 $absentTarget = !empty($e['target_is_unassigned']) ? 'Sans cible' : 'Cible ' . $e['target_label'];
                 ?>
-                <button type="button" class="absent-chip" data-search="<?php echo htmlspecialchars($e['licence'] !== '' ? $e['licence'] : $absentName); ?>" title="<?php echo htmlspecialchars('Signalé absent le ' . date('d/m à H:i', strtotime($e['absent'])) . ($e['absent_by'] !== '' ? ' par ' . $e['absent_by'] : '') . ($e['session'] !== '' ? ', départ ' . $e['session'] : '') . ' : cliquer pour l\'afficher dans la liste'); ?>">
+                <button type="button" class="absent-chip" data-id="<?php echo intval($e['engagement_id']); ?>" data-search="<?php echo htmlspecialchars($e['licence'] !== '' ? $e['licence'] : $absentName); ?>" title="<?php echo htmlspecialchars('Signalé absent le ' . date('d/m à H:i', strtotime($e['absent'])) . ($e['absent_by'] !== '' ? ' par ' . $e['absent_by'] : '') . ($e['session'] !== '' ? ', départ ' . $e['session'] : '') . ($canWrite ? ' : cliquer pour l\'afficher dans la liste et le retirer du bandeau (il reste signalé absent)' : ' : cliquer pour l\'afficher dans la liste')); ?>">
                     <span class="beacon" aria-hidden="true"></span>
                     <span class="absent-chip-label">ABSENT</span>
                     <span class="absent-chip-name is-struck"><?php echo htmlspecialchars($absentName); ?></span>
@@ -1120,6 +1133,7 @@ $categoryHtml = function (array $e) {
                                     class="engagement-checkbox"
                                     form="bulkForm"
                                     data-refund="<?php echo ($state === 'paid' && registrarc_payment_refundable($e['paid_amount'], $e['payment_method'])) ? htmlspecialchars((string)round((float)$e['paid_amount'], 2)) : ''; ?>"
+                                    data-amount="<?php echo htmlspecialchars((string)round((float)$e['montant'], 2)); ?>"
                                     onchange="updateBulkInvoiceButton();"
                                 >
                             </td>
@@ -1339,8 +1353,9 @@ $categoryHtml = function (array $e) {
                     <tfoot>
                         <tr>
                             <td class="col-check"></td>
-                            <td colspan="9" style="text-align:right;font-weight:600;">Total affiché :</td>
-                            <td class="num" style="text-align:right;font-weight:600;"><?php echo registrarc_format_montant($total); ?> €</td>
+                            <?php // Avec une sélection : total des engagements cochés (assets/js/index.js, updateSelectionTotals()) ?>
+                            <td colspan="9" style="text-align:right;font-weight:600;"><span class="js-sel-label" data-shown-label="Total affiché :" data-selected-label="Total sélectionné :">Total affiché :</span></td>
+                            <td class="num" style="text-align:right;font-weight:600;"><span class="js-sel-amount" data-shown="<?php echo htmlspecialchars((string)registrarc_format_montant($total)); ?>"><?php echo registrarc_format_montant($total); ?></span> €</td>
                             <td colspan="2"></td>
                         </tr>
                     </tfoot>
@@ -1350,8 +1365,8 @@ $categoryHtml = function (array $e) {
     </div>
 
     <div class="summary-footer num">
-        <div>Engagements affichés : <strong><?php echo intval($displayCount); ?></strong></div>
-        <div>Montant total affiché : <strong><?php echo registrarc_format_montant($total); ?> €</strong></div>
+        <div><span class="js-sel-label" data-shown-label="Engagements affichés :" data-selected-label="Engagements sélectionnés :">Engagements affichés :</span> <strong class="js-sel-count" data-shown="<?php echo intval($displayCount); ?>"><?php echo intval($displayCount); ?></strong></div>
+        <div><span class="js-sel-label" data-shown-label="Montant total affiché :" data-selected-label="Montant total sélectionné :">Montant total affiché :</span> <strong><span class="js-sel-amount" data-shown="<?php echo htmlspecialchars((string)registrarc_format_montant($total)); ?>"><?php echo registrarc_format_montant($total); ?></span> €</strong></div>
     </div>
     <?php endif; ?>
     </div>

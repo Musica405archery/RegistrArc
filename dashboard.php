@@ -166,8 +166,8 @@ function registrarc_dash_section_close() {
             </div>
         <?php registrarc_dash_section_close(); ?>
 
-        <?php registrarc_dash_section_open('t-recettes', 3, 'Recettes', 'Par mode de paiement, par départ, au fil du temps, et ce qui reste dû'); ?>
-            <div class="rg-viz-cards" data-viz-cards="t-modes,t-sessions,t-timeline,t-due-clubs"></div>
+        <?php registrarc_dash_section_open('t-recettes', 3, 'Recettes', 'Par mode de paiement, par départ, et ce qui reste dû'); ?>
+            <div class="rg-viz-cards" data-viz-cards="t-modes,t-sessions,t-due-clubs"></div>
         <?php registrarc_dash_section_close(); ?>
 
         <?php registrarc_dash_section_open('t-banque', 4, 'Banque et factures', 'Remises de chèques, clôtures, factures émises et fichiers pour le tableur'); ?>

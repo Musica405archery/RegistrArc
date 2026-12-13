@@ -228,29 +228,6 @@
 .rg-viz-row.is-clickable { cursor: pointer; }
 .rg-viz-row:hover .rg-viz-bar { filter: brightness(1.08); }
 
-/* Courbe */
-.rg-viz-line {
-    fill: none;
-    stroke: var(--viz-series-1);
-    stroke-width: 2;
-    stroke-linejoin: round;
-    stroke-linecap: round;
-}
-
-.rg-viz-area { fill: var(--viz-series-1); fill-opacity: 0.1; }
-
-.rg-viz-dot {
-    fill: var(--viz-series-1);
-    stroke: var(--viz-surface);
-    stroke-width: 2;
-}
-
-.rg-viz-ref { stroke: var(--viz-muted); stroke-width: 1; shape-rendering: crispEdges; }
-.rg-viz-ref-label { fill: var(--viz-muted); font-size: 11px; }
-.rg-viz-cross line { stroke: var(--viz-text-secondary); stroke-width: 1; shape-rendering: crispEdges; }
-.rg-viz-overlay { fill: transparent; outline: none; cursor: crosshair; }
-.rg-viz-overlay:focus-visible { stroke: var(--rg-accent); stroke-width: 1; }
-
 .rg-viz-empty,
 .rg-viz-note { color: var(--rg-muted); margin: 8px 0 0; }
 

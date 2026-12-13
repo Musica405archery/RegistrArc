@@ -284,6 +284,60 @@ test('absent : signalé depuis le Kiosk, retiré au pointage ou à la demande', 
     assert_same(1, array_sum(array_column($records, 'ab')));
 });
 
+test('absent pris en compte par le greffe : hors du bandeau, toujours absent', function () {
+    $a = test_add_entry('A1', 'CLS1H', '1099000');
+    $b = test_add_entry('B1', 'CLS1H', '1099000');
+    registrarc_load_engagements(1, true);
+    assert_true(registrarc_set_absent(1, [$a, $b], true));
+
+    // Pas absent : rien à prendre en compte
+    $c = test_add_entry('C1', 'CLS1H', '1099000');
+    assert_true(registrarc_ack_absent(1, [$a, $c, 0]));
+    $e = registrarc_load_engagements(1, true);
+    assert_same(true, $e[$a]['absent_seen']);
+    assert_true($e[$a]['absent'] !== '', 'toujours signalé absent');
+    assert_same(false, $e[$b]['absent_seen']);
+    assert_same(false, $e[$c]['absent_seen']);
+    assert_true(!isset(registrarc_load_archer_info(1)[(string)$c]), 'rien d\'écrit pour un archer présent');
+
+    // Signalé de nouveau sans retrait : même signalement, toujours pris en compte
+    assert_true(registrarc_set_absent(1, [$a], true));
+    assert_same(true, registrarc_load_engagements(1, true)[$a]['absent_seen']);
+
+    // Retiré puis signalé de nouveau : revient dans le bandeau
+    assert_true(registrarc_set_absent(1, [$a], false));
+    assert_true(!isset(registrarc_load_archer_info(1)[(string)$a]['absent_seen']), 'prise en compte retirée avec le signalement');
+    $info = registrarc_load_archer_info(1);
+    $info[(string)$a] = ['absent' => '2026-12-13 09:00:00', 'absent_seen' => '2026-12-13 08:00:00'];
+    file_put_contents(registrarc_archers_file_path(1), json_encode($info));
+    assert_same(false, registrarc_load_engagements(1, true)[$a]['absent_seen'], 'signalement plus récent que celui vu');
+
+    // Pointé : plus absent, plus rien de gardé
+    assert_true(registrarc_ack_absent(1, [$b]));
+    assert_true(registrarc_toggle_checkin(1, $b));
+    $info = registrarc_load_archer_info(1);
+    assert_true(!isset($info[(string)$b]['absent']) && !isset($info[(string)$b]['absent_seen']));
+});
+
+test('facture : archer payé puis signalé absent, mention Absent', function () {
+    $a = test_add_entry('A1', 'CLS1H', '1099000');
+    $b = test_add_entry('B1', 'CLS1H', '1099000');
+    $c = test_add_entry('C1', 'CLS1H', '1099000');
+    registrarc_load_engagements(1, true);
+    registrarc_record_payments(1, [$a, $b, $c], 'ESP', true, 'kiosque');
+    assert_true(registrarc_set_absent(1, [$b, $c], true));
+    // C finalement arrivé : pointé, donc plus absent
+    assert_true(registrarc_toggle_checkin(1, $c));
+    registrarc_load_engagements(1, true);
+
+    $rows = registrarc_invoice_rows(1, [$a, $b, $c], registrarc_load_payment_modes(1));
+    assert_same(3, count($rows), 'l\'absent reste sur la facture');
+    $absent = array_column($rows, 'absent', 'engagement_id');
+    assert_same([$a => false, $b => true, $c => false], $absent);
+    $status = array_column($rows, 'payment_status_label', 'engagement_id');
+    assert_same($status[$a], $status[$b], 'toujours payé');
+});
+
 test('engagement payé puis supprimé d\'I@nseo : gardé dans la liste, remboursable', function () {
     $a = test_add_entry('A1', 'CLS1H', '1099000', 2, '7', 'C');
     $b = test_add_entry('B1', 'CLS1H', '1099000', 1);

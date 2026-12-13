@@ -250,6 +250,13 @@ $allEngagements = registrarc_load_engagements($TourId);
 $sessionLayouts = registrarc_load_session_layouts($TourId);
 $sessionPlaces = registrarc_session_places($sessionLayouts, $allEngagements, $targetFaces);
 
+// Départs commencés (3e volée de la distance 1 reçue de l'ISK, ou scores saisis dans
+// I@nseo) : bouton et archers gardés, mais plus de places libres sous le bouton, ni
+// dans la carte des places
+foreach (array_keys(registrarc_started_sessions($TourId)) as $startedSession) {
+    unset($sessionPlaces[(string)$startedSession]);
+}
+
 // Nom du départ saisi dans I@nseo (« Samedi - 14h ») sur les boutons et dans la carte des
 // places ; « Départ N » s'il n'en a pas
 $sessionName = function ($session) use ($sessionLayouts) {
@@ -266,27 +273,17 @@ $fewPlaces = function ($session) use ($sessionPlaces) {
 };
 $hasFewPlaces = false;
 
-// Départs commencés (3e volée de la distance 1 reçue de l'ISK, ou scores saisis dans
-// I@nseo) : plus de bouton ni d'archers au Kiosk ; ils restent dans la liste
-$startedSessions = registrarc_started_sessions($TourId);
-
 foreach (array_keys($sessionPlaces) as $session) {
-    $hasFewPlaces = $hasFewPlaces || (!isset($startedSessions[(string)$session]) && $fewPlaces((string)$session));
+    $hasFewPlaces = $hasFewPlaces || $fewPlaces((string)$session);
 }
 
 foreach (array_keys($sessionLayouts) as $session) {
-    if (!isset($startedSessions[(string)$session])) {
-        $sessions[(string)$session] = true;
-    }
+    $sessions[(string)$session] = true;
 }
 
 foreach ($allEngagements as $engagement) {
     // Engagement supprimé d'I@nseo (gardé pour son paiement) : pas au kiosque
     if (!empty($engagement['removed'])) {
-        continue;
-    }
-
-    if ($engagement['session'] !== '' && isset($startedSessions[(string)$engagement['session']])) {
         continue;
     }
 
@@ -576,7 +573,7 @@ foreach ($rows as $r) {
 
             <div class="list">
                 <?php if (empty($rows)): ?>
-                    <div class="empty-state"><?php echo !empty($startedSessions) ? 'Aucun archer à afficher.' : 'Aucun engagement dans ce tournoi.'; ?></div>
+                    <div class="empty-state">Aucun engagement dans ce tournoi.</div>
                 <?php else: ?>
                     <div class="empty-state" id="noResults" hidden>Aucun archer ne correspond à la recherche ou aux filtres.</div>
                 <?php endif; ?>
