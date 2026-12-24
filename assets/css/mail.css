@@ -8,9 +8,9 @@ dialog.rg-mail-dialog {
     padding: 18px 20px;
     width: min(500px, calc(100vw - 32px));
     box-shadow: 0 20px 50px rgba(15, 23, 42, 0.3);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-family: "Nunito Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     font-size: 14px;
-    color: #1f2933;
+    color: #17293d;
 }
 
 dialog.rg-mail-dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
@@ -26,7 +26,7 @@ dialog.rg-mail-dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
     width: 100%;
     margin-top: 4px;
     padding: 8px 10px;
-    border: 1px solid #cfd6e1;
+    border: 2px solid #dfe7f1;
     border-radius: 8px;
     font: inherit;
     font-weight: 400;
@@ -50,7 +50,7 @@ dialog.rg-mail-dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
     align-items: flex-start;
     margin-bottom: 8px;
     padding: 9px 12px;
-    border: 1px solid #e3e7ee;
+    border: 1px solid #e3eaf3;
     border-radius: 8px;
     cursor: pointer;
 }
@@ -75,16 +75,16 @@ dialog.rg-mail-dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
 .rg-mail-btn {
     height: 36px;
     padding: 0 14px;
-    border: 1px solid #cfd6e1;
+    border: 2px solid #dfe7f1;
     border-radius: 8px;
     background: #fff;
-    color: #1f2933;
+    color: #17293d;
     font: inherit;
     font-weight: 600;
     cursor: pointer;
 }
 
-.rg-mail-btn.is-success { background: #15803d; border-color: #15803d; color: #fff; }
+.rg-mail-btn.is-success { background: #1c6b42; border-color: #1c6b42; color: #fff; }
 .rg-mail-btn:disabled { opacity: .5; cursor: not-allowed; }
 
 /* --- Vue Envois du Tableau de bord -------------------------------------- */
@@ -100,31 +100,31 @@ dialog.rg-mail-dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
     white-space: nowrap;
 }
 
-.rg-mail-chip.is-ready { background: #e9effa; color: #14336b; }
+.rg-mail-chip.is-ready { background: #eaf0f8; color: #1b497c; }
 .rg-mail-chip.is-noaddr { background: #fff1e0; color: #b45309; }
-.rg-mail-chip.is-wait { background: #eef1f5; color: #475569; }
-.rg-mail-chip.is-sent { background: #e3f4e8; color: #15803d; }
-.rg-mail-chip.is-failed { background: #fdecec; color: #b91c1c; }
+.rg-mail-chip.is-wait { background: #f4f7fb; color: #475569; }
+.rg-mail-chip.is-sent { background: #e3f4e8; color: #1c6b42; }
+.rg-mail-chip.is-failed { background: #fbeae9; color: #c62828; }
 
 .rg-mail-none { color: #9ca3af; }
-.rg-mail-error { max-width: 280px; margin-top: 3px; color: #b91c1c; font-size: 12px; }
+.rg-mail-error { max-width: 280px; margin-top: 3px; color: #c62828; font-size: 12px; }
 .rg-mail-muted { color: #6b7280; font-size: 12.5px; }
 
 .rg-mail-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 
 .rg-mail-filter {
     padding: 4px 11px;
-    border: 1px solid #cfd6e1;
+    border: 1px solid #d3deea;
     border-radius: 16px;
     background: #fff;
-    color: #1f2933;
+    color: #17293d;
     font: inherit;
     font-size: 12.5px;
     font-weight: 600;
     cursor: pointer;
 }
 
-.rg-mail-filter.is-on { background: #14336b; border-color: #14336b; color: #fff; }
+.rg-mail-filter.is-on { background: #1b497c; border-color: #1b497c; color: #fff; }
 
 .rg-mail-table td { vertical-align: middle; }
 .rg-mail-address { display: flex; gap: 6px; }
@@ -133,7 +133,7 @@ dialog.rg-mail-dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
     width: 200px;
     min-width: 0;
     padding: 5px 8px;
-    border: 1px solid #cfd6e1;
+    border: 2px solid #dfe7f1;
     border-radius: 8px;
     font: inherit;
 }
@@ -168,18 +168,18 @@ dialog.rg-mail-dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
     box-sizing: border-box;
     width: 100%;
     padding: 7px 10px;
-    border: 1px solid #cfd6e1;
+    border: 2px solid #dfe7f1;
     border-radius: 8px;
     background: #fff;
     font: inherit;
     font-weight: 400;
 }
 
-.mail-field input[readonly] { background: #f6f8fb; color: #6b7280; }
+.mail-field input[readonly] { background: #f4f7fb; color: #6b7280; }
 .mail-field textarea { min-height: 120px; resize: vertical; }
 
-.mail-help { margin-top: 12px; padding: 9px 12px; border-radius: 8px; background: #e9effa; color: #1e3a8a; font-size: 13px; }
-.mail-help.is-error { background: #fdecec; color: #7f1d1d; font-weight: 600; }
+.mail-help { margin-top: 12px; padding: 9px 12px; border-radius: 8px; background: #eaf0f8; color: #1e3a8a; font-size: 13px; }
+.mail-help.is-error { background: #fbeae9; color: #7f1d1d; font-weight: 600; }
 .mail-help a { margin-left: 4px; color: inherit; font-weight: 600; white-space: nowrap; }
 
 .mail-option { display: flex; gap: 9px; align-items: flex-start; margin-top: 12px; font-size: 13.5px; cursor: pointer; }
@@ -190,7 +190,7 @@ dialog.rg-mail-dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
 
 /* Sélection de la liste : un seul e-mail, archers cochés en liste */
 dialog.rg-mail-dialog.rg-mail-bulk { width: min(560px, calc(100vw - 32px)); }
-.rg-mail-bulk-list { max-height: 30vh; overflow: auto; margin: 0 0 14px; padding: 0; list-style: none; border: 1px solid #e5e7eb; border-radius: 8px; font-size: 13px; }
+.rg-mail-bulk-list { max-height: 30vh; overflow: auto; margin: 0 0 14px; padding: 0; list-style: none; border: 1px solid #e3eaf3; border-radius: 8px; font-size: 13px; }
 .rg-mail-bulk-list li { padding: 6px 10px; border-bottom: 1px solid #f1f5f9; }
 .rg-mail-bulk-list li:last-child { border-bottom: 0; }
 .rg-mail-bulk-list small { display: block; color: #64748b; }
@@ -208,7 +208,7 @@ dialog.rg-mail-dialog.rg-mail-bulk { width: min(560px, calc(100vw - 32px)); }
 .mail-vars { margin-top: 6px; color: #6b7280; font-size: 12.5px; }
 .mail-vars code { padding: 0 4px; border-radius: 4px; background: #f1f5f9; font-size: 12px; }
 .mail-test { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
-.mail-test .mail-forget { color: #b91c1c; }
+.mail-test .mail-forget { color: #c62828; }
 .mail-test button:disabled { opacity: .55; cursor: not-allowed; }
 
 @media (max-width: 720px) {

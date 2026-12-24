@@ -12,8 +12,8 @@
 body {
     margin: 0;
     font-family: Arial, Helvetica, sans-serif;
-    background: #eef1f6;
-    color: #1f2933;
+    background: #f4f7fb;
+    color: #17293d;
     font-size: 13px;
 }
 
@@ -21,9 +21,10 @@ body {
     max-width: 210mm;
     margin: 16px auto;
     background: #fff;
-    border-radius: 8px;
+    border-radius: 12px;
     padding: 14px 18px;
-    box-shadow: 0 1px 2px rgba(20, 51, 107, 0.12);
+    border: 1px solid #dfe7f1;
+    box-shadow: none;
 }
 
 .controls h1 {
@@ -58,7 +59,7 @@ body {
 .field select {
     height: 34px;
     padding: 0 10px;
-    border: 1px solid #cfd6e1;
+    border: 1px solid #d3deea;
     border-radius: 8px;
     font: inherit;
 }
@@ -74,9 +75,9 @@ body {
     min-height: 34px;
     padding: 0 14px;
     border-radius: 8px;
-    border: 1px solid #cfd6e1;
+    border: 1px solid #d3deea;
     background: #fff;
-    color: #1f2933;
+    color: #17293d;
     font: inherit;
     font-weight: 600;
     text-decoration: none;
@@ -84,8 +85,8 @@ body {
 }
 
 .btn-primary {
-    background: #14336b;
-    border-color: #14336b;
+    background: #1b497c;
+    border-color: #1b497c;
     color: #fff;
 }
 
@@ -109,7 +110,7 @@ body {
 }
 
 .label {
-    border: 1px dashed #cfd6e1;
+    border: 1px dashed #d3deea;
     border-radius: 3mm;
     padding: 3mm;
     display: grid;

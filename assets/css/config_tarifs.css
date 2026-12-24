@@ -1,19 +1,23 @@
 /* RegistrArc - assets/css/config_tarifs.css (styles de config_tarifs.php) */
 
 :root {
-    --text: #1f2933;
+    --text: #17293d;
     --muted: #6b7280;
-    --line: #e3e7ee;
-    --line-strong: #cfd6e1;
-    --bg: #eef1f6;
+    --line: #e3eaf3;
+    --line-strong: #d3deea;
+    --bg: #f4f7fb;
     --surface: #ffffff;
-    --accent: #14336b;
-    --accent-soft: #e9effa;
+    --accent: #1b497c;
+    --accent-soft: #eaf0f8;
     --on-accent: #ffffff;
-    --on-accent-muted: #c9d5ec;
-    --paid: #15803d;
-    --danger: #b91c1c;
+    --on-accent-muted: #cfdcec;
+    --paid: #1c6b42;
+    --danger: #c62828;
     --radius: 8px;
+    /* Charte d'I@nseo : bordure des champs, bleu des titres de carte et des en-têtes de colonne */
+    --field: #dfe7f1;
+    --title: #2b5797;
+    --th: #2f6fbf;
 }
 
 body {
@@ -21,10 +25,11 @@ body {
 }
 
 .registrarc-container {
-    max-width: 1100px;
+    /* 1 100 px de contenu : la largeur compte les marges de 16 px (border-box, comme I@nseo) */
+    max-width: 1132px;
     margin: 0 auto;
     padding: 0 16px 32px;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-family: "Nunito Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     font-size: 14px;
     color: var(--text);
 }
@@ -36,8 +41,8 @@ body {
     gap: 14px;
     margin: 26px 0 12px;
     padding: 12px 16px;
-    border-radius: var(--radius);
-    background: linear-gradient(90deg, var(--accent) 0%, #24508f 100%);
+    border-radius: 12px;
+    background: var(--header-background, linear-gradient(135deg, #0e2a47 0%, #1b497c 100%));
     color: var(--on-accent);
     scroll-margin-top: 12px;
 }
@@ -79,14 +84,14 @@ body {
     flex: none;
 }
 
-.pm-icon-cash { background: #e3f4e8; color: #15803d; }
-.pm-icon-cheque { background: #e6edff; color: #1d4ed8; }
+.pm-icon-cash { background: #e3f4e8; color: #1c6b42; }
+.pm-icon-cheque { background: #e6edff; color: #2f6fbf; }
 .pm-icon-transfer { background: #ece9ff; color: #4f46e5; }
 .pm-icon-card { background: #ffeedd; color: #c2410c; }
 .pm-icon-free { background: #fde6f1; color: #be185d; }
 .pm-icon-online { background: #f3e8ff; color: #9333ea; }
 .pm-icon-voucher { background: #dff4f1; color: #0f766e; }
-.pm-icon-other { background: #eef1f5; color: #475569; }
+.pm-icon-other { background: #f4f7fb; color: #475569; }
 
 .pm-table .pm-icon-cell { width: 46px; text-align: center; vertical-align: middle; }
 
@@ -103,15 +108,16 @@ body {
     color: var(--muted);
 }
 
-.pm-chip strong { color: #1f2937; }
+.pm-chip strong { color: #17293d; }
 .pm-chip .pm-icon { width: 24px; height: 24px; border-radius: 999px; }
 .pm-chip .pm-icon svg { width: 15px; height: 15px; }
 
 /* --- Cartes --------------------------------------------------------------- */
 .registrarc-container .card {
     background: var(--surface);
-    border-radius: var(--radius);
-    box-shadow: 0 1px 2px rgba(20, 51, 107, 0.12);
+    border-radius: 12px;
+    border: 1px solid #dfe7f1;
+    box-shadow: none;
     padding: 16px 18px;
     margin-bottom: 14px;
 }
@@ -119,6 +125,7 @@ body {
 .registrarc-container .card-title {
     font-size: 16px;
     font-weight: 700;
+    color: var(--title);
     margin-bottom: 4px;
 }
 
@@ -146,7 +153,7 @@ body {
     min-height: 34px;
     padding: 0 14px;
     border-radius: var(--radius);
-    border: 1px solid var(--line-strong);
+    border: 2px solid var(--field);
     background: var(--surface);
     color: var(--text);
     font: inherit;
@@ -157,9 +164,9 @@ body {
 }
 
 .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.btn-primary:hover { background: #0f2652; }
+.btn-primary:hover { background: #0e2a47; }
 .btn-success { background: var(--paid); border-color: var(--paid); color: #fff; }
-.btn-warning:hover, .btn-ghost:hover { background: var(--accent-soft); }
+.btn-warning:hover, .btn-ghost:hover { background: var(--accent-soft); border-color: var(--title); text-decoration: none; }
 
 /* --- Messages ------------------------------------------------------------- */
 .registrarc-container .alert {
@@ -188,10 +195,10 @@ body {
 }
 
 .registrarc-container th {
-    background: #f6f8fb;
+    background: #f4f7fb;
     font-size: 12px;
-    color: var(--muted);
-    font-weight: 600;
+    color: var(--th);
+    font-weight: 800;
     border-bottom-color: var(--line-strong);
 }
 
@@ -205,7 +212,7 @@ body {
     height: 34px;
     padding: 0 10px;
     border-radius: var(--radius);
-    border: 1px solid var(--line-strong);
+    border: 2px solid var(--field);
     background: var(--surface);
     font: inherit;
     color: var(--text);
@@ -229,7 +236,7 @@ body {
 .registrarc-container textarea:focus {
     outline: none;
     border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(20, 51, 107, 0.15);
+    box-shadow: 0 0 0 3px rgba(14, 42, 71, 0.15);
 }
 
 .registrarc-container input[readonly] {
@@ -302,7 +309,7 @@ body {
     cursor: pointer;
 }
 
-.tarif-tier-btn[data-tier-add]:not(:disabled) { background: #14336b; border-color: #14336b; color: #fff; }
+.tarif-tier-btn[data-tier-add]:not(:disabled) { background: #1b497c; border-color: #1b497c; color: #fff; }
 .tarif-tier-btn:hover:not(:disabled) { filter: brightness(1.15); }
 .tarif-tier-btn:disabled { opacity: .5; cursor: not-allowed; }
 
@@ -351,7 +358,7 @@ body {
 }
 
 .registrarc-container .age-chip-jeune { background: var(--accent-soft); color: var(--accent); }
-.registrarc-container .age-chip-adulte { background: #e8f5ec; color: var(--paid); }
+.registrarc-container .age-chip-adulte { background: #e4f4ea; color: var(--paid); }
 
 @media (max-width: 768px) {
     .grid-2,
@@ -375,7 +382,7 @@ body {
 .age-transfer-col {
     flex: 1;
     min-width: 240px;
-    background: #f6f8fb;
+    background: #f4f7fb;
     border: 1px solid var(--line);
     border-radius: var(--radius);
     padding: 10px;
@@ -547,7 +554,7 @@ body {
     border: 1px solid var(--line-strong);
     border-radius: var(--radius);
     background: var(--surface);
-    box-shadow: 0 -4px 14px rgba(20, 51, 107, .12);
+    box-shadow: 0 -4px 14px rgba(14, 42, 71, .12);
 }
 
 /* --- Fichier du concours : bouton Exporter, bouton Importer ----------------- */

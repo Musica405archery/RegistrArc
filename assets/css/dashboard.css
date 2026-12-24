@@ -37,8 +37,8 @@
     gap: 2px;
     min-width: 0;
     padding: 10px 16px;
-    border: 2px solid var(--rg-line-strong);
-    border-radius: var(--rg-radius);
+    border: 2px solid var(--rg-field);
+    border-radius: 12px;
     background: var(--rg-surface);
     color: var(--rg-text);
     font: inherit;
@@ -50,7 +50,7 @@
 
 .rg-dash-switch button[aria-selected="true"] {
     border-color: var(--rg-accent);
-    background: var(--rg-accent);
+    background: var(--header-background, linear-gradient(135deg, #0e2a47 0%, #1b497c 100%));
     color: #fff;
 }
 
@@ -71,8 +71,8 @@
     gap: 14px;
     margin: 22px 0 12px;
     padding: 11px 16px;
-    border-radius: var(--rg-radius);
-    background: linear-gradient(90deg, var(--rg-accent) 0%, #24508f 100%);
+    border-radius: 12px;
+    background: var(--header-background, linear-gradient(135deg, #0e2a47 0%, #1b497c 100%));
     color: #fff;
     cursor: pointer;
     user-select: none;
@@ -97,7 +97,7 @@
 }
 
 .rg-dash-banner-title { font-size: 17px; font-weight: 700; }
-.rg-dash-banner-sub { color: #c9d5ec; font-size: 13px; margin-top: 1px; }
+.rg-dash-banner-sub { color: #cfdcec; font-size: 13px; margin-top: 1px; }
 
 .rg-dash-banner-chevron {
     flex: none;
@@ -129,7 +129,7 @@
 
 .rg-seg {
     display: inline-flex;
-    border: 1px solid var(--rg-line-strong);
+    border: 2px solid var(--rg-field);
     border-radius: var(--rg-radius);
     overflow: hidden;
     background: #fff;
@@ -223,7 +223,7 @@
 .rg-viz-hit { fill: transparent; }
 .rg-viz-row { outline: none; }
 .rg-viz-row:hover .rg-viz-hit,
-.rg-viz-row:focus .rg-viz-hit { fill: rgba(20, 51, 107, 0.05); }
+.rg-viz-row:focus .rg-viz-hit { fill: rgba(14, 42, 71, 0.05); }
 .rg-viz-row:focus-visible .rg-viz-hit { stroke: var(--rg-accent); stroke-width: 1; }
 .rg-viz-row.is-clickable { cursor: pointer; }
 .rg-viz-row:hover .rg-viz-bar { filter: brightness(1.08); }
@@ -243,8 +243,9 @@
 
 .rg-viz-tile {
     background: var(--rg-surface);
-    border-radius: var(--rg-radius);
-    box-shadow: 0 1px 2px rgba(20, 51, 107, 0.12);
+    border-radius: 12px;
+    border: 1px solid #dfe7f1;
+    box-shadow: none;
     border-left: 3px solid transparent;
     padding: 12px 14px;
     min-width: 0;
@@ -300,7 +301,7 @@
     height: 440px;
     border-radius: 6px;
     overflow: hidden;
-    background: #eef1f6;
+    background: #f4f7fb;
 }
 
 .rg-viz-map-tip { font-size: 12px; line-height: 1.45; }

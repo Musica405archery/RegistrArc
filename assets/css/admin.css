@@ -1,18 +1,22 @@
 /* RegistrArc - assets/css/admin.css (styles de registrarc_ui.inc.php) */
 
 :root {
-    --rg-text: #1f2933;
+    --rg-text: #17293d;
     --rg-muted: #6b7280;
-    --rg-line: #e3e7ee;
-    --rg-line-strong: #cfd6e1;
-    --rg-bg: #eef1f6;
+    --rg-line: #e3eaf3;
+    --rg-line-strong: #d3deea;
+    --rg-bg: #f4f7fb;
     --rg-surface: #ffffff;
-    --rg-accent: #14336b;
-    --rg-accent-soft: #e9effa;
-    --rg-paid: #15803d;
-    --rg-unpaid: #b91c1c;
+    --rg-accent: #1b497c;
+    --rg-accent-soft: #eaf0f8;
+    --rg-paid: #1c6b42;
+    --rg-unpaid: #c62828;
     --rg-warn: #b45309;
     --rg-radius: 8px;
+    /* Charte d'I@nseo : bordure des champs, bleu des titres de carte et des en-têtes de colonne */
+    --rg-field: #dfe7f1;
+    --rg-title: #2b5797;
+    --rg-th: #2f6fbf;
 }
 
 body {
@@ -20,20 +24,25 @@ body {
 }
 
 .rg {
-    max-width: 1200px;
+    /* 1 200 px de contenu : la largeur compte les marges de 16 px (border-box, comme I@nseo) */
+    max-width: 1232px;
     margin: 0 auto;
     padding: 0 16px 32px;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-family: "Nunito Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     font-size: 14px;
     color: var(--rg-text);
 }
 
 .rg .num { font-variant-numeric: tabular-nums; }
 
-/* Bandeau commun à toutes les pages du module (registrarc_page_header()) :
-   placé hors de la colonne de la page, il a la même taille partout (toute la
-   largeur), titre et boutons dans une zone centrée de 1 480 px au plus,
-   la largeur de la liste */
+/* Boîtes comptées bordure comprise, comme dans tout I@nseo depuis sa version de
+   décembre 2026 : même rendu dans I@nseo et dans les captures de l'aide */
+.rg-header, .rg-header *, .rg, .rg *, .registrarc-container, .registrarc-container * { box-sizing: border-box; }
+
+/* Bandeau commun à toutes les pages du module (registrarc_page_header()), à la
+   charte d'I@nseo : carte arrondie au dégradé bleu marine de sa page d'accueil
+   (variable --header-background d'I@nseo, reprise si elle change), même taille
+   sur toutes les pages (1 480 px au plus, la largeur de la liste) */
 .rg-header {
     display: flex;
     flex-wrap: wrap;
@@ -41,11 +50,13 @@ body {
     justify-content: space-between;
     gap: 12px 24px;
     box-sizing: border-box;
-    margin: 0 0 16px;
-    padding: 14px max(16px, calc((100% - 1448px) / 2));
-    background: var(--rg-accent);
+    max-width: 1480px;
+    margin: 0 auto 16px;
+    padding: 16px 24px;
+    border-radius: 12px;
+    background: var(--header-background, linear-gradient(135deg, #0e2a47 0%, #1b497c 100%));
     color: #fff;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-family: "Nunito Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     font-size: 14px;
     line-height: 1.4;
 }
@@ -59,13 +70,13 @@ body {
     border: 0;
     background: none;
     color: inherit;
-    font: 700 20px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font: 700 20px/1.3 "Nunito Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     text-align: left;
     text-transform: none;
     letter-spacing: normal;
 }
 
-.rg-header .rg-sub { color: #c9d5ec; font-size: 13px; line-height: 18px; margin-top: 2px; }
+.rg-header .rg-sub { color: #cfdcec; font-size: 13px; line-height: 18px; margin-top: 2px; }
 
 /* Numéro du concours (paramètres), sur la ligne du nom */
 .rg-header-id {
@@ -88,8 +99,9 @@ body {
     box-sizing: border-box;
     min-height: 34px;
     padding: 0 12px;
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    border-radius: var(--rg-radius);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.15);
     color: #fff;
     text-decoration: none;
     font-weight: 600;
@@ -97,25 +109,27 @@ body {
     line-height: 1.2;
 }
 
-.rg-nav a:hover { background: rgba(255, 255, 255, 0.12); }
-.rg-nav a.is-active { background: #fff; color: var(--rg-accent); }
+/* Pastilles des boutons, comme les badges de la page d'accueil d'I@nseo */
+.rg-nav a:hover { background: rgba(255, 255, 255, 0.25); text-decoration: none; }
+.rg-nav a.is-active { background: #fff; border-color: #fff; color: var(--rg-accent); }
 .rg-nav a.btn-update { background: var(--rg-paid); border-color: var(--rg-paid); }
 .rg-nav a[hidden] { display: none; }
 
 /* Écran moyen (portable, tablette) : marges plus serrées, comme la liste */
 @media (max-width: 1100px) {
-    .rg-header { margin-bottom: 12px; padding: 12px 10px; }
+    .rg-header { margin-bottom: 12px; padding: 12px 14px; border-radius: 10px; }
 }
 
 .rg-card {
     background: var(--rg-surface);
-    border-radius: var(--rg-radius);
-    box-shadow: 0 1px 2px rgba(20, 51, 107, 0.12);
+    border-radius: 12px;
+    border: 1px solid #dfe7f1;
+    box-shadow: none;
     padding: 16px 18px;
     margin-bottom: 14px;
 }
 
-.rg-card h2 { font-size: 16px; margin: 0 0 4px; }
+.rg-card h2 { font-size: 16px; margin: 0 0 4px; color: var(--rg-title); }
 .rg-help { color: var(--rg-muted); margin: 0 0 12px; }
 
 .rg-table { width: 100%; border-collapse: collapse; }
@@ -124,11 +138,11 @@ body {
 .rg-table th {
     text-align: left;
     font-size: 12px;
-    font-weight: 600;
-    color: var(--rg-muted);
+    font-weight: 800;
+    color: var(--rg-th);
     padding: 8px 10px;
     border-bottom: 1px solid var(--rg-line-strong);
-    background: #f6f8fb;
+    background: #f4f7fb;
     white-space: nowrap;
 }
 
@@ -153,7 +167,7 @@ body {
 .rg-field select {
     height: 34px;
     padding: 0 10px;
-    border: 1px solid var(--rg-line-strong);
+    border: 2px solid var(--rg-field);
     border-radius: var(--rg-radius);
     background: #fff;
     font: inherit;
@@ -166,7 +180,7 @@ body {
     min-height: 34px;
     padding: 0 14px;
     border-radius: var(--rg-radius);
-    border: 1px solid var(--rg-line-strong);
+    border: 2px solid var(--rg-field);
     background: #fff;
     color: var(--rg-text);
     font: inherit;
@@ -175,9 +189,9 @@ body {
     cursor: pointer;
 }
 
-.rg-btn:hover { background: var(--rg-accent-soft); }
+.rg-btn:hover { background: var(--rg-accent-soft); border-color: var(--rg-title); text-decoration: none; }
 .rg-btn-primary { background: var(--rg-accent); border-color: var(--rg-accent); color: #fff; }
-.rg-btn-primary:hover { background: #0f2652; }
+.rg-btn-primary:hover { background: #0e2a47; }
 .rg-btn-success { background: var(--rg-paid); border-color: var(--rg-paid); color: #fff; }
 .rg-btn-danger { color: var(--rg-unpaid); border-color: #f3c4c4; }
 
@@ -197,7 +211,7 @@ body {
     max-width: 100%;
     height: 32px;
     padding: 0 8px;
-    border: 1px solid var(--rg-line-strong);
+    border: 2px solid var(--rg-field);
     border-radius: var(--rg-radius);
     font: inherit;
 }
@@ -205,5 +219,5 @@ body {
 @media print {
     .rg-header, .rg-noprint, #ianseo-menu, .menu { display: none !important; }
     body { background: #fff; }
-    .rg-card { box-shadow: none; padding: 0; margin-bottom: 18px; }
+    .rg-card { border: none; box-shadow: none; padding: 0; margin-bottom: 18px; }
 }

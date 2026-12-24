@@ -13,7 +13,7 @@ body {
     margin: 0;
     padding: 0;
     font-family: Arial, Helvetica, sans-serif;
-    color: #111827;
+    color: #17293d;
     background: #f3f4f6;
     font-size: 12px;
 }
@@ -31,7 +31,7 @@ body {
     display: flex;
     justify-content: space-between;
     gap: 18px;
-    border-bottom: 2px solid #111827;
+    border-bottom: 2px solid #17293d;
     padding-bottom: 12px;
     margin-bottom: 16px;
 }
@@ -73,14 +73,14 @@ body {
 .section-title {
     font-size: 15px;
     font-weight: 800;
-    color: #111827;
+    color: #17293d;
     margin: 16px 0 8px;
     padding-bottom: 4px;
-    border-bottom: 1px solid #d1d5db;
+    border-bottom: 1px solid #d3deea;
 }
 
 .group-block {
-    border: 1px solid #d1d5db;
+    border: 1px solid #d3deea;
     border-radius: 8px;
     padding: 10px;
     margin-bottom: 14px;
@@ -91,7 +91,7 @@ body {
     font-size: 14px;
     font-weight: 800;
     margin-bottom: 4px;
-    color: #111827;
+    color: #17293d;
 }
 
 .group-subtitle {
@@ -109,7 +109,7 @@ table {
 
 th,
 td {
-    border: 1px solid #d1d5db;
+    border: 1px solid #d3deea;
     padding: 5px 6px;
     text-align: left;
     vertical-align: top;
@@ -186,11 +186,11 @@ tbody tr:nth-child(even) {
 
 .manual-write-line {
     height: 24px;
-    border-bottom: 1.5px solid #111827;
+    border-bottom: 1.5px solid #17293d;
 }
 
 .single-entry-manual {
-    border: 1px solid #d1d5db;
+    border: 1px solid #d3deea;
     border-top: none;
     padding: 8px 10px 12px;
     margin-bottom: 12px;
@@ -222,7 +222,7 @@ tbody tr:nth-child(even) {
 }
 
 .signature-box {
-    border: 1px solid #d1d5db;
+    border: 1px solid #d3deea;
     border-radius: 6px;
     min-height: 42px;
     padding: 8px 10px;
@@ -261,18 +261,18 @@ tbody tr:nth-child(even) {
 }
 
 .btn-primary {
-    background: #2563eb;
+    background: #2f6fbf;
     color: #fff;
 }
 
 .btn-ghost {
     background: #fff;
     color: #374151;
-    border: 1px solid #d1d5db;
+    border: 1px solid #d3deea;
 }
 
 .btn-success {
-    background: #15803d;
+    background: #1c6b42;
     color: #fff;
 }
 
@@ -309,7 +309,7 @@ tbody tr:nth-child(even) {
 .history th,
 .history td {
     padding: 6px 8px;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid #e3eaf3;
     text-align: left;
 }
 
@@ -319,7 +319,7 @@ tbody tr:nth-child(even) {
 
 .history a,
 .link-btn {
-    color: #14336b;
+    color: #1b497c;
     font-size: 12px;
     margin-left: 10px;
 }
