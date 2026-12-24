@@ -219,8 +219,8 @@ function registrarc_invoice_pdf_content($TourId, array $invoice) {
         . '</tr></table><br><br>';
 
     // Lignes
-    $th = 'background-color:#eef1f6;font-weight:bold;border-bottom:0.3px solid #9aa3b2;';
-    $td = 'border-bottom:0.3px solid #e3e7ee;';
+    $th = 'background-color:#f4f7fb;font-weight:bold;border-bottom:0.3px solid #9aa3b2;';
+    $td = 'border-bottom:0.3px solid #e3eaf3;';
     $columns = [['Eng.', 6, 'C'], ['Licence', 11, 'L'], ['Archer', 19, 'L'], ['Catégorie', 9, 'L'], ['Départ', 9, 'L'], ['Cible', 8, 'L'], ['Montant', 9, 'R'], ['Tarif', 11, 'L'], ['Statut', 7, 'L'], ['Paiement', 11, 'L']];
     $html .= '<table cellpadding="3" cellspacing="0" style="font-size:7.5pt;"><tr>';
 

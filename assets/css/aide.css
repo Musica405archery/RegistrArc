@@ -30,8 +30,9 @@
     overflow-y: auto;
     padding: 14px 10px 14px 14px;
     background: var(--rg-surface);
-    border-radius: var(--rg-radius);
-    box-shadow: 0 1px 2px rgba(20, 51, 107, 0.12);
+    border-radius: 12px;
+    border: 1px solid #dfe7f1;
+    box-shadow: none;
 }
 
 .rg-toc-title {
@@ -242,7 +243,7 @@
     vertical-align: top;
 }
 
-.rg-doc-table-wrap th { background: #f6f8fb; font-weight: 600; text-align: left; }
+.rg-doc-table-wrap th { background: #f4f7fb; font-weight: 600; text-align: left; }
 .rg-doc-table-wrap tr:nth-child(2n) td { background: #fafbfd; }
 
 /* Tableaux HTML de mise en page (galerie de captures, encadrés) */
@@ -296,8 +297,8 @@
 .rg-doc .rg-callout { color: var(--rg-text); border-radius: 0 6px 6px 0; }
 .rg-doc .rg-callout-title { font-weight: 700; margin-bottom: 2px; }
 
-.rg-doc .rg-callout-note { border-left-color: #2563eb; background: #eff6ff; }
-.rg-doc .rg-callout-note .rg-callout-title { color: #1d4ed8; }
+.rg-doc .rg-callout-note { border-left-color: #2f6fbf; background: #eff6ff; }
+.rg-doc .rg-callout-note .rg-callout-title { color: #2f6fbf; }
 .rg-doc .rg-callout-tip { border-left-color: var(--rg-paid); background: #f0fdf4; }
 .rg-doc .rg-callout-tip .rg-callout-title { color: var(--rg-paid); }
 .rg-doc .rg-callout-important { border-left-color: #7c3aed; background: #f5f3ff; }

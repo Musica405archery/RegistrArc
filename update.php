@@ -58,11 +58,12 @@ include('Common/Templates/head.php');
 ?>
 <style>
     .registrarc-update {
-        max-width: 900px;
-        margin: 20px auto;
+        box-sizing: border-box;
+        max-width: 932px;
+        margin: 0 auto 20px;
         padding: 0 16px;
-        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-        color: #1f2937;
+        font-family: "Nunito Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        color: #17293d;
     }
 
     .registrarc-update h1 {
@@ -72,8 +73,8 @@ include('Common/Templates/head.php');
 
     .update-card {
         background: #fff;
-        border: 1px solid #e5e7eb;
-        border-radius: 10px;
+        border: 1px solid #dfe7f1;
+        border-radius: 12px;
         padding: 16px 18px;
         margin-bottom: 16px;
     }
@@ -96,7 +97,7 @@ include('Common/Templates/head.php');
 
     .update-notes {
         white-space: pre-wrap;
-        background: #f9fafb;
+        background: #f4f7fb;
         border-radius: 8px;
         padding: 10px 12px;
         margin: 10px 0 0;
@@ -149,9 +150,10 @@ include('Common/Templates/head.php');
         text-decoration: none;
     }
 
-    .btn-update { background: #16a34a; color: #fff; }
-    .btn-update:hover { background: #15803d; }
-    .btn-update-ghost { background: #f3f4f6; color: #1f2937; }
+    .btn-update { background: #1c6b42; color: #fff; }
+    .btn-update:hover { background: #164f31; text-decoration: none; }
+    .btn-update-ghost { background: #fff; color: #17293d; border: 2px solid #dfe7f1; }
+    .btn-update-ghost:hover { border-color: #2b5797; background: #eaf0f8; text-decoration: none; }
 
     .update-files {
         font-size: 13px;
@@ -160,8 +162,12 @@ include('Common/Templates/head.php');
     }
 </style>
 
+<?php
+// Bandeau commun (lib/registrarc_ui.inc.php), sans bouton actif : la page s'ouvre depuis le bouton Mise à jour de la liste
+registrarc_page_header('Mise à jour du module', htmlspecialchars('RegistrArc ' . registrarc_local_version_number()), '');
+?>
+
 <div class="registrarc-update">
-    <h1>Mise à jour du module RegistrArc</h1>
 
     <?php if ($message !== ''): ?>
         <div class="update-alert update-alert-error"><?php echo htmlspecialchars($message); ?></div>
