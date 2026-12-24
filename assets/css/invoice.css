@@ -13,7 +13,7 @@ body {
     margin: 0;
     padding: 0;
     font-family: Arial, Helvetica, sans-serif;
-    color: #111827;
+    color: #17293d;
     background: #f3f4f6;
     font-size: 12px;
 }
@@ -33,7 +33,7 @@ body {
     align-items: center;
     gap: 8mm;
     min-height: 18mm;
-    border-bottom: 1px solid #d1d5db;
+    border-bottom: 1px solid #d3deea;
     padding-bottom: 4mm;
     margin-bottom: 6mm;
 }
@@ -58,7 +58,7 @@ body {
 .competition-name {
     font-size: 16px;
     font-weight: 800;
-    color: #111827;
+    color: #17293d;
     margin-bottom: 2px;
 }
 
@@ -78,7 +78,7 @@ body {
     display: flex;
     justify-content: space-between;
     gap: 20px;
-    border-bottom: 2px solid #111827;
+    border-bottom: 2px solid #17293d;
     padding-bottom: 12px;
     margin-bottom: 18px;
 }
@@ -97,7 +97,7 @@ body {
 .issuer-name {
     font-size: 15px;
     font-weight: 700;
-    color: #111827;
+    color: #17293d;
     margin-top: 6px;
 }
 
@@ -114,14 +114,14 @@ body {
 }
 
 .issuer-contact strong {
-    color: #111827;
+    color: #17293d;
 }
 
 /* Mention du module, en pied de facture */
 .invoice-foot {
     margin-top: 26px;
     padding-top: 10px;
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid #e3eaf3;
     text-align: center;
     font-size: 11px;
     color: #6b7280;
@@ -145,7 +145,7 @@ body {
 }
 
 .box {
-    border: 1px solid #d1d5db;
+    border: 1px solid #d3deea;
     border-radius: 6px;
     padding: 10px 12px;
     min-height: 82px;
@@ -155,7 +155,7 @@ body {
 .box-title {
     font-weight: 700;
     margin-bottom: 6px;
-    color: #111827;
+    color: #17293d;
     font-size: 12px;
 }
 
@@ -178,10 +178,10 @@ body {
 .customer-club {
     font-weight: 700;
     font-size: 11px;
-    color: #111827;
+    color: #17293d;
     margin-bottom: 3px;
     padding-bottom: 2px;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid #e3eaf3;
 }
 
 .customer-archers {
@@ -206,7 +206,7 @@ table {
 
 th,
 td {
-    border: 1px solid #d1d5db;
+    border: 1px solid #d3deea;
     padding: 5px 6px;
     text-align: left;
     vertical-align: top;
@@ -312,12 +312,12 @@ th {
 }
 
 .btn-primary {
-    background: #2563eb;
+    background: #2f6fbf;
     color: #fff;
 }
 
 .btn-success {
-    background: #15803d;
+    background: #1c6b42;
     color: #fff;
 }
 
@@ -334,7 +334,7 @@ th {
 }
 
 .notice a {
-    color: #14336b;
+    color: #1b497c;
     font-weight: 700;
 }
 
@@ -348,7 +348,7 @@ th {
     border: 1px solid #93c5fd;
     border-radius: 6px;
     background: #fff;
-    color: #14336b;
+    color: #1b497c;
     font-size: 12px;
     font-weight: 700;
     cursor: pointer;
@@ -357,14 +357,14 @@ th {
 .btn-ghost {
     background: #fff;
     color: #374151;
-    border: 1px solid #d1d5db;
+    border: 1px solid #d3deea;
 }
 
 /* Envoyer par e-mail (preview) : bouton, fenêtre de l'adresse, message après l'envoi */
 .btn-mail {
     gap: 6px;
     background: #fff;
-    color: #14336b;
+    color: #1b497c;
     border: 1px solid #93c5fd;
 }
 
@@ -410,7 +410,7 @@ th {
     border-radius: 12px;
     box-shadow: 0 18px 48px rgba(15, 23, 42, 0.28);
     font-family: Arial, Helvetica, sans-serif;
-    color: #111827;
+    color: #17293d;
 }
 
 .mail-dialog::backdrop {
@@ -445,7 +445,7 @@ th {
 }
 
 .mail-dialog-problem a {
-    color: #14336b;
+    color: #1b497c;
     font-weight: 700;
 }
 

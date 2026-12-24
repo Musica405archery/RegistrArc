@@ -3,9 +3,9 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/module-I%40nseo-14336b" alt="Module I@nseo">
-  <img src="https://img.shields.io/badge/version-1.5.6-14336b" alt="Version 1.5.6">
-  <img src="https://img.shields.io/badge/langue-fran%C3%A7ais-14336b" alt="En français">
+  <img src="https://img.shields.io/badge/module-I%40nseo-1b497c" alt="Module I@nseo">
+  <img src="https://img.shields.io/badge/version-1.5.7-1b497c" alt="Version 1.5.7">
+  <img src="https://img.shields.io/badge/langue-fran%C3%A7ais-1b497c" alt="En français">
   <img src="https://img.shields.io/badge/tir%20%C3%A0%20l'arc-greffe-e3242b" alt="Tir à l'arc, greffe">
 </p>
 
@@ -714,7 +714,7 @@ Le bouton ouvre une page avec la version installée, la nouvelle version et ses 
 
 <br>
 
-La version est indiquée en petit en bas de la page **⚙ Paramètres** (par exemple « RegistrArc 1.5.6 ») et dans le sous-titre de l'aide. Le bouton de mise à jour n'apparaît que pour l'administrateur d'I@nseo, quand l'ordinateur a accès à internet et qu'une nouvelle version existe.
+La version est indiquée en petit en bas de la page **⚙ Paramètres** (par exemple « RegistrArc 1.5.7 ») et dans le sous-titre de l'aide. Le bouton de mise à jour n'apparaît que pour l'administrateur d'I@nseo, quand l'ordinateur a accès à internet et qu'une nouvelle version existe.
 
 </details>
 
@@ -722,7 +722,18 @@ La version est indiquée en petit en bas de la page **⚙ Paramètres** (par exe
 
 Ce qui change pour vous à chaque nouvelle version. La version installée est écrite en petit, en bas de la page **⚙ Paramètres**.
 
-### Version 1.5.6
+### Version 1.5.7
+
+- **Compatible avec la nouvelle version d'I@nseo** (2026-10-26, rev 127, mise à jour de décembre) : fonctions, base de données, menu, PDF et affichage vérifiés, rien ne change dans l'utilisation.
+- **Nouvelle apparence, à la charte du nouvel I@nseo** : bandeau en carte au dégradé bleu marine avec des boutons en pastilles, cartes à bordure claire et coins arrondis, champs et boutons à bordure de 2 px, titres et en-têtes de colonnes en bleu. Même charte dans le Kiosk, les factures, la remise de chèques, les QR codes et les PDF.
+- **Largeur des pages rétablie dans le nouvel I@nseo** : la liste, le tableau de bord et les paramètres avaient perdu 32 px ; la tuile **À vérifier** du tableau de bord passait à la ligne.
+- **Page de mise à jour du module** : bandeau commun, comme les autres pages.
+- **Aide** : captures d'écran refaites avec la nouvelle apparence.
+
+<details>
+<summary><strong>Version 1.5.6</strong></summary>
+
+<br>
 
 Avec les nouveautés de la 1.5.5, publiée le même jour.
 
@@ -737,6 +748,8 @@ Avec les nouveautés de la 1.5.5, publiée le même jour.
 - **Liste : récapitulatif toujours visible** : le nombre de lignes et le montant total restent collés en bas de l'écran pendant que la liste défile, comme la barre du Kiosk, dans les trois vues.
 - **Kiosk : croix rouge à côté de la recherche**, comme dans la liste : elle efface la recherche et remet tous les filtres (tous les départs, payés et gratuits masqués). Voir [encaisser sur un téléphone](#encaisser-sur-un-téléphone-kiosk).
 - **Kiosk : en-tête bleu sur toute la largeur de l'écran** ; la recherche et les archers restent dans la colonne du milieu.
+
+</details>
 
 <details>
 <summary><strong>Version 1.5.4</strong></summary>

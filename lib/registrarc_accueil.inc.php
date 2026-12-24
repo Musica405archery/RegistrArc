@@ -221,7 +221,7 @@ function registrarc_accueil_draw($pdf, array $sessions, array $options = []) {
                 };
                 $red = function () use ($pdf, $grey) {
                     if (!$grey) {
-                        $pdf->SetTextColor(0xB9, 0x1C, 0x1C);
+                        $pdf->SetTextColor(0xC6, 0x28, 0x28);
                     }
                 };
 
@@ -267,7 +267,7 @@ function registrarc_accueil_draw($pdf, array $sessions, array $options = []) {
                 $pdf->SetFont($pdf->FontStd, '', 6.8);
 
                 if ($row['state'] === 'paid') {
-                    $grey ? $ink() : $pdf->SetTextColor(0x15, 0x80, 0x3D);
+                    $grey ? $ink() : $pdf->SetTextColor(0x1C, 0x6B, 0x42);
                     $pdf->Cell($cols['payment'][1], $rowH, 'Payé · ' . $row['method'], 1, 0, 'L', 0, '', 1);
                 } elseif ($row['state'] === 'due') {
                     $pdf->Cell($cols['payment'][1], $rowH, '', 1, 0, 'L', 0);

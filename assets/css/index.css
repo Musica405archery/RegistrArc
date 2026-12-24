@@ -1,23 +1,27 @@
 /* RegistrArc - assets/css/index.css (styles de index.php) */
 
 :root {
-    --text: #1f2933;
+    --text: #17293d;
     --muted: #6b7280;
-    --line: #e3e7ee;
-    --line-strong: #cfd6e1;
-    --bg: #eef1f6;
+    --line: #e3eaf3;
+    --line-strong: #d3deea;
+    --bg: #f4f7fb;
     --surface: #ffffff;
-    --accent: #14336b;
-    --accent-soft: #e9effa;
+    --accent: #1b497c;
+    --accent-soft: #eaf0f8;
     --on-accent: #ffffff;
-    --on-accent-muted: #c9d5ec;
-    --paid: #15803d;
-    --paid-soft: #e8f5ec;
-    --unpaid: #b91c1c;
-    --unpaid-soft: #fdecec;
+    --on-accent-muted: #cfdcec;
+    --paid: #1c6b42;
+    --paid-soft: #e4f4ea;
+    --unpaid: #c62828;
+    --unpaid-soft: #fbeae9;
     --warn: #b45309;
     --warn-soft: #fdf3e2;
     --radius: 8px;
+    /* Charte d'I@nseo : bordure des champs, bleu des titres de carte et des en-têtes de colonne */
+    --field: #dfe7f1;
+    --title: #2b5797;
+    --th: #2f6fbf;
 }
 
 body {
@@ -25,10 +29,11 @@ body {
 }
 
 .registrarc-container {
-    max-width: 1480px;
+    /* 1 480 px de contenu, comme le bandeau : la largeur compte les marges de 16 px (border-box, comme I@nseo) */
+    max-width: 1512px;
     margin: 0 auto;
     padding: 0 16px 32px;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-family: "Nunito Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     font-size: 14px;
     color: var(--text);
 }
@@ -60,8 +65,9 @@ body {
 /* --- Cartes et formulaires ------------------------------------------------ */
 .card {
     background: var(--surface);
-    border-radius: var(--radius);
-    box-shadow: 0 1px 2px rgba(20, 51, 107, 0.12);
+    border-radius: 12px;
+    border: 1px solid #dfe7f1;
+    box-shadow: none;
     padding: 14px 16px;
     margin-bottom: 14px;
 }
@@ -69,6 +75,7 @@ body {
 .card-title {
     font-size: 15px;
     font-weight: 700;
+    color: var(--title);
     margin-bottom: 10px;
 }
 
@@ -107,7 +114,7 @@ body {
 .filters-row.bulk-row { gap: 8px; }
 .bulk-row .filter-actions { gap: 5px; }
 .bulk-row .filter-actions > button,
-.bulk-row .filter-actions > a { padding: 0 8px; font-size: 13px; }
+.bulk-row .filter-actions > a { padding: 0 7px; font-size: 13px; }
 .bulk-row .filter-group select { min-width: 130px; }
 
 
@@ -153,7 +160,7 @@ body {
 .filter-group input[type="text"] {
     height: 34px;
     padding: 0 10px;
-    border: 1px solid var(--line-strong);
+    border: 2px solid var(--field);
     border-radius: var(--radius);
     background: var(--surface);
     font: inherit;
@@ -235,7 +242,7 @@ body {
 .view-switch {
     display: inline-flex;
     padding: 3px;
-    border: 1px solid var(--line-strong);
+    border: 2px solid var(--field);
     border-radius: 999px;
     background: var(--surface);
 }
@@ -353,7 +360,7 @@ button.checkin-btn:disabled { opacity: .5; cursor: wait; }
     min-height: 34px;
     padding: 0 12px;
     border-radius: var(--radius);
-    border: 1px solid var(--line-strong);
+    border: 2px solid var(--field);
     background: var(--surface);
     color: var(--text);
     font: inherit;
@@ -382,7 +389,7 @@ button.checkin-btn:disabled { opacity: .5; cursor: wait; }
     width: 34px;
     height: 34px;
     border-radius: var(--radius);
-    border: 1px solid #f3c4c4;
+    border: 2px solid #f3c4c4;
     background: var(--surface);
     color: var(--unpaid);
     font-size: 18px;
@@ -392,7 +399,8 @@ button.checkin-btn:disabled { opacity: .5; cursor: wait; }
 }
 
 .btn-reset:hover { background: var(--unpaid); border-color: var(--unpaid); color: #fff; }
-.btn-ghost:hover, .btn-invoice:hover, .btn-cheque:hover, .btn-print-list:hover, .btn-danger:hover { background: var(--accent-soft); }
+.btn-ghost:hover, .btn-invoice:hover, .btn-cheque:hover, .btn-print-list:hover { background: var(--accent-soft); border-color: var(--title); text-decoration: none; }
+.btn-danger:hover { background: var(--unpaid-soft); text-decoration: none; }
 
 .btn-small {
     min-height: 28px;
@@ -406,8 +414,9 @@ button.checkin-btn:disabled { opacity: .5; cursor: wait; }
 /* --- Tableau -------------------------------------------------------------- */
 .table-wrapper {
     background: var(--surface);
-    border-radius: var(--radius);
-    box-shadow: 0 1px 2px rgba(20, 51, 107, 0.12);
+    border-radius: 12px;
+    border: 1px solid #dfe7f1;
+    box-shadow: none;
 }
 
 /* Les trois vues (Par engagement, Par archer, FdM) : seul le tableau défile
@@ -457,11 +466,11 @@ button.checkin-btn:disabled { opacity: .5; cursor: wait; }
     position: sticky;
     top: 0;
     z-index: 1;
-    background: #f6f8fb;
+    background: #f4f7fb;
     text-align: left;
     font-size: 12px;
-    font-weight: 600;
-    color: var(--muted);
+    font-weight: 800;
+    color: var(--th);
     padding: 9px 10px;
     border-bottom: 1px solid var(--line-strong);
     white-space: nowrap;
@@ -532,7 +541,7 @@ button.checkin-btn:disabled { opacity: .5; cursor: wait; }
 .table-wrapper tfoot td {
     border-top: 1px solid var(--line-strong);
     border-bottom: none;
-    background: #f6f8fb;
+    background: #f4f7fb;
 }
 
 /* Écran moyen (portable, tablette) : marges et cellules plus serrées */
@@ -699,7 +708,7 @@ button.checkin-btn:disabled { opacity: .5; cursor: wait; }
     min-width: 0;
     height: 28px;
     padding: 0 6px;
-    border: 1px solid var(--line-strong);
+    border: 2px solid var(--field);
     border-radius: var(--radius);
     font: inherit;
     font-size: 12px;
@@ -823,14 +832,14 @@ button.checkin-btn:disabled { opacity: .5; cursor: wait; }
 .row-menu-item.is-danger::before { background-color: var(--unpaid); }
 
 .row-menu-item.is-danger:hover,
-.row-menu-item.is-danger:focus-visible { background: #fdecec; }
+.row-menu-item.is-danger:focus-visible { background: #fbeae9; }
 
 .row-menu-item.is-off {
     color: #9ca3af;
     cursor: default;
 }
 
-.row-menu-item.is-off::before { background-color: #d1d5db; }
+.row-menu-item.is-off::before { background-color: #d3deea; }
 .row-menu-item.is-off:hover { background: none; }
 
 .row-menu-item small {
@@ -883,10 +892,10 @@ button.checkin-btn:disabled { opacity: .5; cursor: wait; }
     gap: 2px 12px;
     margin-top: 12px;
     padding: 10px 14px;
-    border: 1px solid var(--line-strong);
-    border-radius: var(--radius) var(--radius) 0 0;
+    border: 1px solid var(--field);
+    border-radius: 12px 12px 0 0;
     background: var(--surface);
-    box-shadow: 0 -4px 14px rgba(20, 51, 107, 0.1);
+    box-shadow: 0 -4px 14px rgba(14, 42, 71, 0.1);
     color: var(--muted);
 }
 
@@ -901,7 +910,7 @@ dialog.rg-dialog {
     padding: 18px 20px;
     width: min(440px, calc(100vw - 32px));
     box-shadow: 0 20px 50px rgba(15, 23, 42, 0.3);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-family: "Nunito Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     color: var(--text);
 }
 
@@ -931,7 +940,7 @@ dialog.rg-dialog::backdrop {
     width: 100%;
     margin-top: 4px;
     padding: 8px 10px;
-    border: 1px solid var(--line-strong);
+    border: 2px solid var(--field);
     border-radius: var(--radius);
     font: inherit;
 }
@@ -1044,7 +1053,7 @@ dialog.rg-dialog::backdrop {
 }
 
 @keyframes beacon-flash {
-    0%, 100% { background: #b91c1c; box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    0%, 100% { background: #c62828; box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
     50% { background: #f87171; box-shadow: 0 0 6px 2px rgba(239, 68, 68, 0.75); }
 }
 
@@ -1090,7 +1099,7 @@ dialog.rg-dialog::backdrop {
 }
 
 .absent-chip:hover { background: #fee2e2; }
-.absent-chip-label { color: #b91c1c; font-size: 12px; font-weight: 800; letter-spacing: 0.04em; }
+.absent-chip-label { color: #c62828; font-size: 12px; font-weight: 800; letter-spacing: 0.04em; }
 .absent-chip-name { font-weight: 700; }
 .absent-chip-target { color: var(--muted); }
 
@@ -1104,7 +1113,7 @@ dialog.rg-dialog::backdrop {
     border: 1px solid #fca5a5;
     border-radius: 999px;
     background: #fef2f2;
-    color: #b91c1c;
+    color: #c62828;
     font: inherit;
     font-size: 11px;
     font-weight: 800;
@@ -1117,7 +1126,7 @@ button.absent-badge:hover { background: #fee2e2; }
 /* Vue par archer : girophare à la place de la croix */
 .checkin-btn.is-absent { background: #fef2f2; border-color: #fca5a5; }
 button.checkin-btn.is-absent:hover { background: #fee2e2; }
-.checkin-absent { color: #b91c1c; font-weight: 800; letter-spacing: 0.04em; }
+.checkin-absent { color: #c62828; font-weight: 800; letter-spacing: 0.04em; }
 
 /* Engagement supprimé d'I@nseo, gardé pour son paiement */
 .removed-badge {
@@ -1138,6 +1147,6 @@ tr.is-removed > td { background: #fafafa; color: #6b7280; }
 /* Archer signalé absent : police barrée (nom, prénom, cible) */
 .is-struck {
     text-decoration: line-through;
-    text-decoration-color: #b91c1c;
+    text-decoration-color: #c62828;
     text-decoration-thickness: 2px;
 }

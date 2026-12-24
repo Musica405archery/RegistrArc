@@ -169,7 +169,7 @@ function registrarc_render_error($title, $message) {
             }
 
             .error {
-                color: #b91c1c;
+                color: #c62828;
                 font-weight: 700;
             }
 
@@ -177,7 +177,7 @@ function registrarc_render_error($title, $message) {
                 display: inline-flex;
                 margin-top: 12px;
                 padding: 8px 14px;
-                background: #2563eb;
+                background: #1b497c;
                 color: #fff;
                 text-decoration: none;
                 border-radius: 999px;

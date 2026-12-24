@@ -37,7 +37,7 @@
     width: 80px;
     height: 30px;
     padding: 0 8px;
-    border: 1px solid var(--rg-line-strong);
+    border: 2px solid var(--rg-field);
     border-radius: var(--rg-radius);
     font: inherit;
     text-align: right;
